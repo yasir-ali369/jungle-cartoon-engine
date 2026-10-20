@@ -49,6 +49,9 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   time of day. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
 
 ## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
+**How to paste it in the chat (owner's wish):** every part in its OWN code block so it can be copied with one
+click — 1) Title, 2) Description, 3) Tags (comma-separated), 4) Hashtags — each under a short bold label,
+plus the download link and the upload notes. Nothing else inside the boxes.
 The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
 - **NEVER use these words anywhere in title, description, tags or hashtags:** kid, kids, kid's, children,
   child, toddler, baby, preschool, nursery, "for kids", "made for kids". Use general/family-neutral words instead
