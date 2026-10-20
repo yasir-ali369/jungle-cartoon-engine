@@ -32,7 +32,9 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   only for short establishing moments (≤ 3 s) or when the action truly needs it. Keep zooming in/out
   and changing shots every 2–4 s so the animation stays lively.
 - **Hook = top priority (views).** First 3 s: something funny or surprising already happening
-  (no slow intro). Title card over action, not over an empty scene. Tease the payoff early, keep a
+  (no slow intro). Title card over action, not over an empty scene. The title is a slim banner at the very
+  TOP of the frame (engine does this) — frame the opening shot so no face sits in the top ~18% of the screen;
+  never let any text (title, captions, SURPRISE cards) cover a character's face. Tease the payoff early, keep a
   mini-surprise every 8–10 s, and save the biggest laugh for the last third so kids watch to the end.
 - Always deliver a **YouTube package** with the video (see below).
 - **Long videos (4–6 min) must stay engaging the whole time:** 30–45 beats; a new mini-goal, twist, gag or

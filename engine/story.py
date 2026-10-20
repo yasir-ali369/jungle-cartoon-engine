@@ -589,7 +589,19 @@ def draw_title(im, title, sub, style, alpha, lt):
     ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     a = int(255 * clamp(alpha))
-    if style in ('title', 'end'):
+    if style == 'title':
+        # opening title = slim banner at the very TOP of the frame so it never covers a character's face
+        pop = 1 + 0.08 * math.exp(-lt * 6) * math.sin(lt * 20)
+        fnt = font(FONT_SANS, int(64 * k * pop))
+        y = H * 0.075
+        top = y - 52 * k
+        bot = y + (82 if sub else 52) * k
+        d.rounded_rectangle([W * 0.2, top, W * 0.8, bot], radius=int(30 * k), fill=(20, 60, 30, int(a * 0.55)))
+        _outlined(d, (W / 2, y), title, fnt, (255, 214, 40, a), (60, 30, 10, a), int(6 * k))
+        if sub:
+            f2 = font(FONT_SANS, int(36 * k))
+            _outlined(d, (W / 2, y + 56 * k), sub, f2, (255, 255, 255, a), (30, 60, 30, a), int(4 * k))
+    elif style == 'end':
         pop = 1 + 0.08 * math.exp(-lt * 6) * math.sin(lt * 20)
         fnt = font(FONT_SANS, int(110 * k * pop))
         y = H * (0.42 if style == 'title' else 0.45)
