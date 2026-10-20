@@ -65,7 +65,12 @@ brush_shoulders push hold_up lift pat come_here thumbs_up. Option `hand='L'|'R'`
 umbrella honey fish bucket drum ice_cream lollipop wand crown letter juice watermelon leaf magnifier trumpet kite
 shell egg banana card clipboard stamp.
 `emote(t0,t1,kind)`: ! ? heart idea zzz sweat anger notes stars sparkle.
-`squash(t,amount,dur)`. World items: `s.prop(kind,t0,t1,x,D,h)`, `s.drop(kind,t0,t1,frm,to,arc=0,stay=)`.
+`squash(t,amount,dur)`. World items: `s.prop(kind,t0,t1,x,D,h)`, `s.drop(kind,t0,t1,frm,to,arc=0,stay=)`,
+`s.spin_drop(...,turns=,rot0=)` (drop that spins), `s.roll(kind,t0,t1,[(x,D),...],scale=,radius=,tumble=(half_len,half_thick),bounce=,stay=)`
+(rolls/tumbles along the ground; rotation continues from the last roll/spin_drop of that kind and snaps to lying flat),
+`s.float_item(kind,t0,t1,frm,to,h=,bob=,rock=)` (drifts on water). Mode `mode(t0,t1,'pull',side=±1)` = tug something.
+Items added: carrot, big_carrot, carrot_half, carrot_top (giant carrot still in the ground), splash (water drops).
+Thumbnail: `s.thumbnail(t,'TITLE','sub',rect=(x0,x1,D,h0,h1))` gives the thumbnail its own tight camera.
 
 ### Camera
 `s.shot(t, on=[names], size='close|medium|full|wide|xwide', move=secs, dx=, dy=, zoom=)` — tracks the actors.
@@ -87,7 +92,7 @@ decals: `path(points,width)`, `floor(r,color,petals)`, `sand(r)`, `pond(r,rd,lil
 standing: `tree(scale,fruit='mango|apple|orange',gone={j:t},shake=[(t0,t1)])`, `palm(bend,coconuts)`, `banana_tree`,
 `big_tree(rope=True)`, `bush(h,wide,flowers)`, `hedge_ring(r,gap)`, `rock(scale,moss)`, `log(length)`, `mushroom`,
 `stump`, `flowers(n,w)`, `fern`, `bigleaf`, `table(style=fruit|juice|cake)`, `lights(points)`, `gate(text)`,
-`hut(sign,lit,wall)`, `sign(text)`, `fence(x0,x1,D)`, `campfire`, `stage`, `balloons(n)`, `waterfall` (D 18–30).
+`hut(sign,lit,wall)`, `mud(r,rd)`, `carrot_patch(rows,n,sp)`, `sign(text)`, `fence(x0,x1,D)`, `campfire`, `stage`, `balloons(n)`, `waterfall` (D 18–30).
 Helpers: `tree_fruit(e,j)` world point of fruit j, `tree_branch(e,u)` standing point on a tree branch
 (stand at D-0.15), `big_tree_geom(e)`. `loc.scatter_grass(n, avoid=[(x,D,r)])`.
 Presets: party_gate, big_tree_glade, riverside, campfire_night, mango_grove, waterfall_pond, beach, village.

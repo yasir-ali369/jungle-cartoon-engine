@@ -6,7 +6,7 @@ from .canvas import *
 ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'flower', 'stick',
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
-              'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg']
+              'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -159,5 +159,45 @@ def draw_item(cv, kind, var=0):
     elif kind == 'egg':
         cv.ell(0, -0.06, 0.07, 0.09, (250, 245, 230), OL, 0.012)
         cv.circ(0.02, -0.08, 0.015, (190, 210, 240), None, 0, 6)
+    elif kind == 'carrot':
+        cv.poly([(-0.035, -0.16), (0.035, -0.16), (0.004, 0.06)], (252, 140, 36), OL, 0.012)
+        for k in (-1, 0, 1):
+            cv.ell(k * 0.025, -0.2, 0.014, 0.045, (70, 175, 70), OL, 0.006, k * 0.5)
+    elif kind in ('big_carrot', 'carrot_half'):
+        # giant carrot lying on its side, centred on the origin, ~1.1 m long; leaves at the left (-x) end
+        half = kind == 'carrot_half'
+        L = 0.55
+        x1 = 0.0 if half else L
+        if not half:
+            for k, a in enumerate((-0.7, -0.25, 0.2, 0.6)):
+                cx_, cy_ = -L - 0.12 + math.cos(math.pi + a) * 0.1, math.sin(math.pi + a) * 0.18
+                cv.ell(cx_ - 0.08, cy_, 0.2, 0.065, (60 + 15 * (k % 2), 165, 64), OL, 0.012, a * 0.9)
+        top = [(-L, -0.19), (-L - 0.06, -0.1), (-L - 0.07, 0.0), (-L - 0.06, 0.1), (-L, 0.19)]
+        body = top + ([(x1, 0.11), (x1 + 0.02, 0.0), (x1, -0.11)] if half else [(L * 0.4, 0.12), (L, 0.02), (L + 0.03, 0.0), (L, -0.02), (L * 0.4, -0.12)])
+        cv.poly(body, (252, 140, 36), OL, 0.018)
+        cv.poly([(-L + 0.02, -0.15), (-0.1, -0.12), (-0.1, -0.08), (-L + 0.04, -0.1)], (255, 190, 110), None, 0)
+        for j, xx in enumerate((-0.38, -0.12, 0.14, 0.36)):
+            if half and xx > -0.02:
+                continue
+            hh = 0.17 - (xx + L) * 0.12
+            cv.line([(xx, -hh * 0.55 + (0.03 if j % 2 else 0)), (xx + 0.06, -hh * 0.35 + (0.03 if j % 2 else 0))], (200, 96, 20), 0.014)
+        if half:
+            cv.ell(0.0, 0.0, 0.03, 0.105, (255, 196, 110), OL, 0.012)
+    elif kind == 'splash':
+        # a burst of water drops (use as a short-lived prop; var changes the pattern)
+        for i in range(9):
+            a = -math.pi * (0.1 + 0.8 * ((i * 0.37 + var * 0.13) % 1.0))
+            r = 0.25 + 0.18 * ((i * 0.61) % 1.0)
+            x, y = math.cos(a) * r, math.sin(a) * r
+            cv.ell(x, y, 0.045, 0.065, (120, 196, 245), (50, 120, 200), 0.008, a + math.pi / 2)
+            cv.circ(x - 0.012, y - 0.02, 0.012, (230, 246, 255), None, 0, 6)
+    elif kind == 'carrot_top':
+        # giant carrot still in the ground: dirt mound, orange shoulder and a big tuft of leaves
+        for k, a in enumerate((-0.55, -0.2, 0.15, 0.5, 0.0)):
+            cv.ell(math.sin(a) * 0.22, -0.32 - math.cos(a) * 0.1, 0.07, 0.24, (60 + 18 * (k % 2), 168, 64), OL, 0.012, a)
+        cv.ell(0, -0.08, 0.2, 0.1, (252, 140, 36), OL, 0.016)
+        cv.ell(0, 0.0, 0.42, 0.1, (140, 96, 58), OL, 0.016)
+        for (ox, r) in ((-0.3, 0.05), (0.25, 0.06), (0.05, 0.04)):
+            cv.circ(ox, -0.02, r, (120, 82, 48), None, 0, 10)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)

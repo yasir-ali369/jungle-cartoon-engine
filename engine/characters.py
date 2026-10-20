@@ -12,8 +12,8 @@ def spec(kind, **kw):
         # ears (right one flops), white muzzle + big buck teeth, pink nose, puffy white tail, huge feet,
         # blue overalls with a carrot in the pocket.
         'rabbit': dict(H=1.08, leg=0.2, bodyH=0.31, bw=0.42, headR=0.235, neck=0.0, arm=0.29, limb=0.08,
-                       fur=(222, 172, 112), belly=(255, 250, 240), legcol=(222, 172, 112),
-                       foot=(244, 242, 240), sleeve=None, overall=(52, 120, 214)),
+                       fur=(242, 236, 224), belly=(255, 255, 255), legcol=(242, 236, 224),
+                       foot=(255, 255, 255), sleeve=None, overall=(52, 120, 214)),
         'monkey': dict(H=1.25, leg=0.36, bodyH=0.36, bw=0.36, headR=0.19, arm=0.52, limb=0.08,
                        fur=(132, 76, 38), belly=(222, 176, 126), legcol=(80, 52, 32),
                        foot=(132, 76, 38)),

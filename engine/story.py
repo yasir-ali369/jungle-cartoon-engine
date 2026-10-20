@@ -103,6 +103,77 @@ class Story:
             return (lerp(frm[0], to[0], u), lerp(frm[1], to[1], u), lerp(frm[2], to[2], k) + arc * 4 * u * (1 - u))
         self.props.append((t0, t1 + stay, kind, f, scale, var))
 
+    def roll(self, kind, t0, t1, pts, scale=1.0, radius=0.17, bounce=0.0, bounces=None, spin=1.0, rot0=None,
+             stay=0.0, var=0, ease=False, tumble=None):
+        """item rolls/tumbles along ground points pts=[(x,D),...] (first point = start) from t0 to t1.
+        radius: rolling radius in metres (rotation = distance / radius * spin); bounce: hop height;
+        bounces: number of hops (default ~1 per metre). The item sits radius*scale above the ground.
+        stay: seconds it rests at the end. tumble=(half_length, half_thickness) in metres makes a long item
+        tumble end over end with its tip touching the ground (height follows the rotation). Returns the end point."""
+        P = [tuple(q) for q in pts]
+        seglen = [math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) for i in range(len(P) - 1)]
+        total = sum(seglen) or 1e-6
+        nb = bounces if bounces is not None else max(1, int(round(total)))
+        r = radius * scale
+
+        def at(u):
+            d = u * total
+            for i, L in enumerate(seglen):
+                if d <= L or i == len(seglen) - 1:
+                    k = clamp(d / L) if L > 0 else 1.0
+                    return lerp(P[i][0], P[i + 1][0], k), lerp(P[i][1], P[i + 1][1], k), d, (P[i + 1][0] - P[i][0])
+                d -= L
+            return P[-1][0], P[-1][1], total, 1.0
+
+        def uu(t):
+            u = clamp((t - t0) / max(1e-6, t1 - t0))
+            return sstep(u) if ease else u
+
+        sign = 1.0 if P[-1][0] >= P[0][0] else -1.0
+        if rot0 is None:
+            rot0 = getattr(self, '_last_rot', {}).get(kind, 0.0)
+        if tumble:
+            # snap the spin so the item comes to rest lying flat (angle = k * pi)
+            end = rot0 + sign * spin * total / radius
+            tgt = round(end / math.pi) * math.pi
+            spin = (tgt - rot0) / (sign * total / radius)
+        self._last_rot = getattr(self, '_last_rot', {})
+        self._last_rot[kind] = rot0 + sign * spin * total / radius
+
+        def rot(t):
+            x, D, d, dx = at(uu(t))
+            return rot0 + sign * spin * d / max(1e-6, radius)
+
+        def f(t):
+            x, D, d, dx = at(uu(t))
+            hop = abs(math.sin(math.pi * nb * uu(t))) * bounce if t < t1 else 0.0
+            if tumble:
+                a = rot(t)
+                base = (abs(math.sin(a)) * tumble[0] + abs(math.cos(a)) * tumble[1]) * scale
+            else:
+                base = r
+            return x, D, base + hop
+        self.props.append((t0, t1 + stay, kind, f, scale, var, rot))
+        return P[-1]
+
+    def float_item(self, kind, t0, t1, frm, to, scale=1.0, h=0.0, bob=0.05, rock=0.12, stay=0.0, var=0):
+        """item drifts on water from frm=(x,D) to to=(x,D), bobbing and rocking"""
+        def f(t):
+            u = clamp((t - t0) / max(1e-6, t1 - t0))
+            return lerp(frm[0], to[0], u), lerp(frm[1], to[1], u), h + math.sin(t * 3.1) * bob
+
+        def rot(t):
+            return math.sin(t * 2.3) * rock
+        self.props.append((t0, t1 + stay, kind, f, scale, var, rot))
+
+    def spin_drop(self, kind, t0, t1, frm, to, arc=0.0, scale=1.0, turns=1.0, rot0=0.0, stay=0.0, var=0):
+        """like drop() but the item spins `turns` times on the way (rot0 = start angle, radians)"""
+        self.drop(kind, t0, t1, frm, to, arc, scale, var, stay)
+        self._last_rot = getattr(self, '_last_rot', {})
+        self._last_rot[kind] = rot0 + 2 * math.pi * turns
+        e = self.props.pop()
+        self.props.append(e + ((lambda t: rot0 + 2 * math.pi * turns * clamp((t - t0) / max(1e-6, t1 - t0))),))
+
     def shake(self, t, amount=8.0, dur=0.35):
         self.shakes.append((t, amount, dur))
 
@@ -128,8 +199,10 @@ class Story:
         """kind: 'out' (to black), 'in' (from black), 'dip' (black dip centred on t)"""
         self.fades.append((t, dur, kind))
 
-    def thumbnail(self, t, title, sub=None, color=(255, 214, 40)):
+    def thumbnail(self, t, title, sub=None, color=(255, 214, 40), rect=None):
+        """rect=(x0, x1, D, h0, h1) frames the thumbnail with its own camera (not used in the video)"""
         self.thumb = (t, title, sub, color)
+        self.thumb_rect = rect
 
     # ---------------------------------------------------------------- helpers
     def shadow_color(self, x, D):
@@ -311,17 +384,22 @@ class Story:
         for a in self.cast.values():
             items += a.items(t)
         items += self._crowd_items(t)
-        for (t0, t1, kind, f, sc, var) in self.props:
+        for pr in self.props:
+            t0, t1, kind, f, sc, var = pr[:6]
+            rotf = pr[6] if len(pr) > 6 else None
             if t0 <= t < t1:
                 px, pD, ph = f(t)
+                ang = rotf(t) if rotf else 0.0
 
-                def pfn(cv, g, px=px, pD=pD, ph=ph, kind=kind, sc=sc, var=var):
+                def pfn(cv, g, px=px, pD=pD, ph=ph, kind=kind, sc=sc, var=var, ang=ang):
                     from .items import draw_item
                     from .characters import draw_prop
                     bx, by, s = proj(px, pD, ph)
                     cv.push()
                     cv.tr(bx, by)
                     cv.sc(s * sc)
+                    if ang:
+                        cv.rot(ang)
                     if kind in ('card', 'card_st', 'clipboard', 'stamp', 'banana'):
                         draw_prop(cv, kind, 0, 0, 0)
                     else:
@@ -380,7 +458,15 @@ class Story:
 
     def thumbnail_image(self, w=1280):
         t, title, sub, color = self.thumb
-        im = self.render_frame(t, out_w=w, ss=1.5)
+        rect = getattr(self, 'thumb_rect', None)
+        saved = self.shots
+        if rect:
+            self.shots = sorted(self.shots + [Shot(t - 1e-4, None, 'rect', 0.0, rect=tuple(rect))], key=lambda a: a.t)
+            self.shots = [sh for sh in self.shots if not (sh.t > t - 1e-4 and sh.t <= t and not sh.rect == tuple(rect))]
+        try:
+            im = self.render_frame(t, out_w=w, ss=1.5)
+        finally:
+            self.shots = saved
         return make_thumb(im, title, sub, color)
 
     def visible(self, t, name):

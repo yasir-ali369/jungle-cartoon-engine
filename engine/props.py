@@ -866,6 +866,55 @@ def el_bigleaf(e, t):
     return el_fern(dict(e, scale=e.get('scale', 1.2)), t)
 
 
+@element('mud')
+def el_mud(e, t):
+    """muddy puddle at (x, D), x-radius r, depth-radius rd; slow bubbles"""
+    def fn(cv, g):
+        x, D, r = e['x'], e['D'], e.get('r', 1.8)
+        rd = e.get('rd', r * 0.6)
+        rng = random.Random(e['seed'])
+        wob = [1 + 0.12 * math.sin(i * 1.7 + e['seed']) for i in range(48)]
+        for k, col in enumerate([(104, 74, 46), (122, 88, 54), (138, 102, 62)]):
+            q = 1.08 - k * 0.28
+            pts = [(x + r * q * wob[i] * math.cos(2 * math.pi * i / 48), D + rd * q * wob[i] * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+            cv.poly([proj(a, b)[:2] for a, b in pts], col, None, 0)
+        for i in range(5):
+            ph = (t * 0.5 + i * 0.37) % 1.0
+            bx, by, s_ = proj(x + rng.uniform(-0.6, 0.6) * r, D + rng.uniform(-0.5, 0.5) * rd)
+            rr = s_ * 0.06 * (0.4 + ph)
+            if ph < 0.85:
+                cv.ell(bx, by, rr, rr * 0.6, (160, 124, 84), (90, 62, 38), 0.01)
+    return [('decal', e['D'] + e.get('rd', e.get('r', 1.8) * 0.6), fn)]
+
+
+@element('carrot_patch')
+def el_carrot_patch(e, t):
+    """vegetable-garden rows of little carrot tops: rows x n, centred at (x, D), spacing sp"""
+    def fn_rows(cv, g):
+        x, D = e['x'], e['D']
+        rows, n, spc = e.get('rows', 3), e.get('n', 7), e.get('sp', 0.7)
+        for r_ in range(rows):
+            dD = D + (r_ - (rows - 1) / 2) * 1.1
+            pts = [(x - n * spc / 2 - 0.3, dD - 0.25), (x + n * spc / 2 + 0.3, dD - 0.25), (x + n * spc / 2 + 0.3, dD + 0.25), (x - n * spc / 2 - 0.3, dD + 0.25)]
+            cv.poly([proj(a, b)[:2] for a, b in pts], (128, 92, 58), None, 0)
+    out = [('decal', e['D'] + 2.0, fn_rows)]
+    rows, n, spc = e.get('rows', 3), e.get('n', 7), e.get('sp', 0.7)
+    for r_ in range(rows):
+        dD = e['D'] + (r_ - (rows - 1) / 2) * 1.1
+        for i in range(n):
+            cx_ = e['x'] + (i - (n - 1) / 2) * spc
+
+            def fn(cv, g, cx_=cx_, dD=dD, i=i):
+                frame(cv, cx_, dD)
+                sw = math.sin(t * 1.6 + i) * 0.05
+                for k, a in enumerate((-0.4, 0.0, 0.4)):
+                    cv.ell(math.sin(a + sw) * 0.08, -0.13, 0.03, 0.11, (66 + 14 * k, 160, 62), OL, 0.008, a + sw)
+                cv.ell(0, -0.02, 0.06, 0.035, (252, 140, 36), OL, 0.008)
+                cv.pop()
+            out.append(('stand', dD, fn))
+    return out
+
+
 def location_items(loc, t, glow):
     decals, stands = [], []
     for e in loc.elements:

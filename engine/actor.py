@@ -501,6 +501,15 @@ class Actor:
         elif name == 'tremble':
             p['lean'] = math.sin(t * 50) * 0.02
             p.setdefault('eyes', 'wide')
+        elif name == 'pull':
+            # tugging something on screen side `side` (-1 left / +1 right): lean away, both arms reach, shake
+            sd = kw.get('side', 1)
+            k = seg(t, t0, t0 + 0.3)
+            p['lean'] = -sd * 0.28 * k + math.sin(t * 45) * 0.025
+            p['armL'] = (aim(-1, sd, 0.15), 0.1)
+            p['armR'] = (aim(1, sd, 0.15), 0.1)
+            p['turn'] = sd * 0.5
+            p['squash'] = 1.0 - 0.04 * abs(math.sin(t * 9))
 
     # ---------------------------------------------------------------- gestures
     def _apply_gesture(self, p, gs, t):
