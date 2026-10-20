@@ -7,8 +7,10 @@ CAST = {
     # ---- main cast -------------------------------------------------------
     # Monkey: 1.25 m, chestnut fur, tan face/belly, faded GREEN vest, dark-brown shorts, no shoes. Cheeky, confident.
     'monkey': dict(kind='monkey'),
-    # Rabbit: 1.0 m, earthy-brown fur with golden highlight, cream shirt, dark-brown waistcoat,
-    # brown trousers, brown shoes, small shoulder bag. Clever and observant.
+    # Rabbit (v2, Oct 2026 — owner asked for a more recognisable, funnier bunny): ~1.0 m + long ears,
+    # caramel fur, white muzzle/tummy/paws/big feet, pink nose + inner ears, BIG buck teeth, freckles,
+    # hair tuft, left ear up / right ear flopped, puffy white tail, BLUE overalls with a carrot in the pocket.
+    # Clever, observant, a bit goofy.
     'rabbit': dict(kind='rabbit'),
     # Rhino Guard 1: 2.3 m, gray, dark-BLUE vest, RED armband, clipboard (stands LEFT at gates). Serious.
     'guard1': dict(kind='rhino', vest=(30, 52, 112), band=(206, 40, 40)),
