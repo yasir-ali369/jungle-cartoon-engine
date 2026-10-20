@@ -5,7 +5,7 @@ from .characters import spec
 
 CAST = {
     # ---- main cast -------------------------------------------------------
-    # Monkey: 1.25 m, chestnut fur, tan face/belly, faded GREEN vest, dark-brown shorts, no shoes. Cheeky, confident.
+    # Monkey: 1.3 m (v2 Oct 2026: bigger head, bigger eyes, blush, 3-spike hair tuft), chestnut fur, tan face/belly, faded GREEN vest, dark-brown shorts, no shoes. Cheeky, confident.
     'monkey': dict(kind='monkey'),
     # Rabbit (v2, Oct 2026 — owner asked for a more recognisable, funnier bunny): ~1.0 m + long ears,
     # OFF-WHITE fur, pure-white muzzle/tummy/paws/big feet, pink nose + inner ears, BIG buck teeth, freckles,
@@ -36,6 +36,9 @@ CAST = {
     'crocodile': dict(kind='crocodile'),               # grumpy but harmless
     'bear': dict(kind='bear'),                         # big friendly baker
     'babymonkey': dict(kind='smallmonkey'),
+    # Baby Elephant (EP003): 1.15 m, soft grey-blue, big eyes, pink cheeks, hair tuft, big PINK bow. Sweet, sneaky.
+    'babyelephant': dict(kind='elephant', baby=True, H=1.1, leg=0.24, bodyH=0.42, bw=0.52, headR=0.22, arm=0.32,
+                         limb=0.11, fur=(166, 176, 200), belly=(186, 194, 214), foot=(146, 154, 178), acc=None),
 }
 
 

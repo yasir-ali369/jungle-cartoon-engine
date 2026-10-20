@@ -6,7 +6,8 @@ from .canvas import *
 ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'flower', 'stick',
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
-              'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash']
+              'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
+              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -191,6 +192,70 @@ def draw_item(cv, kind, var=0):
             x, y = math.cos(a) * r, math.sin(a) * r
             cv.ell(x, y, 0.045, 0.065, (120, 196, 245), (50, 120, 200), 0.008, a + math.pi / 2)
             cv.circ(x - 0.012, y - 0.02, 0.012, (230, 246, 255), None, 0, 6)
+    elif kind == 'big_magnifier':
+        # detective magnifying glass, big enough to read on screen
+        cv.line([(0.0, 0.08), (0.1, -0.1)], OL, 0.06)
+        cv.line([(0.0, 0.08), (0.1, -0.1)], (150, 96, 50), 0.04)
+        cv.circ(0.17, -0.24, 0.17, (196, 160, 60), OL, 0.02)
+        cv.circ(0.17, -0.24, 0.135, (205, 236, 252), OL, 0.012)
+        cv.ell(0.12, -0.3, 0.05, 0.03, (255, 255, 255), None, 0, -0.6)
+    elif kind in ('banana_basket', 'banana_bunch'):
+        def ban(x, y, a, sc=1.0):
+            cv.push(); cv.tr(x, y); cv.rot(a); cv.sc(sc)
+            pts = qbez((-0.14, -0.04), (0.0, 0.12), (0.14, -0.06), 10)
+            pts2 = qbez((0.13, -0.1), (0.0, 0.04), (-0.13, -0.09), 10)
+            cv.poly(pts + pts2, (252, 214, 50), OL, 0.012)
+            cv.line([(0.13, -0.08), (0.17, -0.12)], (110, 80, 40), 0.025)
+            cv.pop()
+        if kind == 'banana_basket':
+            cv.line(qbez((-0.2, -0.1), (0, -0.48), (0.2, -0.1), 10), (150, 100, 56), 0.03)
+            for i, (x, y, a) in enumerate([(-0.09, -0.16, 0.5), (0.0, -0.2, 0.0), (0.09, -0.15, -0.5), (-0.03, -0.12, 0.2)]):
+                ban(x, y, a)
+            cv.poly([(-0.22, -0.12), (0.22, -0.12), (0.17, 0.1), (-0.17, 0.1)], (190, 140, 80), OL, 0.016)
+            for k in range(3):
+                cv.line([(-0.2 + k * 0.012, -0.06 + k * 0.06), (0.2 - k * 0.012, -0.06 + k * 0.06)], (150, 100, 56), 0.012)
+        else:
+            cv.line([(0, -0.2), (0, -0.05)], (110, 80, 40), 0.03)
+            for i, a in enumerate((-0.9, -0.45, 0.0, 0.45, 0.9)):
+                ban(math.sin(a) * 0.1, -0.02 + abs(a) * 0.03, a + math.pi / 2 * 0.0 - a * 0.3)
+    elif kind == 'peel':
+        cv.ell(0, -0.015, 0.05, 0.025, (240, 200, 60), OL, 0.01)
+        for a in (-0.9, 0.0, 0.9):
+            cv.poly([(-0.02, -0.02), (0.02, -0.02), (math.sin(a) * 0.12, -0.02 + abs(math.cos(a)) * 0.0 + 0.02)],
+                    (250, 214, 60), OL, 0.008)
+        cv.circ(0, -0.03, 0.012, (110, 80, 40), None, 0, 6)
+    elif kind == 'corn':
+        cv.ell(0, -0.08, 0.05, 0.12, (252, 210, 60), OL, 0.012)
+        for i in range(4):
+            cv.line([(-0.03, -0.16 + i * 0.05), (0.03, -0.16 + i * 0.05)], (220, 170, 40), 0.008)
+        cv.poly([(-0.05, 0.0), (-0.09, -0.16), (-0.01, -0.05)], (110, 180, 70), OL, 0.008)
+        cv.poly([(0.05, 0.0), (0.09, -0.16), (0.01, -0.05)], (110, 180, 70), OL, 0.008)
+    elif kind == 'banana_cake':
+        # giant 3-layer birthday cake decorated with bananas (use scale ~2-3)
+        cv.ell(0, 0.02, 0.42, 0.07, (240, 240, 240), OL, 0.012)
+        for k, (w, h, col) in enumerate([(0.36, 0.2, (250, 220, 120)), (0.28, 0.17, (250, 200, 220)), (0.2, 0.15, (250, 230, 150))]):
+            y0 = -sum(x[1] for x in [(0.36, 0.2), (0.28, 0.17), (0.2, 0.15)][:k])
+            cv.poly([(-w, y0), (w, y0), (w, y0 - h), (-w, y0 - h)], col, OL, 0.014)
+            for i in range(int(w * 22)):
+                cv.circ(-w + 0.02 + i * (2 * w - 0.04) / max(1, int(w * 22) - 1), y0 - h, 0.022, (255, 252, 245), None, 0, 8)
+        top = -0.52
+        for x, a in ((-0.1, 0.6), (0.0, 0.0), (0.1, -0.6)):
+            cv.push(); cv.tr(x, top - 0.03); cv.rot(a + math.pi / 2)
+            pts = qbez((-0.14, -0.04), (0.0, 0.12), (0.14, -0.06), 10) + qbez((0.13, -0.1), (0.0, 0.04), (-0.13, -0.09), 10)
+            cv.poly(pts, (252, 214, 50), OL, 0.012)
+            cv.pop()
+        cv.poly([(-0.012, top - 0.2), (0.012, top - 0.2), (0.012, top - 0.08), (-0.012, top - 0.08)], (90, 160, 230), None, 0)
+        if var == 0:          # var=1: candle blown out (a little smoke)
+            cv.ell(0, top - 0.23, 0.02, 0.035, (255, 190, 60), None, 0)
+        else:
+            cv.circ(0.01, top - 0.25, 0.015, (200, 200, 205), None, 0, 8)
+        if var == 2:          # var=2: a big bite/dent full of cream after the face-plant
+            cv.ell(-0.02, -0.25, 0.14, 0.1, (255, 252, 246), OL, 0.012)
+    elif kind == 'cream':
+        # cream splat (put it over a face after a cake gag)
+        for (x, y, r) in ((0, 0, 0.12), (-0.1, 0.03, 0.07), (0.1, 0.04, 0.08), (0.03, -0.09, 0.07), (-0.06, -0.07, 0.06)):
+            cv.circ(x, y, r, (255, 252, 246), OL, 0.01, 14)
+        cv.circ(0.02, -0.12, 0.035, (220, 40, 60), OL, 0.008, 8)
     elif kind == 'carrot_top':
         # giant carrot still in the ground: dirt mound, orange shoulder and a big tuft of leaves
         for k, a in enumerate((-0.55, -0.2, 0.15, 0.5, 0.0)):

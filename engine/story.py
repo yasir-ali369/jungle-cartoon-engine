@@ -156,6 +156,13 @@ class Story:
         self.props.append((t0, t1 + stay, kind, f, scale, var, rot))
         return P[-1]
 
+    def on_actor(self, kind, t0, t1, actor, dh=1.0, dx=0.0, scale=1.0, var=0):
+        """item stuck to a character (follows it), e.g. cream on Monkey's face: dh = height above the feet"""
+        def f(t, a=actor):
+            x, D, h = a.world_pos(t)
+            return x + dx, D - 0.03, h + dh
+        self.props.append((t0, t1, kind, f, scale, var))
+
     def float_item(self, kind, t0, t1, frm, to, scale=1.0, h=0.0, bob=0.05, rock=0.12, stay=0.0, var=0):
         """item drifts on water from frm=(x,D) to to=(x,D), bobbing and rocking"""
         def f(t):
@@ -199,10 +206,12 @@ class Story:
         """kind: 'out' (to black), 'in' (from black), 'dip' (black dip centred on t)"""
         self.fades.append((t, dur, kind))
 
-    def thumbnail(self, t, title, sub=None, color=(255, 214, 40), rect=None):
-        """rect=(x0, x1, D, h0, h1) frames the thumbnail with its own camera (not used in the video)"""
+    def thumbnail(self, t, title, sub=None, color=(255, 214, 40), rect=None, faces=None):
+        """rect=(x0, x1, D, h0, h1) frames the thumbnail with its own camera; faces={'monkey': dict(mouth='wow', ...)}
+        sets thumbnail-only expressions (neither is used in the video)"""
         self.thumb = (t, title, sub, color)
         self.thumb_rect = rect
+        self.thumb_faces = faces or {}
 
     # ---------------------------------------------------------------- helpers
     def shadow_color(self, x, D):
@@ -463,10 +472,19 @@ class Story:
         if rect:
             self.shots = sorted(self.shots + [Shot(t - 1e-4, None, 'rect', 0.0, rect=tuple(rect))], key=lambda a: a.t)
             self.shots = [sh for sh in self.shots if not (sh.t > t - 1e-4 and sh.t <= t and not sh.rect == tuple(rect))]
+        added = []
+        for name, kw in getattr(self, 'thumb_faces', {}).items():
+            a = self.cast[name]
+            entry = (t - 1e-4, dict(kw))
+            a.exprkeys.append(entry)
+            a.exprkeys.sort(key=lambda q: q[0])
+            added.append((a, entry))
         try:
             im = self.render_frame(t, out_w=w, ss=1.5)
         finally:
             self.shots = saved
+            for a, entry in added:
+                a.exprkeys.remove(entry)
         return make_thumb(im, title, sub, color)
 
     # ---------------------------------------------------------------- logic checks

@@ -16,8 +16,9 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Camera: varied shots that follow the action (wide → medium → close reactions), never confusing.
 - Each episode must be genuinely different (story, location, gags) — YouTube demonetises repetitive,
   template-only content. Check docs/EPISODES.md and do not repeat a plot or main gag.
-- Delivery: the chat only takes files ≤ 30 MB. Always send the ≤ 29 MB `_1080p.mp4` + thumbnail in chat when it fits
-  (the renderer makes it). For long videos ALSO run `python -m engine.publish out/epNNN_<slug>` — it uploads the
+- Delivery: the chat only takes files ≤ 30 MB. Short videos: send the ≤ 29 MB `_1080p.mp4` + thumbnail in chat.
+  **Long videos (≥ 3 min): do NOT send the video in chat (owner's wish, saves usage) — send only the thumbnail
+  and the download link.** Run `python -m engine.publish out/epNNN_<slug>` — it uploads the
   full-quality video to the repo's `videos` branch (≤ 95 MB per file, re-encoded automatically if bigger) and prints
   a **DOWNLOAD LINK**; give that link to the owner (he downloads it himself; he must be logged in to GitHub).
   GitHub Releases can NOT be created from Claude sessions (403) — don't try.

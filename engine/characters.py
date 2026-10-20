@@ -14,7 +14,7 @@ def spec(kind, **kw):
         'rabbit': dict(H=1.08, leg=0.2, bodyH=0.31, bw=0.42, headR=0.235, neck=0.0, arm=0.29, limb=0.08,
                        fur=(242, 236, 224), belly=(255, 255, 255), legcol=(242, 236, 224),
                        foot=(255, 255, 255), sleeve=None, overall=(52, 120, 214)),
-        'monkey': dict(H=1.25, leg=0.36, bodyH=0.36, bw=0.36, headR=0.19, arm=0.52, limb=0.08,
+        'monkey': dict(H=1.3, leg=0.34, bodyH=0.36, bw=0.38, headR=0.245, arm=0.52, limb=0.08,
                        fur=(132, 76, 38), belly=(222, 176, 126), legcol=(80, 52, 32),
                        foot=(132, 76, 38)),
         'rhino': dict(H=2.3, leg=0.62, bodyH=0.88, bw=0.86, headR=0.31, arm=0.72, limb=0.19,
@@ -292,7 +292,9 @@ def head_monkey(cv, sp, p, hx, hy, R):
         cv.circ(ex, hy + R * 0.05, R * 0.32, fur, OL, 0.02)
         cv.circ(ex, hy + R * 0.05, R * 0.18, tan, None, 0)
     cv.ell(hx, hy, R, R * 0.96, fur, OL, 0.022)
-    cv.poly([(hx - R * 0.15, hy - R * 0.95), (hx, hy - R * 1.2), (hx + R * 0.12, hy - R * 0.92)], fur, OL, 0.012)
+    for (ox, a) in ((-0.14, -0.5), (0.0, 0.0), (0.14, 0.5)):
+        x0 = hx + ox * R
+        cv.poly(qbez((x0 - R * 0.08, hy - R * 0.9), (x0 + math.sin(a) * R * 0.3, hy - R * 1.38), (x0 + R * 0.08, hy - R * 0.9), 8), fur, OL, 0.012)
     if back:
         return
     fx = hx + t * R * 0.3
@@ -301,10 +303,12 @@ def head_monkey(cv, sp, p, hx, hy, R):
     cv.ell(fx - R * 0.3 * q, hy - R * 0.08, R * 0.38 * q, R * 0.42, tan, None, 0)
     cv.ell(fx + R * 0.3 * q, hy - R * 0.08, R * 0.38 * q, R * 0.42, tan, None, 0)
     cv.ell(fx, hy + R * 0.38, R * 0.58 * q, R * 0.42, tan, None, 0)
-    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.33, R * 0.21)
-    brows(cv, sp, p, hx, hy - R * 0.48, R * 0.34, R * 0.2, (70, 40, 20))
-    cv.ell(fx, hy + R * 0.2, R * 0.12, R * 0.07, (70, 44, 34), None, 0)
-    mouth(cv, p, hx, hy + R * 0.48, R * 0.3)
+    eyes(cv, sp, p, hx, hy - R * 0.14, R * 0.34, R * 0.27)
+    brows(cv, sp, p, hx, hy - R * 0.56, R * 0.34, R * 0.22, (70, 40, 20))
+    cv.ell(fx, hy + R * 0.2, R * 0.14, R * 0.08, (70, 44, 34), None, 0)
+    for s_ in (-1, 1):
+        cv.ell(fx + s_ * R * 0.55 * q, hy + R * 0.28, R * 0.13, R * 0.08, (236, 150, 130), None, 0)
+    mouth(cv, p, hx, hy + R * 0.5, R * 0.32)
 
 
 def head_rhino(cv, sp, p, hx, hy, R):
@@ -392,16 +396,33 @@ def head_elephant(cv, sp, p, hx, hy, R):
         cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.7, R * 0.85, g, OL, 0.025, s * (0.2 + flap))
         cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.48, R * 0.62, (214, 170, 186), None, 0, s * (0.2 + flap))
     cv.ell(hx, hy, R * 0.85, R * 0.88, g, OL, 0.025)
-    if sp.get('female'):
+    baby = sp.get('baby')
+    if baby:
+        # tuft of hair + big pink bow
+        for a in (-0.4, 0.0, 0.4):
+            cv.line(qbez((hx, hy - R * 0.82), (hx + math.sin(a) * R * 0.3, hy - R * 1.15), (hx + math.sin(a) * R * 0.45, hy - R * 1.05), 6), OL, R * 0.06)
+        bc = (246, 110, 170)
+        bx_ = hx + R * 0.5
+        cv.poly([(bx_, hy - R * 0.72), (bx_ - R * 0.42, hy - R * 1.0), (bx_ - R * 0.42, hy - R * 0.44)], bc, OL, 0.012)
+        cv.poly([(bx_, hy - R * 0.72), (bx_ + R * 0.42, hy - R * 1.0), (bx_ + R * 0.42, hy - R * 0.44)], bc, OL, 0.012)
+        cv.circ(bx_, hy - R * 0.72, R * 0.12, shade(bc, 0.85), OL, 0.01)
+    elif sp.get('female'):
         cv.circ(hx + R * 0.45, hy - R * 0.75, R * 0.18, (250, 200, 80), OL, 0.012)
     if back:
         return
     fx = hx + t * R * 0.45
     sw = math.sin(p['t'] * 2.2) * 0.15
     cv.limb(qbez((fx, hy + R * 0.25), (fx + R * 0.1, hy + R * 1.0), (fx + R * (0.45 + sw), hy + R * 1.25), 10), g, R * 0.3, OL, 0.022)
-    eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.36, R * 0.15)
-    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.38, R * 0.16)
-    mouth(cv, p, hx - R * 0.3, hy + R * 0.55, R * 0.18)
+    if baby:
+        for s_ in (-1, 1):
+            cv.ell(fx + s_ * R * 0.55, hy + R * 0.25, R * 0.16, R * 0.1, (250, 160, 190), None, 0)
+        eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.36, R * 0.24)
+        brows(cv, sp, p, hx, hy - R * 0.52, R * 0.38, R * 0.18)
+        mouth(cv, p, hx - R * 0.32, hy + R * 0.5, R * 0.2)
+    else:
+        eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.36, R * 0.15)
+        brows(cv, sp, p, hx, hy - R * 0.42, R * 0.38, R * 0.16)
+        mouth(cv, p, hx - R * 0.3, hy + R * 0.55, R * 0.18)
 
 
 def head_zebra(cv, sp, p, hx, hy, R):

@@ -1021,7 +1021,8 @@ def el_cabin(e, t):
 
 @element('sugarcane')
 def el_sugarcane(e, t):
-    """sugarcane (gannah) field: dense tall canes with long leaves; x centre, width w, rows from D to D+depth"""
+    """sugarcane (gannah) field: dense tall canes with long leaves; x centre, width w, rows from D to D+depth.
+    shake=[(t0, t1, x0, x1), ...] makes the canes between x0..x1 rustle (someone hiding inside)"""
     rng = random.Random(e['seed'])
     w, depth, hh = e.get('w', 6.0), e.get('depth', 2.0), e.get('h', 2.6)
     out = []
@@ -1035,6 +1036,9 @@ def el_sugarcane(e, t):
                 frame(cv, cx_, D)
                 H = hh * k
                 sw = math.sin(t * 1.3 + ph * 6 + cx_ * 0.3) * 0.08
+                for (s0, s1, sx0, sx1) in e.get('shake', ()):
+                    if s0 <= t < s1 and sx0 <= cx_ <= sx1:
+                        sw += math.sin(t * 22 + ph * 9) * 0.22 * math.sin(math.pi * (t - s0) / (s1 - s0))
                 stalk = (150, 170, 70) if (r_ + int(ph * 3)) % 2 else (130, 150, 64)
                 cv.line([(0, 0), (sw * 0.5, -H * 0.5), (sw, -H)], OL, 0.11)
                 cv.line([(0, 0), (sw * 0.5, -H * 0.5), (sw, -H)], stalk, 0.075)
@@ -1075,6 +1079,33 @@ def el_bamboo(e, t):
             cv.pop()
         out.append(('stand', bD, fn))
     return out
+
+
+@element('footprints')
+def el_footprints(e, t):
+    """little footprints on the ground along points=[(x,D),...] (step ~0.45 m); appear=t0 shows them only after t0"""
+    pts = e['points']
+    marks = []
+    for i in range(len(pts) - 1):
+        (ax, aD), (bx, bD) = pts[i], pts[i + 1]
+        L = math.hypot(bx - ax, bD - aD)
+        n = max(1, int(L / 0.45))
+        for k in range(n):
+            u = k / n
+            side = 1 if (len(marks) % 2) else -1
+            nx, nD = -(bD - aD) / (L or 1), (bx - ax) / (L or 1)
+            marks.append((lerp(ax, bx, u) + nx * 0.09 * side, lerp(aD, bD, u) + nD * 0.09 * side))
+
+    def fn(cv, g):
+        if t < e.get('appear', -1):
+            return
+        col = e.get('color', (92, 70, 44))
+        for (x, D) in marks:
+            bx, by, s = proj(x, D)
+            cv.ell(bx, by, s * 0.07, s * 0.025, col, None, 0)
+            for j in (-1, 0, 1):
+                cv.circ(bx + j * s * 0.045, by - s * 0.035, s * 0.016, col, None, 0, 6)
+    return [('decal', max(D for _, D in pts) + 0.1, fn)]
 
 
 def location_items(loc, t, glow):
