@@ -68,12 +68,15 @@ SKIES = {
 class Location:
     """A set of scene elements. Build one per scene with Story.location(...)."""
 
-    def __init__(self, name='jungle', sky='day', ground='grass', seed=1, far_trees=True, rain=False, fireflies=None):
+    def __init__(self, name='jungle', sky='day', ground='grass', seed=1, far_trees=True, rain=False, fireflies=None,
+                 mountains=None, far_style='jungle'):
         self.name = name
         self.sky = sky
         self.ground = ground
         self.seed = seed
         self.rain = rain
+        self.mountains = mountains          # None | 'snow' | 'green' | 'rocky' : big mountain range behind the hills
+        self.far_style = far_style          # 'jungle' | 'pine' (far tree shapes)
         self.fireflies = (sky == 'night') if fireflies is None else fireflies
         self.elements = []       # dicts: kind, x, D, params...
         rng = random.Random(seed)
@@ -83,6 +86,8 @@ class Location:
             for i in range(46):
                 self.far.append((rng.uniform(-45, 45), rng.uniform(19, 34), rng.uniform(7, 13), rng.random(), rng.random() < 0.35))
             self.far.sort(key=lambda a: -a[1])
+        self.peaks = [(rng.uniform(-150, 150), rng.uniform(26, 46), rng.uniform(22, 34)) for _ in range(9)]
+        self.peaks.sort(key=lambda a: -a[1])
         ph = rng.uniform(0, 6)
         self.hills = [(x, 18 + 9 * math.sin(x * 0.07 + ph) + 6 * math.sin(x * 0.19 + 1 + ph)) for x in range(-130, 131, 4)]
         self.canopy = [(x, 10 + 4 * math.sin(x * 0.3 + ph) + 2.5 * math.sin(x * 0.77)) for x in range(-90, 91, 2)]

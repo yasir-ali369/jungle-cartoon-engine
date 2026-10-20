@@ -470,7 +470,7 @@ class Story:
         return make_thumb(im, title, sub, color)
 
     # ---------------------------------------------------------------- logic checks
-    SOLID = {'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
+    SOLID = {'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5}
     WET_OK = ('rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')

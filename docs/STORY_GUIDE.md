@@ -92,9 +92,12 @@ decals: `path(points,width)`, `floor(r,color,petals)`, `sand(r)`, `pond(r,rd,lil
 standing: `tree(scale,fruit='mango|apple|orange',gone={j:t},shake=[(t0,t1)])`, `palm(bend,coconuts)`, `banana_tree`,
 `big_tree(rope=True)`, `bush(h,wide,flowers)`, `hedge_ring(r,gap)`, `rock(scale,moss)`, `log(length)`, `mushroom`,
 `stump`, `flowers(n,w)`, `fern`, `bigleaf`, `table(style=fruit|juice|cake)`, `lights(points)`, `gate(text)`,
-`hut(sign,lit,wall)`, `mud(r,rd)`, `carrot_patch(rows,n,sp)`, `sign(text)`, `fence(x0,x1,D)`, `campfire`, `stage`, `balloons(n)`, `waterfall` (D 18–30).
+`hut(sign,lit,wall)`, `cabin(scale,lit,roof,wall,sign,smoke)` (log cabin), `sugarcane(w,depth,h)` (gannah field),
+`bamboo(n)` (bamboo clump), `mud(r,rd)`, `carrot_patch(rows,n,sp)`, `sign(text)`, `fence(x0,x1,D)`, `campfire`, `stage`, `balloons(n)`, `waterfall` (D 18–30).
 Helpers: `tree_fruit(e,j)` world point of fruit j, `tree_branch(e,u)` standing point on a tree branch
 (stand at D-0.15), `big_tree_geom(e)`. `loc.scatter_grass(n, avoid=[(x,D,r)])`.
+Location options: `s.location(t0, name=, sky=day|sunset|night, ground=grass|sand|jungle, seed=, mountains=None|'snow'|'green'|'rocky',
+far_style='jungle'|'pine', rain=, fireflies=)` — mountains + pine = mountain valley look.
 Presets: party_gate, big_tree_glade, riverside, campfire_night, mango_grove, waterfall_pond, beach, village.
 
 ## 4b. Logic helpers

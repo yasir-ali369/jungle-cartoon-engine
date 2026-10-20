@@ -6,7 +6,8 @@ You make **family-friendly 2D cartoon episodes** (simple, funny, no dialogue) fo
 Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to do manual/technical steps.
 
 ## Fixed requirements (do not compromise)
-- 1920x1080, 30 fps, 16:9 (YouTube long format). Length **at least 120 s** (owner wish: 2 min or more; aim 120–150 s, as long as the story needs).
+- 1920x1080, 30 fps, 16:9 (YouTube long format). **Length: the owner gives it with each story — follow it exactly.**
+  If he doesn't say: aim **4:30–5:30 min, never under 4:00**.
 - Characters are LOCKED (engine/cast.py) — never redesign them unless the owner asks. Locations change every episode.
 - Every action must be logical (see "Animation logic" below) — no walking on water, no passing through trees.
 - Funny, clear, engaging story a 4–8 year-old understands **without dialogue** (no voices, no subtitles
@@ -15,7 +16,11 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Camera: varied shots that follow the action (wide → medium → close reactions), never confusing.
 - Each episode must be genuinely different (story, location, gags) — YouTube demonetises repetitive,
   template-only content. Check docs/EPISODES.md and do not repeat a plot or main gag.
-- Delivered MP4 must be ≤ 29 MB (the chat download limit is 30 MB). The renderer handles this automatically.
+- Delivery: the chat only takes files ≤ 30 MB. Always send the ≤ 29 MB `_1080p.mp4` + thumbnail in chat when it fits
+  (the renderer makes it). For long videos ALSO run `python -m engine.publish out/epNNN_<slug>` — it uploads the
+  full-quality video to the repo's `videos` branch (≤ 95 MB per file, re-encoded automatically if bigger) and prints
+  a **DOWNLOAD LINK**; give that link to the owner (he downloads it himself; he must be logged in to GitHub).
+  GitHub Releases can NOT be created from Claude sessions (403) — don't try.
 
 ## Owner's standing wishes (apply to EVERY episode)
 - **New environment every episode** (new place and/or sky; vary props, colours, time of day). Never reuse a
@@ -29,6 +34,19 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   (no slow intro). Title card over action, not over an empty scene. Tease the payoff early, keep a
   mini-surprise every 8–10 s, and save the biggest laugh for the last third so kids watch to the end.
 - Always deliver a **YouTube package** with the video (see below).
+- **Long videos (4–6 min) must stay engaging the whole time:** 30–45 beats; a new mini-goal, twist, gag or
+  new place every 20–30 s; 3–5 locations; a running gag that pays off at the end; rising stakes; biggest laugh
+  in the last quarter; never let the same shot/action run longer than ~5 s. Tell the story visually
+  (actions, faces, props — no dialogue needed).
+- **Characters:** the main cast (Rabbit, Monkey, ...) stays the same design forever. New supporting characters
+  ARE welcome (any species — add them in characters.py/cast.py, then they're locked too). Every character must
+  be BIG on screen, instantly recognisable as its animal, and very expressive (big eyes, clear mouth shapes,
+  gestures + emotes + sound together).
+- **Environments must be unique in EVERY video** — never repeat a location layout. Mix and invent:
+  jungle with log cabins in the background, mountains (snowy/green/rocky) with pine forests, river valleys with
+  bridges, waterfalls, sugarcane (gannah) fields, bamboo groves, lily ponds, mud clearings, beaches, villages,
+  carrot/vegetable gardens, campfires at night, sunset/night/day skies… Change sky, ground, props, colours and
+  time of day. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
 
 ## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
 The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.

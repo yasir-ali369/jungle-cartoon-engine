@@ -49,6 +49,8 @@ def draw_background(cv, loc, t):
             bx, by, s = proj(cx + t * 0.25, 160, ch)
             for (ox, oy, r) in [(-1.0, 0, 0.9), (0, -0.4, 1.2), (1.1, 0, 0.9), (0.4, 0.3, 0.8), (-0.5, 0.3, 0.8)]:
                 cv.circ(bx + ox * 26, by + oy * 26, r * 26, cc, None, 0)
+    if getattr(loc, 'mountains', None):
+        draw_mountains(cv, loc, sk)
     pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
     pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
     cv.poly(pts, sk['hills'], None, 0)
@@ -70,10 +72,49 @@ def draw_background(cv, loc, t):
     cv.poly([(-3000, prev), (4300, prev), (4300, 3000), (-3000, 3000)], shade(gcols[-1], 0.95), None, 0)
     # far trees
     for x, D, h, r, is_palm in loc.far:
-        if is_palm:
+        if getattr(loc, 'far_style', 'jungle') == 'pine':
+            far_pine(cv, loc, x, D, h, r)
+        elif is_palm:
             far_palm(cv, loc, x, D, h + 2, r, t)
         else:
             far_tree(cv, loc, x, D, h, r)
+
+
+def draw_mountains(cv, loc, sk):
+    """a big mountain range far behind the hills (loc.mountains = 'snow' | 'green' | 'rocky')"""
+    style = loc.mountains
+    base = {'snow': (120, 130, 160), 'green': (90, 140, 110), 'rocky': (150, 126, 110)}.get(style, (120, 130, 160))
+    if loc.sky == 'sunset':
+        base = mix(base, (170, 110, 120), 0.4)
+    elif loc.sky == 'night':
+        base = shade(base, 0.45)
+    for i, (x, h, w) in enumerate(loc.peaks):
+        c = mix(base, sk['bands'][-1][1], 0.15 + 0.06 * (i % 3))
+        D = 140
+        a = proj(x - w, D, 0)[:2]
+        b = proj(x + w, D, 0)[:2]
+        top = proj(x, D, h)[:2]
+        sh = proj(x + w * 0.12, D, h * 0.62)[:2]
+        cv.poly([a, (lerp(a[0], top[0], 0.55), lerp(a[1], top[1], 0.5)), top, (lerp(top[0], b[0], 0.4), lerp(top[1], b[1], 0.45)), b], c, None, 0)
+        cv.poly([top, (lerp(top[0], b[0], 0.4), lerp(top[1], b[1], 0.45)), b, sh], shade(c, 0.88), None, 0)
+        if style == 'snow':
+            k = 0.3
+            l = (lerp(top[0], a[0], k), lerp(top[1], a[1], k))
+            r_ = (lerp(top[0], b[0], k), lerp(top[1], b[1], k))
+            mid = (top[0], lerp(top[1], a[1], k * 0.8))
+            cv.poly([top, r_, (lerp(mid[0], r_[0], 0.5), mid[1] + 6), mid, (lerp(l[0], mid[0], 0.5), mid[1] + 8), l],
+                    (248, 250, 255) if loc.sky != 'night' else (170, 180, 210), None, 0)
+
+
+def far_pine(cv, loc, x, D, h, r):
+    frame(cv, x, D)
+    lc = far_tint(loc, (44, 96, 62))
+    cv.poly([(-0.3, 0), (0.3, 0), (0.25, -1.5), (-0.25, -1.5)], far_tint(loc, (90, 66, 46)), None, 0)
+    for k in range(3):
+        y0 = -1.2 - k * (h * 0.28)
+        w = 2.4 - k * 0.6
+        cv.poly([(-w, y0), (w, y0), (0, y0 - h * 0.45)], shade(lc, 1 + k * 0.05), None, 0)
+    cv.pop()
 
 
 def far_tint(loc, c, k=0.35):
@@ -934,6 +975,105 @@ def el_carrot_patch(e, t):
                 cv.ell(0, -0.02, 0.06, 0.035, (252, 140, 36), OL, 0.008)
                 cv.pop()
             out.append(('stand', dD, fn))
+    return out
+
+
+@element('cabin')
+def el_cabin(e, t):
+    """wooden log cabin: roof, door, windows (lit=True glows), chimney smoke. scale for far/background cabins"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        sc = e.get('scale', 1.0)
+        cv.sc(sc)
+        wood = e.get('wall', (150, 98, 58))
+        roof = e.get('roof', (170, 60, 50))
+        cv.poly([(-1.9, 0.02), (1.9, 0.02), (1.9, -2.0), (-1.9, -2.0)], wood, OL, 0.03)
+        for k in range(7):
+            y = -0.14 - k * 0.28
+            cv.line([(-1.88, y), (1.88, y)], shade(wood, 0.78), 0.035)
+            for sx in (-1.95, 1.95):
+                cv.circ(sx, y, 0.13, shade(wood, 1.15), OL, 0.012, 10)
+        # chimney + smoke
+        cv.poly([(0.9, -2.4), (1.3, -2.4), (1.3, -3.4), (0.9, -3.4)], (130, 90, 80), OL, 0.025)
+        if e.get('smoke', True):
+            for k in range(4):
+                ph = (t * 0.35 + k / 4) % 1.0
+                cv.circ(1.1 + math.sin(ph * 6 + k) * 0.25 + ph * 0.6, -3.6 - ph * 2.2, 0.18 + ph * 0.35,
+                        mix((230, 230, 235), (200, 210, 220), ph), None, 0, 14)
+        cv.poly([(-2.3, -1.95), (2.3, -1.95), (0, -3.6)], roof, OL, 0.035)
+        cv.poly([(-2.3, -1.95), (2.3, -1.95), (2.1, -2.2), (-2.1, -2.2)], shade(roof, 0.8), None, 0)
+        cv.poly([(-0.4, 0.02), (0.4, 0.02), (0.4, -1.35), (-0.4, -1.35)], (96, 60, 36), OL, 0.025)
+        cv.circ(0.25, -0.65, 0.05, (230, 190, 80), None, 0, 8)
+        lit = e.get('lit', False)
+        for wx in (-1.15, 1.15):
+            col = (255, 214, 120) if lit else (150, 200, 230)
+            cv.poly([(wx - 0.38, -0.85), (wx + 0.38, -0.85), (wx + 0.38, -1.45), (wx - 0.38, -1.45)], col, OL, 0.025)
+            cv.line([(wx, -0.85), (wx, -1.45)], OL, 0.02)
+            cv.line([(wx - 0.38, -1.15), (wx + 0.38, -1.15)], OL, 0.02)
+            if lit:
+                glow_at(cv, g, wx, -1.15, 0.9, (255, 200, 110))
+        if e.get('sign'):
+            cv.poly([(-0.6, -1.55), (0.6, -1.55), (0.6, -1.85), (-0.6, -1.85)], (230, 200, 140), OL, 0.015)
+            cv.text(0, -1.7, e['sign'], 0.18, (90, 50, 30))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('sugarcane')
+def el_sugarcane(e, t):
+    """sugarcane (gannah) field: dense tall canes with long leaves; x centre, width w, rows from D to D+depth"""
+    rng = random.Random(e['seed'])
+    w, depth, hh = e.get('w', 6.0), e.get('depth', 2.0), e.get('h', 2.6)
+    out = []
+    rows = max(1, int(depth / 0.45))
+    for r_ in range(rows):
+        D = e['D'] + r_ * 0.45
+        canes = [(e['x'] + rng.uniform(-w / 2, w / 2), rng.uniform(0.85, 1.15), rng.random()) for _ in range(int(w * 3))]
+
+        def fn(cv, g, D=D, canes=canes, r_=r_):
+            for (cx_, k, ph) in sorted(canes):
+                frame(cv, cx_, D)
+                H = hh * k
+                sw = math.sin(t * 1.3 + ph * 6 + cx_ * 0.3) * 0.08
+                stalk = (150, 170, 70) if (r_ + int(ph * 3)) % 2 else (130, 150, 64)
+                cv.line([(0, 0), (sw * 0.5, -H * 0.5), (sw, -H)], OL, 0.11)
+                cv.line([(0, 0), (sw * 0.5, -H * 0.5), (sw, -H)], stalk, 0.075)
+                for j in range(1, 6):
+                    y = -H * j / 6
+                    cv.line([(sw * j / 6 - 0.05, y), (sw * j / 6 + 0.05, y)], shade(stalk, 0.7), 0.02)
+                for j in range(4):
+                    a = (-1 if (j + int(ph * 7)) % 2 else 1)
+                    y = -H * (0.55 + j * 0.13)
+                    tip = (sw + a * (0.7 + 0.15 * j), y + 0.25 + 0.1 * math.sin(t * 2 + j + ph))
+                    cv.poly(qbez((sw, y), (sw + a * 0.35, y - 0.25), tip, 6) + qbez(tip, (sw + a * 0.3, y - 0.12), (sw, y + 0.05), 6),
+                            (70 + 20 * (j % 2), 150, 60), OL, 0.008)
+                cv.pop()
+        out.append(('stand', D, fn))
+    return out
+
+
+@element('bamboo')
+def el_bamboo(e, t):
+    """bamboo clump: n tall jointed stems around (x, D)"""
+    rng = random.Random(e['seed'])
+    stems = [(e['x'] + rng.uniform(-0.6, 0.6), e['D'] + rng.uniform(-0.3, 0.3), rng.uniform(3.0, 4.6), rng.random()) for _ in range(e.get('n', 7))]
+    out = []
+    for (bx_, bD, H, ph) in stems:
+        def fn(cv, g, bx_=bx_, bD=bD, H=H, ph=ph):
+            frame(cv, bx_, bD)
+            sw = math.sin(t * 0.9 + ph * 5) * 0.12
+            col = (120, 170, 80) if ph > 0.5 else (100, 156, 70)
+            cv.line([(0, 0), (sw * 0.4, -H * 0.5), (sw, -H)], OL, 0.15)
+            cv.line([(0, 0), (sw * 0.4, -H * 0.5), (sw, -H)], col, 0.11)
+            for j in range(1, int(H / 0.5)):
+                y = -j * 0.5
+                xx = sw * (j * 0.5 / H)
+                cv.line([(xx - 0.07, y), (xx + 0.07, y)], shade(col, 0.65), 0.03)
+                if j % 2 == 0:
+                    a = 1 if j % 4 else -1
+                    cv.ell(xx + a * 0.3, y - 0.05, 0.3, 0.07, (80 + 30 * (j % 3), 160, 70), OL, 0.008, a * 0.4)
+            cv.pop()
+        out.append(('stand', bD, fn))
     return out
 
 
