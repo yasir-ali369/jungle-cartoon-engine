@@ -44,7 +44,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 2. Read `docs/STORY_GUIDE.md` (API + storytelling rules) and `docs/EPISODES.md` (what was already made).
 3. Write a short beat outline (8–14 beats with times) in your head/the file header, then write
    `stories/epNNN_<slug>.py` with a `build()` function returning a `Story`.
-   Start from `stories/ep001_mango_mystery.py` as a template for structure, NOT for content.
+   Start from `stories/ep001_mango_tree.py` as a template for structure, NOT for content.
 4. Check cheaply: `python -m engine.run stories/epNNN.py --sheet t1,t2,...` (8–12 key moments, one image)
    and `--check` (characters in frame). Fix what looks wrong. Usually 2–3 sheet rounds are enough.
 5. Render: `python -m engine.run stories/epNNN.py --render` (run in background; ~8 s of compute per second
