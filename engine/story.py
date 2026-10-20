@@ -469,6 +469,73 @@ class Story:
             self.shots = saved
         return make_thumb(im, title, sub, color)
 
+    # ---------------------------------------------------------------- logic checks
+    SOLID = {'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
+             'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5}
+    WET_OK = ('rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+              'flowers', 'fern', 'bigleaf', 'lights')
+
+    def water_at(self, loc, x, D):
+        """'river' / 'pond' if (x, D) is open water in loc (not on a bridge or a stepping lily pad), else None"""
+        for e in loc.elements:
+            if e['kind'] == 'bridge' and abs(x - e['x']) < e.get('width', 1.4) / 2 and e['D0'] - 0.4 < D < e['D1'] + 0.4:
+                return None
+        for e in loc.elements:
+            k = e['kind']
+            if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:
+                return 'river'
+            if k == 'pond':
+                r = e.get('r', 2.5)
+                rd = e.get('rd', r * 0.75)
+                if ((x - e['x']) / r) ** 2 + ((D - e['D']) / rd) ** 2 < 0.85:
+                    if any(math.hypot(x - px, (D - pD) * 1.5) < 0.5 for (px, pD) in e.get('pads', [])):
+                        return None
+                    return 'pond'
+        return None
+
+    def logic_check(self, step=0.2):
+        """common-sense problems: characters standing/walking on water, characters passing through
+        solid things (trees, rocks, huts...) at the same depth, solid scenery placed in water,
+        a river/pond that never moves. Use mode 'swim' (or an `ok_water` window) when wading is intended."""
+        issues = []
+        for t0, loc in self.scenes:
+            for e in loc.elements:
+                if e['kind'] in self.SOLID and e['kind'] not in self.WET_OK and self.water_at(loc, e['x'], e['D']):
+                    issues.append('scenery %s at x=%.1f D=%.1f stands IN the water (scene from %.1fs)' % (e['kind'], e['x'], e['D'], t0))
+                if e['kind'] == 'lights':
+                    for (px, pD) in e.get('points', []):
+                        if self.water_at(loc, px, pD):
+                            issues.append('lights pole at x=%.1f D=%.1f stands IN the water (scene from %.1fs)' % (px, pD, t0))
+        actors = list(self.cast.items()) + [('extra%d(%s)' % (i, a.sp['kind']), a) for i, a in enumerate(self.crowd)]
+        for name, a in actors:
+            last = {}
+            t = 0.0
+            while t < self.duration:
+                if a.is_hidden(t):
+                    t += step
+                    continue
+                loc = self.loc_at(t)
+                x, D, h = a.world_pos(t)
+                ok_water = any(m[0] <= t < m[1] and m[2] in ('swim', 'float', 'carried') for m in a.modes) or \
+                    any(w0 <= t < w1 for (w0, w1) in getattr(a, 'ok_water', []))
+                if h < 0.08 and not ok_water:
+                    w = self.water_at(loc, x, D)
+                    if w:
+                        if t - last.get('w', -9) > 1.0:
+                            issues.append('%.1fs %s stands on %s water at x=%.1f D=%.1f (use a bridge/pads, or show splash+swim)' % (t, name, w, x, D))
+                        last['w'] = t
+                climbing = any(m[2] == 'climb' and m[0] - 1.0 <= t < m[1] + 1.0 for m in a.modes)
+                on_top = max(a.world_pos(min(self.duration, max(0.0, t + dt)))[2] for dt in (-0.4, 0.0, 0.4)) > 0.3
+                for e in ([] if (climbing or on_top) else loc.elements):
+                    r = self.SOLID.get(e['kind'])
+                    if r and abs(D - e['D']) < 0.35 and abs(x - e['x']) < r * e.get('scale', 1.0) * 0.8 and h < 1.5:
+                        key = 's%d' % id(e)
+                        if t - last.get(key, -9) > 1.5:
+                            issues.append('%.1fs %s goes THROUGH %s at x=%.1f D=%.1f (walk around it / change D)' % (t, name, e['kind'], e['x'], e['D']))
+                        last[key] = t
+                t += step
+        return issues
+
     def visible(self, t, name):
         """is actor `name` fully inside the frame at t (used by checks)"""
         a = self.cast[name]

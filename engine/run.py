@@ -69,7 +69,14 @@ def check(story, step=0.5):
         print('OUT OF FRAME:', bad[:60])
     else:
         print('check ok: all focused characters stay in frame')
-    return bad
+    issues = story.logic_check()
+    if issues:
+        print('LOGIC PROBLEMS (fix before rendering):')
+        for i in issues[:60]:
+            print('  -', i)
+    else:
+        print('logic ok: nobody walks on water or through solid objects')
+    return bad + issues
 
 
 def encode_delivery(master, out, dur, max_mb):

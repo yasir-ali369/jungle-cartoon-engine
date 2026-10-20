@@ -97,6 +97,11 @@ Helpers: `tree_fruit(e,j)` world point of fruit j, `tree_branch(e,u)` standing p
 (stand at D-0.15), `big_tree_geom(e)`. `loc.scatter_grass(n, avoid=[(x,D,r)])`.
 Presets: party_gate, big_tree_glade, riverside, campfire_night, mango_grove, waterfall_pond, beach, village.
 
+## 4b. Logic helpers
+`pond(..., pads=[(x,D),...])` big stepping lily pads exactly where a character hops; `river(D0,D1,flow)` always flows
+(|flow| ≥ 0.6, sign = direction); `mode(t0,t1,'swim')` for intentional wading/swimming (pair with `s.prop('splash',...)`);
+`actor.ok_water = [(t0,t1)]` silences the water check for an intended moment. `--check` lists LOGIC PROBLEMS.
+
 ## 5. Checking (cheap) and rendering
 ```
 python -m engine.run stories/epNNN.py --sheet 2,8,15,22,30,41,55,70,85 --out sheet.png   # look at it

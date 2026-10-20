@@ -1,13 +1,14 @@
 # Jungle Cartoon Engine — instructions for Claude
 
-You make **2D cartoon episodes for kids** for the owner's YouTube channel. The owner writes a SHORT prompt
+You make **family-friendly 2D cartoon episodes** (simple, funny, no dialogue) for the owner's YouTube channel. The owner writes a SHORT prompt
 (often Roman Urdu), e.g. "jungle series ki nayi video, monkey ko talaab mein joota milta hai" or just
 "nayi video apni marzi se". You write the script, render the video and hand back the MP4 + thumbnail.
 Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to do manual/technical steps.
 
 ## Fixed requirements (do not compromise)
-- 1920x1080, 30 fps, 16:9 (YouTube long format). Length **60–120 s** (aim ~90 s; as long as the story needs).
-- Characters are LOCKED (engine/cast.py) — never redesign them. Locations change every episode.
+- 1920x1080, 30 fps, 16:9 (YouTube long format). Length **at least 120 s** (owner wish: 2 min or more; aim 120–150 s, as long as the story needs).
+- Characters are LOCKED (engine/cast.py) — never redesign them unless the owner asks. Locations change every episode.
+- Every action must be logical (see "Animation logic" below) — no walking on water, no passing through trees.
 - Funny, clear, engaging story a 4–8 year-old understands **without dialogue** (no voices, no subtitles
   except a title card, "The End" card and optional short captions like "Next morning...").
 - Background music always (kids style, mood changes with the story) + sound effects synced to actions.
@@ -30,13 +31,43 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Always deliver a **YouTube package** with the video (see below).
 
 ## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
-- **Title** (≤ 70 chars, English, keyword first): e.g. "Monkey and the Mango Tree | Funny Jungle Cartoon for Kids"
-- **Description** (150–250 words): 2-line hook, short story summary without spoilers, the moral,
-  "Watch till the end for ...", chapters with timestamps (0:00 Intro, ...), call to subscribe,
-  3–5 hashtags (#kidscartoon #junglestory ...).
-- **Tags** (comma-separated, 15–25): mix broad (kids cartoon, cartoon for kids, animated story) and
-  specific (monkey cartoon, mango story, sharing story for kids, moral story, jungle tales).
-- Note: mark the video "Made for kids" on YouTube; use the thumbnail from out/<episode>/.
+The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
+- **NEVER use these words anywhere in title, description, tags or hashtags:** kid, kids, kid's, children,
+  child, toddler, baby, preschool, nursery, "for kids", "made for kids". Use general/family-neutral words instead
+  (cartoon, funny cartoon, animation, animated short, cartoon story, comedy cartoon, family cartoon).
+- **Title** (≤ 70 chars, English): curiosity hook + main search keyword early, e.g.
+  "The Carrot That Wouldn't Stop Rolling! 🥕 Funny Rabbit Cartoon". Use 1 emoji max, no clickbait lies.
+- **Keywords = what people actually type in YouTube search** (YouTube autocomplete style): main character +
+  "cartoon" ("rabbit cartoon", "bunny cartoon", "funny rabbit"), story object ("carrot cartoon"),
+  format ("funny cartoon", "cartoon video", "animated short film", "comedy animation", "2d animation",
+  "cartoon story", "jungle cartoon", "animal cartoon", "no dialogue cartoon"). Put the 2–3 strongest
+  keywords in the title, the first 2 lines of the description, and the first tags.
+- **Description** (180–300 words): first 2 lines = hook containing the main keywords (shown in search),
+  short story summary without spoilers, the moral/lesson, "Watch till the end for ...",
+  chapters with timestamps (0:00 ...) using keyword-rich chapter names, call to subscribe/like/comment
+  (ask a question to drive comments, e.g. "Would YOU share your carrot? Comment below!"),
+  3–5 hashtags at the end (#rabbitcartoon #funnycartoon #animation #junglezone ...).
+- **Tags** (comma-separated, 20–30, ≤ 500 chars total): main keyword first, then variations, story-specific,
+  character names, broad (cartoon, animation, funny cartoon, animated story), channel name.
+- Upload notes: audience **"No, it's not made for kids"**; use the thumbnail from out/<episode>/.
+
+## Animation logic (common sense — check EVERY episode)
+Viewers notice small mistakes. Before rendering, make sure every action is physically believable:
+- **Water:** nobody walks/stands on water. Cross only by a bridge, stepping stones or lily pads
+  (`pond(..., pads=[(x, D), ...])` and hop exactly onto them), or show it on purpose: splash + `mode(...,'swim')`
+  + wet reaction (shiver). Rivers and ponds must visibly move (`river(flow=...)`, |flow| ≥ 0.6, the engine
+  enforces it). Floating things use `s.float_item` and drift WITH the current direction.
+- **Solid objects:** characters/items never pass through trees, rocks, stumps, huts, tables — walk around them
+  (different D) or climb/jump over them. Nothing appears or disappears without a reason (no popping in/out
+  in the middle of a shot — enter from the frame edge or from behind something, leave the same way).
+- **Scenery placement:** no trees, poles, lights or huts standing in a river/pond; extras stand on land.
+- **Cause → effect:** a fall in mud/water → splash + getting up + shaking off; a bump → sound + reaction;
+  things that are carried stay in the hand until they are put down/given; sizes stay consistent
+  (a big item stays big, a small one small); characters look at what they react to.
+- **Continuity across cuts:** positions, held items, time of day and wet/dry state carry over between shots.
+- Run `python -m engine.run stories/epNNN.py --check` — it now also prints **LOGIC PROBLEMS** (standing on water,
+  going through solid objects, scenery in water). Fix every one before `--render` (use `ok_water` windows or
+  `mode('swim')` only when the water contact is intentional). Also look at the sheet for anything illogical.
 
 ## Workflow for a new episode (keep it efficient — the owner's usage limit matters)
 1. Repo is already cloned in the session or clone it (`add_repo` yasir-ali369/jungle-cartoon-engine).
@@ -52,7 +83,8 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
    (high-quality copy), `_thumbnail.jpg`.
 6. Grab 4–6 frames from the final MP4 with ffmpeg to verify, then send the MP4 + thumbnail with SendUserFile.
 7. Commit the story file + updated docs/EPISODES.md and push (never commit `out/`).
-   Suggest a YouTube title + short description + tags in the reply (Roman Urdu note, English title).
+   Paste the full YouTube package in the reply (Roman Urdu note, English title/description/tags) —
+   no "kids" words (see YouTube package rules).
 
 ## Extending the engine
 Add a new species, prop, item, gesture or location element only when a story needs it. Put it in the

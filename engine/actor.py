@@ -501,6 +501,10 @@ class Actor:
         elif name == 'tremble':
             p['lean'] = math.sin(t * 50) * 0.02
             p.setdefault('eyes', 'wide')
+        elif name == 'swim':
+            # wading/swimming in water: body low, arms paddling, ripples come from story.prop('splash')
+            p.update(liftfeet=1.0, armL=(1.9 + 0.5 * math.sin(t * 7), 0.4), armR=(1.9 - 0.5 * math.sin(t * 7), 0.4))
+            p['bob'] = -0.12 * sp['H'] + 0.02 * math.sin(t * 5)
         elif name == 'pull':
             # tugging something on screen side `side` (-1 left / +1 right): lean away, both arms reach, shake
             sd = kw.get('side', 1)

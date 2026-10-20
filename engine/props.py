@@ -211,6 +211,13 @@ def el_pond(e, t):
             cv.ell(bx, by, s * 0.28, s * 0.1, (80, 160, 70), (50, 110, 50), 0.01)
             if i % 2 == 0:
                 cv.circ(bx + s * 0.05, by - s * 0.06, s * 0.07, (250, 170, 200), None, 0, 10)
+        # big stepping lily pads at exact world points (characters may stand/hop on these)
+        for j, (px_, pD_) in enumerate(e.get('pads', [])):
+            bx, by, s = proj(px_, pD_)
+            sink = 0.02 * math.sin(t * 2.0 + j)
+            cv.ell(bx, by + s * sink, s * 0.42, s * 0.15, (78, 160, 66), (44, 104, 44), 0.012)
+            cv.poly([(bx, by + s * sink), (bx + s * 0.4, by - s * 0.05 + s * sink), (bx + s * 0.4, by + s * 0.05 + s * sink)],
+                    (104, 186, 226), None, 0)
     return [('decal', e['D'] + e.get('rd', e.get('r', 2.5) * 0.75), fn)]
 
 
@@ -224,13 +231,28 @@ def el_river(e, t):
         ground_poly(cv, pts, (70, 150, 200))
         ground_poly(cv, [(-60, D0 + (D1 - D0) * 0.2), (60, D0 + (D1 - D0) * 0.2), (60, D1 - (D1 - D0) * 0.2), (-60, D1 - (D1 - D0) * 0.2)], (90, 170, 215))
         rng = random.Random(e['seed'])
-        flow = e.get('flow', 0.8)
-        for i in range(60):
+        flow = e.get('flow', 1.2)
+        if abs(flow) < 0.6:
+            flow = 0.6 if flow >= 0 else -0.6      # water must always visibly move
+        # gentle wave bands drifting with the current
+        for k in range(4):
+            Dk = D0 + (D1 - D0) * (0.15 + 0.23 * k)
+            pts = [(xx, Dk + 0.08 * math.sin(xx * 0.9 - t * flow * 1.6 + k)) for xx in range(-30, 31)]
+            cv.line([proj(a, b)[:2] for a, b in pts], (120, 190, 232), max(1.0, proj(0, Dk)[2] * 0.025), cap=False)
+        # moving streaks (current) - more and longer than before
+        for i in range(120):
             D = rng.uniform(D0 + 0.1, D1 - 0.1)
-            x = ((rng.uniform(-30, 30) + t * flow + 30) % 60) - 30
+            ln = rng.uniform(0.5, 1.1)
+            x = ((rng.uniform(-30, 30) + t * flow * rng.uniform(0.8, 1.25) + 30) % 60) - 30
             a = proj(x, D)
-            b = proj(x + 0.6, D)
-            cv.line([a[:2], b[:2]], (200, 230, 250), max(1.0, a[2] * 0.03), cap=False)
+            b = proj(x + ln * (1 if flow >= 0 else -1), D)
+            cv.line([a[:2], b[:2]], (214, 238, 252), max(1.0, a[2] * 0.03), cap=False)
+        # foam along both banks
+        for Db in (D0 + 0.05, D1 - 0.05):
+            for i in range(40):
+                x = ((i * 1.5 + t * flow * 0.6 + 30) % 60) - 30
+                bx, by, s_ = proj(x, Db)
+                cv.ell(bx, by, s_ * 0.18, s_ * 0.03, (230, 245, 252), None, 0)
     return [('decal', e['D1'], fn)]
 
 

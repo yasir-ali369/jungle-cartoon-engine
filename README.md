@@ -1,6 +1,6 @@
 # Jungle Cartoon Engine
 
-Script-driven 2D cartoon engine for kids' YouTube episodes (1080p, 16:9, 1–2 min, music + sound effects).
+Script-driven 2D cartoon engine for funny family-friendly YouTube episodes (channel: Jungle Zone, not "made for kids") (1080p, 16:9, 1–2 min, music + sound effects).
 Characters stay locked (Monkey, Rabbit, Rhino guards and friends); every episode gets a new story and place.
 
 **Owner workflow:** open a new Claude chat, enable this repo, write a short prompt such as
