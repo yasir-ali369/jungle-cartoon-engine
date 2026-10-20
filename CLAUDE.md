@@ -16,6 +16,28 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   template-only content. Check docs/EPISODES.md and do not repeat a plot or main gag.
 - Delivered MP4 must be ≤ 29 MB (the chat download limit is 30 MB). The renderer handles this automatically.
 
+## Owner's standing wishes (apply to EVERY episode)
+- **New environment every episode** (new place and/or sky; vary props, colours, time of day). Never reuse a
+  previous episode's location layout as-is.
+- If the owner gives specific instructions for a video (story points, characters, places, music, length),
+  follow them exactly; fill in only what they left open.
+- **Characters big and clearly visible.** Prefer `medium`/`full`/`close` shots; use wide/`shot_rect`
+  only for short establishing moments (≤ 3 s) or when the action truly needs it. Keep zooming in/out
+  and changing shots every 2–4 s so the animation stays lively.
+- **Hook = top priority (views).** First 3 s: something funny or surprising already happening
+  (no slow intro). Title card over action, not over an empty scene. Tease the payoff early, keep a
+  mini-surprise every 8–10 s, and save the biggest laugh for the last third so kids watch to the end.
+- Always deliver a **YouTube package** with the video (see below).
+
+## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
+- **Title** (≤ 70 chars, English, keyword first): e.g. "Monkey and the Mango Tree | Funny Jungle Cartoon for Kids"
+- **Description** (150–250 words): 2-line hook, short story summary without spoilers, the moral,
+  "Watch till the end for ...", chapters with timestamps (0:00 Intro, ...), call to subscribe,
+  3–5 hashtags (#kidscartoon #junglestory ...).
+- **Tags** (comma-separated, 15–25): mix broad (kids cartoon, cartoon for kids, animated story) and
+  specific (monkey cartoon, mango story, sharing story for kids, moral story, jungle tales).
+- Note: mark the video "Made for kids" on YouTube; use the thumbnail from out/<episode>/.
+
 ## Workflow for a new episode (keep it efficient — the owner's usage limit matters)
 1. Repo is already cloned in the session or clone it (`add_repo` yasir-ali369/jungle-cartoon-engine).
    Check tools once: `python3 -c "import PIL, numpy, scipy"` and `which ffmpeg` (install only if missing).

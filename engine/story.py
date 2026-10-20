@@ -10,7 +10,7 @@ from .actor import Actor, win
 from . import props as P
 from .cast import CAST, make_spec
 
-SHOT_K = {'close': 1.55, 'medium': 2.4, 'full': 3.3, 'wide': 5.0, 'xwide': 7.5}
+SHOT_K = {'close': 1.45, 'medium': 2.1, 'full': 2.8, 'wide': 4.3, 'xwide': 7.0}
 
 
 class Shot:

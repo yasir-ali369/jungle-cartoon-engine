@@ -4,7 +4,8 @@ An episode is a Python file in `stories/` with a `build()` that returns a `Story
 Everything is on ONE absolute clock in seconds. Use `stories/ep001_mango_tree.py` as the structural example.
 
 ## 1. Storytelling rules (kids 4–8, no dialogue)
-- **Hook in the first 5 s** (title card over an inviting wide shot + first action by 3–4 s).
+- **Hook in the first 3 s**: open on funny/surprising action already happening, title card on top of it.
+  Tease the payoff early; mini-surprise every 8–10 s; biggest laugh in the last third.
 - Classic shape: *want → try → fail (funny) → problem gets worse → turning point → teamwork/kindness → happy payoff → dance/celebration → The End + short moral*.
 - A funny beat every ~8–10 s (slip, bonk, tongue-out, surprise, chase, over-eating, wrong-way, sneeze...).
 - Every emotion must be **visible**: expression + gesture + emote icon + sound effect together.
@@ -18,7 +19,8 @@ Everything is on ONE absolute clock in seconds. Use `stories/ep001_mango_tree.py
 
 ## 2. Camera rules
 - Camera is always on the front side (no flips). Left stays left.
-- Start wide (`shot_rect` establishing), go `full`/`medium` for action, `close` for reactions, back to wide for big moments.
+- Characters must be BIG and clear: default to `full`/`medium`, `close` for reactions; wide/`shot_rect` only
+  briefly (≤ 3 s) for establishing or when the action needs the space.
 - Cut (move=0) on reactions; smooth moves (move=0.5–1.2) when following travel.
 - Change shot every 2–5 s. Frame the character who is acting AND the one reacting when the joke needs both.
 - When a character is high up (tree) or something falls, use `shot_rect` that includes ground (h0=-1.0) and the top.
