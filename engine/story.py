@@ -1,0 +1,468 @@
+"""Story: cast + locations + camera + music/sfx + titles. A story file builds one of these in build()."""
+import math, os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from . import canvas as C
+from .canvas import *
+from .world import Location, CAM, proj, SKIES
+from .characters import spec
+from .actor import Actor, win
+from . import props as P
+from .cast import CAST, make_spec
+
+SHOT_K = {'close': 1.55, 'medium': 2.4, 'full': 3.3, 'wide': 5.0, 'xwide': 7.5}
+
+
+class Shot:
+    def __init__(self, t, on=None, size='medium', move=0.0, dx=0.0, dy=0.0, rect=None, fixed=None, zoom=1.0):
+        self.t, self.on, self.size, self.move = t, on, size, move
+        self.dx, self.dy, self.rect, self.fixed, self.zoom = dx, dy, rect, fixed, zoom
+
+
+class Story:
+    def __init__(self, title='Jungle Tales', duration=60.0, seed=1, bpm=112):
+        self.title = title
+        self.duration = duration
+        self.duration_hint = duration + 2
+        self.seed = seed
+        self.bpm = bpm
+        self.cast = {}
+        self.crowd = []
+        self.scenes = []          # (t0, Location)
+        self.shots = []
+        self.shakes = []          # (t, amount, dur)
+        self.music_cues = []      # (t, mood, gain)
+        self.sfx_cues = []        # (t, name, gain, pan)
+        self.cards = []           # (t0, t1, title, sub, style)
+        self.fades = []           # (t, dur, kind) kind 'in'/'out'/'white'
+        self.reacts = []          # crowd reactions (t0, t1, kind, target)
+        self.thumb = None
+        self.props = []           # (t0, t1, kind, fn(t)->(x,D,h), scale, var)
+
+    # ---------------------------------------------------------------- building
+    def location(self, t0=0.0, **kw):
+        loc = Location(**kw)
+        self.scenes.append((t0, loc))
+        self.scenes.sort(key=lambda a: a[0])
+        return loc
+
+    def loc_at(self, t):
+        cur = self.scenes[0][1]
+        for t0, loc in self.scenes:
+            if t >= t0:
+                cur = loc
+        return cur
+
+    def add(self, name, x=0.0, D=6.0, turn=0.0, h=0.0, as_name=None, **overrides):
+        """add a cast member by its locked name (see engine/cast.py) at (x, D)"""
+        sp = make_spec(name, **overrides)
+        a = Actor(self, as_name or name, sp, x, D, turn, h)
+        self.cast[as_name or name] = a
+        return a
+
+    def extra(self, kind, x, D, style='dance', female=False, acc=None, react=True, **kw):
+        """background crowd animal (not locked; any species)"""
+        sp = spec(kind, female=female, acc=acc, **kw)
+        a = Actor(self, 'crowd%d' % len(self.crowd), sp, x, D, 0, 0, crowd=True)
+        a._crowd_style = style
+        a._react = react
+        self.crowd.append(a)
+        return a
+
+    def crowd_react(self, t0, t1, kind, target=None):
+        """kind: surprise clap laugh cheer look gasp — all crowd extras react"""
+        self.reacts.append((t0, t1, kind, target))
+
+    def shot(self, t, on=None, size='medium', move=0.0, dx=0.0, dy=0.0, zoom=1.0):
+        """camera shot from time t. on: list of actor names to frame (tracks them while they move).
+        size: close | medium | full | wide | xwide. move: seconds of smooth camera move (0 = cut)"""
+        if isinstance(on, str):
+            on = [on]
+        self.shots.append(Shot(t, on, size, move, dx, dy, zoom=zoom))
+        self.shots.sort(key=lambda s: s.t)
+
+    def shot_rect(self, t, x0, x1, D, h0=0.0, h1=4.0, move=0.0):
+        """frame a world rectangle (establishing shots)"""
+        self.shots.append(Shot(t, None, 'rect', move, rect=(x0, x1, D, h0, h1)))
+        self.shots.sort(key=lambda s: s.t)
+
+    def shot_fixed(self, t, camx, cy, Z, move=0.0):
+        self.shots.append(Shot(t, None, 'fixed', move, fixed=(camx, cy, Z)))
+        self.shots.sort(key=lambda s: s.t)
+
+    def prop(self, kind, t0, t1, x, D, h=0.0, scale=1.0, var=0):
+        """an item lying/standing in the world from t0 to t1 (e.g. a basket on the ground)"""
+        self.props.append((t0, t1, kind, lambda t: (x, D, h), scale, var))
+
+    def drop(self, kind, t0, t1, frm, to, arc=0.0, scale=1.0, var=0, stay=0.0):
+        """item moves from frm=(x,D,h) to to=(x,D,h) like falling (accelerating); arc>0 throws it in an arc.
+        stay: seconds it remains at `to` afterwards"""
+        def f(t):
+            u = clamp((t - t0) / max(1e-6, t1 - t0))
+            k = u * u if arc == 0 else u
+            return (lerp(frm[0], to[0], u), lerp(frm[1], to[1], u), lerp(frm[2], to[2], k) + arc * 4 * u * (1 - u))
+        self.props.append((t0, t1 + stay, kind, f, scale, var))
+
+    def shake(self, t, amount=8.0, dur=0.35):
+        self.shakes.append((t, amount, dur))
+
+    def music(self, t, mood, gain=1.0):
+        """mood: happy dance sneaky adventure sleepy sad silly tension victory none"""
+        self.music_cues.append((t, mood, gain))
+        self.music_cues.sort(key=lambda a: a[0])
+
+    def sfx(self, t, name, gain=1.0, pan=0.0):
+        self.sfx_cues.append((t, name, gain, pan))
+
+    def title_card(self, t0, t1, title, sub=None):
+        self.cards.append((t0, t1, title, sub, 'title'))
+
+    def end_card(self, t0, t1, text='The End', sub=None):
+        self.cards.append((t0, t1, text, sub, 'end'))
+
+    def caption(self, t0, t1, text):
+        """small on-screen text (e.g. 'Next morning...')"""
+        self.cards.append((t0, t1, text, None, 'caption'))
+
+    def fade(self, t, dur=0.6, kind='out'):
+        """kind: 'out' (to black), 'in' (from black), 'dip' (black dip centred on t)"""
+        self.fades.append((t, dur, kind))
+
+    def thumbnail(self, t, title, sub=None, color=(255, 214, 40)):
+        self.thumb = (t, title, sub, color)
+
+    # ---------------------------------------------------------------- helpers
+    def shadow_color(self, x, D):
+        loc = self.loc_at(self._t)
+        base = (62, 104, 40)
+        for e in loc.elements:
+            k = e['kind']
+            if k == 'floor' and math.hypot(x - e['x'], D - e['D']) < e.get('r', 4.7):
+                base = (106, 152, 64)
+            elif k == 'path':
+                pts = e['points']
+                for i in range(len(pts) - 1):
+                    ax, aD = pts[i]
+                    bx, bD = pts[i + 1]
+                    vx, vD = bx - ax, bD - aD
+                    L2 = vx * vx + vD * vD + 1e-9
+                    u = clamp(((x - ax) * vx + (D - aD) * vD) / L2)
+                    if math.hypot(x - (ax + u * vx), D - (aD + u * vD)) < e.get('width', 1.6) / 2:
+                        base = (128, 92, 56)
+            elif k == 'sand' and math.hypot(x - e['x'], D - e['D']) < e.get('r', 3):
+                base = (200, 172, 116)
+            elif k == 'bridge' and abs(x - e['x']) < e.get('width', 1.4) / 2 and e['D0'] - 0.4 < D < e['D1'] + 0.4:
+                base = (110, 74, 42)
+        if loc.ground == 'sand':
+            base = mix(base, (200, 172, 116), 0.7)
+        if loc.sky == 'night':
+            base = shade(base, 0.6)
+        return base
+
+    # ---------------------------------------------------------------- camera
+    def _frame_shot(self, sh, t):
+        if sh.fixed:
+            return sh.fixed
+        if sh.rect:
+            x0, x1, D, h0, h1 = sh.rect
+            camx = (x0 + x1) / 2
+            CAM.x = camx
+            ax, ay, s = proj(x0, D, h1)
+            bx, by, _ = proj(x1, D, h0)
+            w, hgt = abs(bx - ax), abs(by - ay)
+            Z = min(1280 / max(w, 1), 720 / max(hgt, 1)) * 0.95
+            return camx, (ay + by) / 2, clamp(Z, 0.35, 4)
+        acts = [self.cast[n] for n in (sh.on or []) if n in self.cast] or list(self.cast.values())[:1]
+        pts = [a.world_pos(t) for a in acts]
+        camx = sum(p[0] for p in pts) / len(pts) + sh.dx
+        CAM.x = camx
+        x0 = y0 = 1e9
+        x1 = y1 = -1e9
+        for a, (x, D, h) in zip(acts, pts):
+            bx, by, s = proj(x, D, h)
+            top = by - a.sp['H'] * s
+            hw = max(a.sp['bw'], 0.35) * 0.7 * s
+            x0, x1 = min(x0, bx - hw), max(x1, bx + hw)
+            y0, y1 = min(y0, top), max(y1, by)
+        hgt = max(y1 - y0, 10)
+        wid = max(x1 - x0, 10)
+        k = SHOT_K.get(sh.size, 2.4)
+        vis_h = hgt * k
+        vis_w = max(wid + hgt * (k - 1) * 0.9, wid * 1.25)
+        Z = min(720 / vis_h, 1280 / vis_w) * sh.zoom
+        Z = clamp(Z, 0.4, 4.0)
+        if sh.size == 'close':
+            cy = y0 + hgt * 0.42
+        else:
+            cy = (y0 + y1) / 2 - (720 / Z) * 0.04
+        return camx, cy + sh.dy, Z
+
+    def camera(self, t):
+        if not self.shots:
+            return 0.0, 330.0, 0.85
+        idx = 0
+        for i, sh in enumerate(self.shots):
+            if sh.t <= t:
+                idx = i
+        cur = self.shots[idx]
+        a = self._frame_shot(cur, t)
+        if cur.move > 0 and idx > 0 and t < cur.t + cur.move:
+            b = self._frame_shot(self.shots[idx - 1], t)
+            u = sstep((t - cur.t) / cur.move)
+            a = (lerp(b[0], a[0], u), lerp(b[1], a[1], u), math.exp(lerp(math.log(b[2]), math.log(a[2]), u)))
+        sx = sy = 0.0
+        for (ts, am, du) in self.shakes:
+            if ts <= t < ts + du:
+                k = 1 - (t - ts) / du
+                sx += math.sin(t * 90) * am * k
+                sy += math.cos(t * 77) * am * k
+        return a[0], a[1] + sy, a[2], sx
+
+    # ---------------------------------------------------------------- crowd behaviour
+    def _crowd_items(self, t):
+        out = []
+        b = t / (60.0 / self.bpm) * math.pi
+        for i, a in enumerate(self.crowd):
+            x, D, h = a.world_pos(t)
+            if a.track.mv or a.modes or a.gest:
+                out += a.items(t)
+                continue
+            rk = win(self.reacts, t) if a._react else None
+            from .characters import default_pose as dp
+            sp = a.sp
+            ph = i * 0.9
+            bb = b + ph
+            p = dp(t=t, blink=1.0 if ((t + i * 0.71) % 3.3) < 0.12 else 0.0)
+            p['turn'] = math.sin(bb * 0.5) * 0.25
+            mood = rk[2] if rk else 'party'
+            tgt = rk[3] if rk else None
+            dx = 0.0
+            if tgt is not None:
+                tx = self.cast[tgt].world_pos(t)[0] if isinstance(tgt, str) else tgt[0]
+                dx = tx - x
+            st = a._crowd_style
+            if mood in ('surprise', 'gasp'):
+                p.update(turn=clamp(dx * 0.25, -0.7, 0.7), mouth='o', eyes='wide', brows='up', armL=(0.9, -0.3), armR=(0.9, -0.3),
+                         look=(clamp(dx, -1, 1) * 0.6, -0.1), bob=0.03 * sp['H'] * seg(t, rk[0], rk[0] + 0.15))
+            elif mood == 'clap' or (st == 'clap' and mood == 'party'):
+                c = abs(math.sin(bb))
+                p.update(armL=(0.6 + 0.25 * c, -1.6 + 0.6 * c), armR=(0.6 + 0.25 * c, -1.6 + 0.6 * c), mouth='grin',
+                         bob=abs(math.sin(bb)) * 0.02 * sp['H'])
+                if mood == 'clap':
+                    p['turn'] = clamp(dx * 0.2, -0.6, 0.6)
+            elif mood == 'laugh':
+                p.update(mouth='laugh', eyes='happy', bob=abs(math.sin(t * 16 + ph)) * 0.03 * sp['H'], armL=(0.7, -1.9),
+                         armR=(0.7, -1.9), turn=clamp(dx * 0.2, -0.6, 0.6), tilt=math.sin(t * 8) * 0.06)
+            elif mood == 'cheer':
+                s = math.sin(t * 10 + ph)
+                p.update(armL=(2.8 + 0.15 * s, 0.2), armR=(2.8 - 0.15 * s, 0.2), mouth='grin', eyes='happy',
+                         bob=abs(s) * 0.05 * sp['H'])
+            elif mood == 'look':
+                p.update(turn=clamp(dx * 0.25, -0.7, 0.7), look=(clamp(dx, -1, 1) * 0.6, 0), mouth='smile')
+            elif st == 'dance':
+                s = math.sin(bb)
+                p.update(bob=abs(s) * 0.05 * sp['H'], armL=(2.4 + 0.4 * s, 0.3), armR=(2.4 - 0.4 * s, 0.3),
+                         mouth='grin' if i % 2 else 'smile', eyes='happy' if (int(bb / math.pi) + i) % 4 == 0 else 'open',
+                         lean=s * 0.06, walk=bb, wamt=0.35)
+            elif st == 'sit':
+                p.update(sit=1.0, mouth='smile', turn=math.sin(bb * 0.25) * 0.3)
+            elif st == 'watch':
+                p.update(mouth='smile', turn=0.0)
+            else:
+                s = math.sin(bb * 0.5)
+                p.update(lean=s * 0.07, armL=(0.35 + 0.2 * s, -0.2), armR=(0.35 - 0.2 * s, -0.2), mouth='smile')
+
+            def fn(cv, g, sp=sp, p=p, x=x, D=D):
+                bx, by, s = proj(x, D, 0)
+                cv.push()
+                cv.tr(bx, by)
+                cv.sc(s)
+                from .characters import draw_char
+                draw_char(cv, sp, p)
+                cv.pop()
+
+            def sh(cv, g, sp=sp, x=x, D=D):
+                bx, by, s = proj(x, D, 0)
+                cv.ell(bx, by, sp['bw'] * 0.7 * s, sp['bw'] * 0.2 * s, self.shadow_color(x, D), None, 0)
+            out += [(D, fn), (D + 0.03, sh)]
+        return out
+
+    # ---------------------------------------------------------------- render one frame
+    def render_frame(self, t, out_w=1920, ss=1.5):
+        self._t = t
+        k = out_w / 1280.0 * ss
+        C.configure(k)
+        loc = self.loc_at(t)
+        cam = self.camera(t)
+        CAM.x, CAM.cy, CAM.Z = cam[0], cam[1], cam[2]
+        shx = cam[3] if len(cam) > 3 else 0.0
+        img = Image.new('RGB', (int(1280 * k), int(720 * k)), (0, 0, 0))
+        cv = Cv(img)
+        cv.tr(640 + shx, 360)
+        cv.sc(CAM.Z)
+        cv.tr(-640, -CAM.cy)
+        glow = []
+        P.draw_background(cv, loc, t)
+        decals, stands = P.location_items(loc, t, glow)
+        decals.sort(key=lambda a: -a[0])
+        for D, fn in decals:
+            fn(cv, glow)
+        items = list(stands)
+        for a in self.cast.values():
+            items += a.items(t)
+        items += self._crowd_items(t)
+        for (t0, t1, kind, f, sc, var) in self.props:
+            if t0 <= t < t1:
+                px, pD, ph = f(t)
+
+                def pfn(cv, g, px=px, pD=pD, ph=ph, kind=kind, sc=sc, var=var):
+                    from .items import draw_item
+                    from .characters import draw_prop
+                    bx, by, s = proj(px, pD, ph)
+                    cv.push()
+                    cv.tr(bx, by)
+                    cv.sc(s * sc)
+                    if kind in ('card', 'card_st', 'clipboard', 'stamp', 'banana'):
+                        draw_prop(cv, kind, 0, 0, 0)
+                    else:
+                        draw_item(cv, kind, var)
+                    cv.pop()
+                items.append((pD - 0.01, pfn))
+        items.sort(key=lambda a: -a[0])
+        for D, fn in items:
+            if D < 0.35:
+                continue
+            fn(cv, glow)
+        P.overlay_weather(cv, loc, t, glow)
+        W2, H2 = int(1280 * out_w / 1280), int(720 * out_w / 1280)
+        out = img.resize((W2, H2), Image.LANCZOS)
+        arr = np.asarray(out).astype(np.float32)
+        # glow
+        GL = 4
+        gw, gh = img.size[0] // GL, img.size[1] // GL
+        gimg = Image.new('RGBA', (gw, gh), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(gimg)
+        for X, Y, R, c in glow:
+            X, Y, R = X / GL, Y / GL, max(R / GL, 1.0)
+            if X < -R or Y < -R or X > gw + R or Y > gh + R:
+                continue
+            for kk, al in ((1.0, 50), (0.6, 80), (0.3, 120)):
+                r = R * kk
+                gd.ellipse([X - r, Y - r, X + r, Y + r], fill=tuple(c) + (al,))
+        gimg = gimg.filter(ImageFilter.GaussianBlur(max(0.6, 3.0 * gw / 640.0))).resize((W2, H2), Image.BILINEAR)
+        g = np.asarray(gimg).astype(np.float32)
+        grade = np.array(SKIES[loc.sky]['grade'], np.float32)
+        arr = arr * grade
+        arr = arr + g[..., :3] * (g[..., 3:4] / 255.0) * (1.1 if loc.sky == 'night' else 0.85)
+        arr = arr * _vignette(W2, H2)
+        # fades
+        for (tf, du, kind) in self.fades:
+            if kind == 'out' and tf <= t < tf + du:
+                arr *= 1 - (t - tf) / du
+            elif kind == 'out' and t >= tf + du:
+                arr *= 0
+            elif kind == 'in' and tf <= t < tf + du:
+                arr *= (t - tf) / du
+            elif kind == 'in' and t < tf:
+                arr *= 0
+            elif kind == 'dip' and abs(t - tf) < du / 2:
+                arr *= abs(t - tf) / (du / 2)
+        frame_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+        self._draw_cards(frame_img, t)
+        return frame_img
+
+    def _draw_cards(self, im, t):
+        for (t0, t1, title, sub, style) in self.cards:
+            if not (t0 <= t < t1):
+                continue
+            a = min(1.0, (t - t0) / 0.4, (t1 - t) / 0.4)
+            draw_title(im, title, sub, style, a, t - t0)
+
+    def thumbnail_image(self, w=1280):
+        t, title, sub, color = self.thumb
+        im = self.render_frame(t, out_w=w, ss=1.5)
+        return make_thumb(im, title, sub, color)
+
+    def visible(self, t, name):
+        """is actor `name` fully inside the frame at t (used by checks)"""
+        a = self.cast[name]
+        if a.is_hidden(t):
+            return True
+        cam = self.camera(t)
+        CAM.x, CAM.cy, CAM.Z = cam[0], cam[1], cam[2]
+        x, D, h = a.world_pos(t)
+        bx, by, s = proj(x, D, h)
+        top = by - a.sp['H'] * s
+        X0, Y0 = 640 + (bx - 640) * CAM.Z, 360 + (top - CAM.cy) * CAM.Z
+        X1, Y1 = X0, 360 + (by - CAM.cy) * CAM.Z
+        return -10 < X0 < 1290 and Y0 > -40 and Y1 < 760 + 40
+
+
+_VIG = {}
+def _vignette(w, h):
+    if (w, h) not in _VIG:
+        y, x = np.mgrid[0:h, 0:w]
+        d = np.sqrt(((x - w / 2) / (w * 0.62)) ** 2 + ((y - h / 2) / (h * 0.62)) ** 2)
+        v = np.clip(1.0 - 0.32 * np.clip(d - 0.55, 0, 1) ** 1.4, 0, 1)
+        _VIG[(w, h)] = v[..., None].astype(np.float32)
+    return _VIG[(w, h)]
+
+
+def _outlined(d, xy, text, fnt, fill, stroke, sw, anchor='mm'):
+    d.text(xy, text, font=fnt, fill=fill, stroke_width=sw, stroke_fill=stroke, anchor=anchor)
+
+
+def draw_title(im, title, sub, style, alpha, lt):
+    W, H = im.size
+    k = W / 1920.0
+    ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    a = int(255 * clamp(alpha))
+    if style in ('title', 'end'):
+        pop = 1 + 0.08 * math.exp(-lt * 6) * math.sin(lt * 20)
+        fnt = font(FONT_SANS, int(110 * k * pop))
+        y = H * (0.42 if style == 'title' else 0.45)
+        d.rounded_rectangle([W * 0.12, y - 120 * k, W * 0.88, y + (150 if sub else 90) * k], radius=int(40 * k),
+                            fill=(20, 60, 30, int(a * 0.55)))
+        _outlined(d, (W / 2, y), title, fnt, (255, 214, 40, a), (60, 30, 10, a), int(9 * k))
+        if sub:
+            f2 = font(FONT_SANS, int(52 * k))
+            _outlined(d, (W / 2, y + 100 * k), sub, f2, (255, 255, 255, a), (30, 60, 30, a), int(5 * k))
+    else:
+        f2 = font(FONT_SANS, int(46 * k))
+        d.rounded_rectangle([W * 0.3, H * 0.05, W * 0.7, H * 0.05 + 80 * k], radius=int(30 * k), fill=(0, 0, 0, int(a * 0.45)))
+        _outlined(d, (W / 2, H * 0.05 + 40 * k), title, f2, (255, 255, 255, a), (0, 0, 0, a), int(3 * k))
+    im.paste(Image.alpha_composite(im.convert('RGBA'), ov).convert('RGB'))
+
+
+def make_thumb(im, title, sub, color):
+    im = im.convert('RGBA')
+    W, H = im.size
+    k = W / 1280.0
+    # punchier colours
+    arr = np.asarray(im).astype(np.float32)
+    mean = arr[..., :3].mean(axis=2, keepdims=True)
+    arr[..., :3] = np.clip(mean + (arr[..., :3] - mean) * 1.25, 0, 255)
+    im = Image.fromarray(arr.astype(np.uint8), 'RGBA')
+    ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    words = title.split()
+    lines, cur = [], ''
+    for w in words:
+        if len(cur + ' ' + w) > 14 and cur:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = (cur + ' ' + w).strip()
+    lines.append(cur)
+    size = int(118 * k) if len(lines) <= 2 else int(92 * k)
+    fnt = font(FONT_SANS, size)
+    y = H * 0.16
+    for ln in lines[:3]:
+        _outlined(d, (W * 0.5, y), ln.upper(), fnt, tuple(color) + (255,), (30, 20, 10, 255), int(11 * k))
+        y += size * 1.02
+    if sub:
+        f2 = font(FONT_SANS, int(54 * k))
+        _outlined(d, (W * 0.5, H * 0.9), sub, f2, (255, 255, 255, 255), (20, 60, 30, 255), int(6 * k))
+    d.rectangle([0, 0, W - 1, H - 1], outline=(255, 214, 40, 255), width=int(10 * k))
+    return Image.alpha_composite(im, ov).convert('RGB')

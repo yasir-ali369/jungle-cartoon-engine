@@ -1,0 +1,100 @@
+# Story Guide — how to write an episode
+
+An episode is a Python file in `stories/` with a `build()` that returns a `Story`.
+Everything is on ONE absolute clock in seconds. Use `stories/ep001_mango_tree.py` as the structural example.
+
+## 1. Storytelling rules (kids 4–8, no dialogue)
+- **Hook in the first 5 s** (title card over an inviting wide shot + first action by 3–4 s).
+- Classic shape: *want → try → fail (funny) → problem gets worse → turning point → teamwork/kindness → happy payoff → dance/celebration → The End + short moral*.
+- A funny beat every ~8–10 s (slip, bonk, tongue-out, surprise, chase, over-eating, wrong-way, sneeze...).
+- Every emotion must be **visible**: expression + gesture + emote icon + sound effect together.
+  Example "idea": `expr(mouth='grin', eyes='wide', brows='up')` + `emote('idea')` + `sfx('ding')`.
+- Cause → effect must be on screen (show the mango falling, THEN the bonk, THEN the stars).
+- Hold reactions ~1 s so kids can read them. Keep actions short and big.
+- Kind, safe themes: friendship, sharing, honesty, helping, trying again. No scary/violent/distress-bait
+  scenes (YouTube demonetises "animal in distress" content).
+- 60–120 s. ~90 s is the sweet spot: 10–14 beats.
+- New location each episode (or two locations with a time-skip caption). Vary sky: day / sunset / night.
+
+## 2. Camera rules
+- Camera is always on the front side (no flips). Left stays left.
+- Start wide (`shot_rect` establishing), go `full`/`medium` for action, `close` for reactions, back to wide for big moments.
+- Cut (move=0) on reactions; smooth moves (move=0.5–1.2) when following travel.
+- Change shot every 2–5 s. Frame the character who is acting AND the one reacting when the joke needs both.
+- When a character is high up (tree) or something falls, use `shot_rect` that includes ground (h0=-1.0) and the top.
+- Run `--check` — it lists moments when a character named in the current shot is outside the frame.
+
+## 3. API
+```python
+from engine import *
+s = Story('Title', duration=90.0, seed=12)          # seed changes the music melodies
+loc = mango_grove(s, t0=0.0, sky='day')              # or build: loc = s.location(t0, name=, sky=, ground=, seed=)
+loc.add('palm', x=-5, D=10)                          # elements: see list below
+M = s.add('monkey', x=-6, D=7, turn=1)               # LOCKED cast names: see engine/cast.py
+E = s.extra('elephant', 3, 12, style='dance')        # background crowd (any species), style dance|clap|sway|sit|watch
+```
+World units are metres. `x` left/right, `D` depth (bigger = further, keep >= 2.5 for characters, ~5–10 is typical),
+`h` height. Characters face camera by default; `turn` -1 left … +1 right.
+
+### Movement
+`walk(t0,t1,*pts)`, `run`, `tiptoe`, `slide` (no steps), `hop(t0,t1,*pts,height=)`, `jump(t,height,dur)`,
+`leap(t0,t1,to,height)` (arc), `rise(t0,t1,h0,h1)` (absolute height), `climb(t0,t1,h0,h1)` (back view),
+`teleport(t,x,D)` (only across a cut/dip), `carried_by(t0,t1,carrier)` + carrier `gesture(...,'carry')`, `hide(t0,t1)`.
+
+### Face / attention
+`expr(t, mouth=, brows=, eyes=, look=(dx,dy))` — step keys (stay until the next expr).
+- mouth: smile grin laugh smirk frown flat o wow talk cry tongue innocent chew wavy
+- brows: neutral up angry sad flat sly
+- eyes: open happy wide closed angry sleepy cry dizzy heart
+`look_at(t0,t1,target)` (actor name or (x,D[,h])), `face(t, turn, back=False, lock=False)`.
+
+### Actions (modes)
+`dance(t0,t1,style)` style: bounce twist arms hop robot spin · `talk` (silent talking) · `laugh` · `cry` ·
+`shiver` · `sit` · `sleep` (+zzz) · `spin(t0,t1,turns)` · `shake_head` · `nod` · `fall(t,dur)` (slip + dizzy) ·
+`mode(t0,t1,'tremble'|'float'|'carried')`.
+
+### Gestures (arms) — `gesture(t0, t1, name, **kw)`
+wave wave_both point(at=name|(x,D,h)|'left'|'right'|'up'|'down'|'back') clap cheer arms_up shrug hips think
+scratch facepalm cover_eyes cover_mouth offer reach(at=...) pocket carry hug stop tummy eat drum flap
+brush_shoulders push hold_up lift pat come_here thumbs_up. Option `hand='L'|'R'` (screen side).
+
+### Items, emotes, props
+`hold(t0,t1,item,hand)` items: apple mango coconut ball balloon gift cake flower stick basket basket_fruit book map
+umbrella honey fish bucket drum ice_cream lollipop wand crown letter juice watermelon leaf magnifier trumpet kite
+shell egg banana card clipboard stamp.
+`emote(t0,t1,kind)`: ! ? heart idea zzz sweat anger notes stars sparkle.
+`squash(t,amount,dur)`. World items: `s.prop(kind,t0,t1,x,D,h)`, `s.drop(kind,t0,t1,frm,to,arc=0,stay=)`.
+
+### Camera
+`s.shot(t, on=[names], size='close|medium|full|wide|xwide', move=secs, dx=, dy=, zoom=)` — tracks the actors.
+`s.shot_rect(t, x0, x1, D, h0, h1, move=)` — frame a world box. `s.shot_fixed(t, camx, cy, Z)`. `s.shake(t, amount, dur)`.
+
+### Sound
+`s.music(t, mood, gain)` moods: happy dance sneaky adventure sleepy sad silly tension victory none.
+`s.sfx(t, name, gain, pan)` names: boing whoosh whoosh_up whoosh_down pop splash crunch thump bonk stamp rustle
+creak scratch slide_up slide_down fail win tada ding sparkle gulp snore buzz drumroll cymbal zip magic splat tick
+knock rumble bird ooh laugh cheer aww giggle step step_heavy. Footsteps are added automatically.
+
+### Titles & finish
+`s.title_card(t0,t1,'Jungle Tales','Episode name')`, `s.caption(t0,t1,'Next morning...')`,
+`s.end_card(t0,t1,'The End','Moral line')`, `s.fade(t,dur,'in'|'out'|'dip')`, `s.thumbnail(t,'BIG TITLE','Jungle Tales')`.
+`s.crowd_react(t0,t1,'surprise|clap|laugh|cheer|look|gasp', target)` for extras.
+
+## 4. Location elements (`loc.add(kind, x=, D=, ...)`)
+decals: `path(points,width)`, `floor(r,color,petals)`, `sand(r)`, `pond(r,rd,lilies)`, `river(D0,D1,flow)`, `bridge(x,D0,D1)`
+standing: `tree(scale,fruit='mango|apple|orange',gone={j:t},shake=[(t0,t1)])`, `palm(bend,coconuts)`, `banana_tree`,
+`big_tree(rope=True)`, `bush(h,wide,flowers)`, `hedge_ring(r,gap)`, `rock(scale,moss)`, `log(length)`, `mushroom`,
+`stump`, `flowers(n,w)`, `fern`, `bigleaf`, `table(style=fruit|juice|cake)`, `lights(points)`, `gate(text)`,
+`hut(sign,lit,wall)`, `sign(text)`, `fence(x0,x1,D)`, `campfire`, `stage`, `balloons(n)`, `waterfall` (D 18–30).
+Helpers: `tree_fruit(e,j)` world point of fruit j, `tree_branch(e,u)` standing point on a tree branch
+(stand at D-0.15), `big_tree_geom(e)`. `loc.scatter_grass(n, avoid=[(x,D,r)])`.
+Presets: party_gate, big_tree_glade, riverside, campfire_night, mango_grove, waterfall_pond, beach, village.
+
+## 5. Checking (cheap) and rendering
+```
+python -m engine.run stories/epNNN.py --sheet 2,8,15,22,30,41,55,70,85 --out sheet.png   # look at it
+python -m engine.run stories/epNNN.py --check
+python -m engine.run stories/epNNN.py --render            # -> out/epNNN/epNNN_1080p.mp4 (+ thumbnail)
+```
+Common fixes: character hidden behind a tree/stump → change x or D; character too small → tighter shot;
+feet cut off → `shot_rect` with h0=-1.0 or a wider size.

@@ -1,0 +1,899 @@
+"""Location element library. Every element kind returns a list of (layer, sortD, fn(cv, glow)).
+layer 'decal' = flat on the ground (drawn first), 'stand' = depth-sorted with the characters."""
+import math, random
+from .canvas import *
+from .world import proj, frame, CAM, LEAF, SKIES, H0, HC
+from . import items as IT
+
+REG = {}
+
+
+def element(kind):
+    def deco(f):
+        REG[kind] = f
+        return f
+    return deco
+
+
+def glow_at(cv, glow, x, y, r_local, col):
+    P = cv.ap([(x, y)])[0]
+    glow.append((P[0], P[1], r_local * cv.sf() * K, col))
+
+# ======================================================================= background
+def draw_background(cv, loc, t):
+    sk = SKIES[loc.sky]
+    bands = sk['bands'] + [(H0 + 2, sk['bands'][-1][1])]
+    for i in range(len(bands) - 1):
+        y0, c0 = bands[i]
+        y1, c1 = bands[i + 1]
+        n = 10
+        for k in range(n):
+            ya = lerp(y0, y1, k / n)
+            yb = lerp(y0, y1, (k + 1) / n) + 1
+            cv.poly([(-3000, ya), (4300, ya), (4300, yb), (-3000, yb)], mix(c0, c1, k / n), None, 0)
+    if loc.sky == 'night':
+        for sx, sy, r in loc.stars:
+            tw = 0.6 + 0.4 * math.sin(t * 2 + r * 20)
+            c = int(200 + 55 * tw)
+            cv.circ(sx - CAM.x * 2, sy, 1.2 + r * 1.6, (c, c, min(255, c + 20)), None, 0, 6)
+        mx, my, _ = proj(-20 + 0 * t, 200, 45)
+        cv.circ(mx, my, 34, (250, 248, 220), None, 0)
+        cv.circ(mx + 12, my - 8, 30, bands[1][1], None, 0)
+    elif sk['sun']:
+        sx, sy, _ = proj(28, 200, 40 if loc.sky == 'day' else 8)
+        cv.circ(sx, sy, 60, (255, 240, 200) if loc.sky == 'day' else (255, 190, 120), None, 0)
+        cv.circ(sx, sy, 44, (255, 252, 230) if loc.sky == 'day' else (255, 220, 150), None, 0)
+    if loc.sky != 'night':
+        cc = (255, 250, 244) if loc.sky == 'day' else (255, 210, 190)
+        for i, (cx, ch) in enumerate([(-60, 55), (-20, 70), (25, 60), (70, 75)]):
+            bx, by, s = proj(cx + t * 0.25, 160, ch)
+            for (ox, oy, r) in [(-1.0, 0, 0.9), (0, -0.4, 1.2), (1.1, 0, 0.9), (0.4, 0.3, 0.8), (-0.5, 0.3, 0.8)]:
+                cv.circ(bx + ox * 26, by + oy * 26, r * 26, cc, None, 0)
+    pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
+    pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
+    cv.poly(pts, sk['hills'], None, 0)
+    pts = [proj(x, 45, h)[:2] for x, h in loc.canopy]
+    pts = [(pts[0][0], H0 + 60)] + pts + [(pts[-1][0], H0 + 60)]
+    cv.poly(pts, sk['canopy'], None, 0)
+    # ground bands
+    gcols = sk['ground']
+    if loc.ground == 'sand':
+        gcols = [mix(c, (236, 210, 150), 0.75) for c in gcols]
+    elif loc.ground == 'jungle':
+        gcols = [shade(c, 0.85) for c in gcols]
+    depths = [40, 20, 12, 8, 5, 3, 1.0]
+    prev = H0 - 4
+    for D, c in zip(depths, gcols):
+        y = proj(0, D, 0)[1]
+        cv.poly([(-3000, prev), (4300, prev), (4300, y + 1), (-3000, y + 1)], c, None, 0)
+        prev = y
+    cv.poly([(-3000, prev), (4300, prev), (4300, 3000), (-3000, 3000)], shade(gcols[-1], 0.95), None, 0)
+    # far trees
+    for x, D, h, r, is_palm in loc.far:
+        if is_palm:
+            far_palm(cv, loc, x, D, h + 2, r, t)
+        else:
+            far_tree(cv, loc, x, D, h, r)
+
+
+def far_tint(loc, c, k=0.35):
+    tgt = (120, 160, 130) if loc.sky == 'day' else ((170, 130, 120) if loc.sky == 'sunset' else (40, 60, 80))
+    return mix(c, tgt, k)
+
+
+def far_tree(cv, loc, x, D, h, r):
+    frame(cv, x, D)
+    cv.poly([(-0.35, 0), (0.35, 0), (0.25, -h), (-0.25, -h)], far_tint(loc, (96, 72, 50)), None, 0)
+    lc = far_tint(loc, LEAF[int(r * 4) % 4])
+    for j in range(5):
+        a = j * 1.3 + r * 5
+        cv.circ(math.cos(a) * 1.6, -h - 0.4 + math.sin(a) * 0.9, 1.9 + (j % 2) * 0.5, lc, None, 0, 18)
+    cv.circ(0, -h - 1.2, 2.2, shade(lc, 1.08), None, 0, 18)
+    cv.pop()
+
+
+def far_palm(cv, loc, x, D, h, r, t):
+    frame(cv, x, D)
+    tc = far_tint(loc, (120, 90, 60), 0.3)
+    bend = (r - 0.5) * 2.0
+    pts = qbez((0, 0), (bend * 0.3, -h * 0.5), (bend, -h), 10)
+    cv.line(pts, tc, 0.45)
+    lc = far_tint(loc, (60, 130, 60), 0.3)
+    tx, ty = pts[-1]
+    for j in range(7):
+        a = -math.pi + j * math.pi / 6 + math.sin(t * 0.7 + j + r) * 0.05
+        ex, ey = tx + math.cos(a) * 3.2, ty + math.sin(a) * 1.2 + 1.3 * abs(math.cos(a))
+        cv.poly(qbez((tx, ty), ((tx + ex) / 2, ty - 1.0), (ex, ey), 8) + qbez((ex, ey), ((tx + ex) / 2, ty - 0.3), (tx, ty), 8), lc, None, 0)
+    cv.pop()
+
+
+def grass_tuft(cv, x, D, r, loc):
+    frame(cv, x, D)
+    base = (60, 120, 44) if loc.sky != 'night' else (34, 70, 50)
+    c = mix(base, shade(base, 1.4), r)
+    if loc.ground == 'sand':
+        c = mix(c, (200, 180, 110), 0.5)
+    for j in range(4):
+        a = -0.5 + j * 0.33
+        cv.line([(j * 0.04 - 0.06, 0), (j * 0.04 - 0.06 + math.sin(a) * 0.16, -0.16 - r * 0.08)], c, 0.025)
+    cv.pop()
+
+# ======================================================================= decals
+def ground_poly(cv, pts, col):
+    cv.poly([proj(x, D)[:2] for x, D in pts], col, None, 0)
+
+
+def circle_pts(cx, cD, r, n=64):
+    return [(cx + r * math.cos(2 * math.pi * i / n), cD + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+@element('path')
+def el_path(e, t):
+    """points=[(x,D),...] centre line, width=1.6"""
+    def fn(cv, g):
+        pts = e['points']
+        w = e.get('width', 1.6) / 2
+        col = e.get('color', (168, 124, 78))
+        L, R = [], []
+        for i, (x, D) in enumerate(pts):
+            if i < len(pts) - 1:
+                dx, dD = pts[i + 1][0] - x, pts[i + 1][1] - D
+            else:
+                dx, dD = x - pts[i - 1][0], D - pts[i - 1][1]
+            n = math.hypot(dx, dD) + 1e-9
+            nx, nD = -dD / n, dx / n
+            ww = w * (1 + 0.25 * (1 / max(D, 1)))
+            L.append((x + nx * ww, D + nD * ww))
+            R.append((x - nx * ww, D - nD * ww))
+        ground_poly(cv, L + R[::-1], col)
+        rng = random.Random(e['seed'])
+        for i in range(int(len(pts) * 6)):
+            k = rng.random() * (len(pts) - 1)
+            j = int(k)
+            u = k - j
+            x = lerp(pts[j][0], pts[j + 1][0], u) + rng.uniform(-w, w) * 0.8
+            D = lerp(pts[j][1], pts[j + 1][1], u)
+            bx, by, s = proj(x, D)
+            cv.ell(bx, by, s * 0.06, s * 0.025, shade(col, 0.82), None, 0)
+    return [('decal', max(p[1] for p in e['points']), fn)]
+
+
+@element('floor')
+def el_floor(e, t):
+    """round dance floor / clearing. r=4.7"""
+    def fn(cv, g):
+        x, D, r = e['x'], e['D'], e.get('r', 4.7)
+        c = e.get('color', (132, 186, 84))
+        cv.poly([proj(a, b)[:2] for a, b in circle_pts(x, D, r)], c, None, 0)
+        cv.poly([proj(a, b)[:2] for a, b in circle_pts(x, D, r * 0.55, 48)], shade(c, 1.12), None, 0)
+        cv.poly([proj(a, b)[:2] for a, b in circle_pts(x, D, r * 0.26, 40)], shade(c, 1.22), None, 0)
+        if e.get('petals', True):
+            rng = random.Random(e['seed'])
+            for i in range(70):
+                a = rng.uniform(0, 2 * math.pi)
+                rr = math.sqrt(rng.random()) * r * 0.92
+                bx, by, s = proj(x + rr * math.cos(a), D + rr * math.sin(a))
+                col = rng.choice([(255, 220, 80), (250, 130, 160), (255, 255, 255), (250, 160, 60)])
+                cv.ell(bx, by, s * 0.05, s * 0.022, col, None, 0, 0, 8)
+    return [('decal', e['D'] + e.get('r', 4.7), fn)]
+
+
+@element('sand')
+def el_sand(e, t):
+    def fn(cv, g):
+        cv.poly([proj(a, b)[:2] for a, b in circle_pts(e['x'], e['D'], e.get('r', 3))], (232, 206, 150), None, 0)
+    return [('decal', e['D'] + e.get('r', 3), fn)]
+
+
+@element('pond')
+def el_pond(e, t):
+    """pond at (x, D), radius r (x-radius), lily pads"""
+    def fn(cv, g):
+        x, D, r = e['x'], e['D'], e.get('r', 2.5)
+        rd = e.get('rd', r * 0.75)
+        edge = [(x + r * 1.08 * math.cos(a), D + rd * 1.1 * math.sin(a)) for a in [2 * math.pi * i / 60 for i in range(60)]]
+        cv.poly([proj(a, b)[:2] for a, b in edge], (150, 120, 80), None, 0)
+        for k, col in enumerate([(70, 150, 200), (84, 168, 214), (104, 186, 226)]):
+            q = 1 - k * 0.25
+            pts = [(x + r * q * math.cos(a), D + rd * q * math.sin(a)) for a in [2 * math.pi * i / 60 for i in range(60)]]
+            cv.poly([proj(a, b)[:2] for a, b in pts], col, None, 0)
+        for k in range(3):
+            ph = (t * 0.4 + k / 3) % 1
+            rr = 0.3 + ph * r * 0.6
+            pts = [(x - 0.6 + rr * math.cos(a), D + 0.3 + rr * 0.55 * math.sin(a)) for a in [math.pi * 0.1 + i * 0.12 for i in range(14)]]
+            P = [proj(a, b)[:2] for a, b in pts]
+            cv.line(P, mix((200, 230, 250), (104, 186, 226), ph), 2.0, cap=False)
+        rng = random.Random(e['seed'])
+        for i in range(e.get('lilies', 5)):
+            a = rng.uniform(0, 2 * math.pi)
+            q = rng.uniform(0.3, 0.8)
+            bx, by, s = proj(x + r * q * math.cos(a), D + rd * q * math.sin(a))
+            cv.ell(bx, by, s * 0.28, s * 0.1, (80, 160, 70), (50, 110, 50), 0.01)
+            if i % 2 == 0:
+                cv.circ(bx + s * 0.05, by - s * 0.06, s * 0.07, (250, 170, 200), None, 0, 10)
+    return [('decal', e['D'] + e.get('rd', e.get('r', 2.5) * 0.75), fn)]
+
+
+@element('river')
+def el_river(e, t):
+    """river running left-right between D0 and D1"""
+    def fn(cv, g):
+        D0, D1 = e['D0'], e['D1']
+        pts = [(-60, D0), (60, D0), (60, D1), (-60, D1)]
+        ground_poly(cv, [(-60, D0 - 0.25), (60, D0 - 0.25), (60, D1 + 0.25), (-60, D1 + 0.25)], (150, 120, 80))
+        ground_poly(cv, pts, (70, 150, 200))
+        ground_poly(cv, [(-60, D0 + (D1 - D0) * 0.2), (60, D0 + (D1 - D0) * 0.2), (60, D1 - (D1 - D0) * 0.2), (-60, D1 - (D1 - D0) * 0.2)], (90, 170, 215))
+        rng = random.Random(e['seed'])
+        flow = e.get('flow', 0.8)
+        for i in range(60):
+            D = rng.uniform(D0 + 0.1, D1 - 0.1)
+            x = ((rng.uniform(-30, 30) + t * flow + 30) % 60) - 30
+            a = proj(x, D)
+            b = proj(x + 0.6, D)
+            cv.line([a[:2], b[:2]], (200, 230, 250), max(1.0, a[2] * 0.03), cap=False)
+    return [('decal', e['D1'], fn)]
+
+
+@element('bridge')
+def el_bridge(e, t):
+    """wooden bridge from D0 to D1 at x (crossing a river)"""
+    x, D0, D1, w = e['x'], e['D0'], e['D1'], e.get('width', 1.4) / 2
+
+    def deck(cv, g):
+        ground_poly(cv, [(x - w, D0 - 0.4), (x + w, D0 - 0.4), (x + w, D1 + 0.4), (x - w, D1 + 0.4)], (150, 104, 60))
+        n = int((D1 - D0 + 0.8) / 0.35)
+        for i in range(n):
+            D = D0 - 0.4 + i * 0.35
+            a, b = proj(x - w, D), proj(x + w, D)
+            cv.line([a[:2], b[:2]], (110, 74, 42), max(1, a[2] * 0.03), cap=False)
+
+    def rail(side):
+        def fn(cv, g):
+            xs = x + side * w
+            top = []
+            for i in range(6):
+                D = lerp(D0 - 0.4, D1 + 0.4, i / 5)
+                bx, by, s = proj(xs, D)
+                bx2, by2, _ = proj(xs, D, 0.9)
+                cv.line([(bx, by), (bx2, by2)], (110, 74, 42), s * 0.08)
+                top.append((bx2, by2))
+            cv.line(top, (130, 88, 50), proj(xs, (D0 + D1) / 2)[2] * 0.07)
+        return fn
+    return [('decal', D1 + 0.5, deck), ('stand', D0, rail(-1)), ('stand', D0, rail(1))]
+
+
+# ======================================================================= standing elements
+def bush_draw(cv, x, D, r, h=0.75, flowers=True, wide=1.0, night=False):
+    frame(cv, x, D)
+    c0 = LEAF[int(r * 4) % 4]
+    for j, (ox, oy, rr) in enumerate([(-0.45, -0.25, 0.38), (0.45, -0.25, 0.38), (0, -0.42, 0.45), (-0.2, -0.15, 0.35), (0.25, -0.15, 0.35)]):
+        cv.ell(ox * wide, oy * h / 0.75, rr * wide, rr * h / 0.75, shade(c0, 0.9 + 0.08 * j), OL, 0.018)
+    if flowers:
+        for j in range(5):
+            fx = math.sin(j * 2.1 + r * 9) * 0.5 * wide
+            fy = -0.25 - abs(math.cos(j * 1.7 + r * 4)) * 0.4
+            col = [(255, 214, 60), (250, 120, 160), (255, 255, 255)][(j + int(r * 10)) % 3]
+            for k in range(5):
+                a = k * 1.256
+                cv.circ(fx + math.cos(a) * 0.05, fy + math.sin(a) * 0.05, 0.04, col, None, 0, 8)
+            cv.circ(fx, fy, 0.03, (250, 160, 40), None, 0, 8)
+    cv.pop()
+
+
+@element('bush')
+def el_bush(e, t):
+    return [('stand', e['D'], lambda cv, g: bush_draw(cv, e['x'], e['D'], e.get('r', (e['seed'] % 10) / 10), e.get('h', 0.8) * e.get('scale', 1),
+                                                     e.get('flowers', True), e.get('wide', 1.0) * e.get('scale', 1)))]
+
+
+@element('hedge_ring')
+def el_hedge_ring(e, t):
+    """ring of flowering bushes around (x,D) radius r with a gap at the front (gap = half width)"""
+    out = []
+    x, D, r, gap = e['x'], e['D'], e.get('r', 5.0), e.get('gap', 2.0)
+    n = e.get('n', 56)
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        bx, bD = x + r * math.cos(a), D + r * math.sin(a)
+        if abs(bx - x) < gap and bD < D:
+            continue
+        rr = ((i * 37) % 10) / 10
+        out.append(('stand', bD, (lambda bx=bx, bD=bD, rr=rr: (lambda cv, g: bush_draw(cv, bx, bD, rr, 0.7, True, 0.85)))()))
+    return out
+
+
+TREE_FRUITS = [(-1.1, -4.1), (0.6, -4.3), (-0.3, -5.0), (1.2, -5.1), (0.2, -4.0), (-0.9, -5.3)]
+TREE_BRANCH = ((0.1, -2.45), (1.35, -3.3))
+
+
+def tree_fruit(e, j):
+    """world (x, D, h) of fruit j (0-5) on a 'tree' element"""
+    s = e.get('scale', 1.0)
+    fx, fy = TREE_FRUITS[j]
+    return e['x'] + fx * s, e['D'] - 0.05, -fy * s
+
+
+def tree_branch(e, u=1.0):
+    """world (x, h) on the right-hand branch of a 'tree' (u=0 at trunk, 1 at tip); stand on it at D-0.15"""
+    s = e.get('scale', 1.0)
+    (ax, ay), (bx, by) = TREE_BRANCH
+    return e['x'] + lerp(ax, bx, u) * s, -lerp(ay, by, u) * s + 0.08 * s
+
+
+@element('tree')
+def el_tree(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        shake = any(a <= t < b for a, b in e.get('shake', []))
+        frame(cv, e['x'] + (math.sin(t * 45) * 0.06 if shake else 0.0), e['D'])
+        cv.sc(s)
+        h = 4.2
+        cv.poly([(-0.32, 0.05), (0.32, 0.05), (0.2, -h), (-0.2, -h)], (120, 82, 52), OL, 0.03)
+        k = e['seed']
+        for j, (ox, oy, r) in enumerate([(-1.0, -4.4, 1.3), (1.0, -4.6, 1.2), (0, -5.4, 1.5), (-0.3, -4.1, 1.0), (0.7, -5.9, 0.9)]):
+            cv.circ(ox, oy, r, LEAF[(j + k) % 4], OL, 0.03, 22)
+            cv.circ(ox - r * 0.3, oy - r * 0.3, r * 0.35, shade(LEAF[(j + k) % 4], 1.15), None, 0, 12)
+        if e.get('branch', True):
+            cv.poly([(0.05, -2.3), (1.4, -3.18), (1.42, -3.36), (0.05, -2.62)], (120, 82, 52), OL, 0.025)
+            cv.circ(1.5, -3.3, 0.28, LEAF[k % 4], OL, 0.02, 14)
+            cv.circ(1.25, -3.45, 0.2, LEAF[(k + 1) % 4], OL, 0.02, 12)
+        fruit = e.get('fruit')
+        if fruit:
+            col = {'mango': (250, 170, 40), 'apple': (220, 50, 50), 'orange': (250, 140, 30)}.get(fruit, (250, 170, 40))
+            gone = e.get('gone', {})
+            for j, (ox, oy) in enumerate(TREE_FRUITS):
+                if j in gone and t >= gone[j]:
+                    continue
+                if j < e.get('fruits', 6):
+                    cv.circ(ox, oy, 0.13, col, OL, 0.012, 12)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('palm')
+def el_palm(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        h = 5.5
+        bend = e.get('bend', 0.8)
+        pts = qbez((0, 0), (bend * 0.2, -h * 0.5), (bend, -h), 12)
+        for i in range(len(pts) - 1):
+            cv.limb([pts[i], pts[i + 1]], (150, 110, 70) if i % 2 else (136, 98, 60), 0.32 - i * 0.012, OL, 0.02)
+        tx, ty = pts[-1]
+        if e.get('coconuts', 3):
+            for j in range(e.get('coconuts', 3)):
+                cv.circ(tx - 0.15 + j * 0.15, ty + 0.15, 0.14, (120, 80, 46), OL, 0.012)
+        for j in range(8):
+            a = -math.pi + j * math.pi / 7 + math.sin(t * 0.9 + j) * 0.04
+            ex, ey = tx + math.cos(a) * 2.6, ty + math.sin(a) * 0.9 + 1.4 * abs(math.cos(a))
+            c = LEAF[j % 4]
+            cv.poly(qbez((tx, ty), ((tx + ex) / 2, ty - 0.9), (ex, ey), 10) + qbez((ex, ey), ((tx + ex) / 2, ty - 0.25), (tx, ty), 10), c, OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('banana_tree')
+def el_banana_tree(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly([(-0.2, 0.05), (0.2, 0.05), (0.14, -2.6), (-0.14, -2.6)], (130, 160, 80), OL, 0.025)
+        for j in range(6):
+            a = -2.6 + j * 0.42 + math.sin(t + j) * 0.04
+            ex, ey = math.cos(a) * 1.8, -2.6 + math.sin(a) * 1.4
+            cv.poly(qbez((0, -2.6), (ex * 0.5, ey - 0.6), (ex, ey), 10) + qbez((ex, ey), (ex * 0.5, ey - 0.1), (0, -2.6), 10), LEAF[j % 4], OL, 0.02)
+        for j in range(e.get('bananas', 5)):
+            cv.poly(qbez((0.15, -2.35 + j * 0.1), (0.35, -2.2 + j * 0.1), (0.45, -2.4 + j * 0.1), 6) + [(0.4, -2.45 + j * 0.1)], (250, 214, 50), OL, 0.01)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('rock')
+def el_rock(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly(bez((-0.6, 0.02), (-0.7, -0.6), (0.2, -0.9), (0.65, 0.02), 14), (150, 150, 156), OL, 0.025)
+        cv.ell(-0.15, -0.45, 0.2, 0.1, (176, 176, 182), None, 0, -0.3)
+        if e.get('moss', True):
+            cv.ell(0.2, -0.05, 0.3, 0.08, (90, 150, 70), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('log')
+def el_log(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        L = e.get('length', 1.6) / 2
+        cv.poly([(-L, -0.02), (L, -0.02), (L, -0.42), (-L, -0.42)], (130, 88, 52), OL, 0.022)
+        cv.ell(L, -0.22, 0.12, 0.21, (190, 150, 100), OL, 0.02)
+        cv.ell(L, -0.22, 0.06, 0.11, (160, 120, 76), None, 0)
+        for k in range(4):
+            cv.line([(-L + 0.2 + k * 0.35, -0.3), (-L + 0.4 + k * 0.35, -0.32)], (100, 66, 40), 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('mushroom')
+def el_mushroom(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly([(-0.08, 0), (0.08, 0), (0.06, -0.3), (-0.06, -0.3)], (250, 240, 220), OL, 0.015)
+        cv.poly(ell_pts(0, -0.3, 0.26, 0.2, 0, 16, math.pi, 2 * math.pi), (220, 50, 50), OL, 0.015)
+        for (ox, oy) in [(-0.12, -0.38), (0.05, -0.44), (0.15, -0.36)]:
+            cv.circ(ox, oy, 0.035, (255, 255, 255), None, 0, 8)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('stump')
+def el_stump(e, t):
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly([(-0.4, 0.02), (0.4, 0.02), (0.32, -0.5), (-0.32, -0.5)], (130, 88, 52), OL, 0.022)
+        cv.ell(0, -0.5, 0.32, 0.09, (200, 160, 110), OL, 0.02)
+        cv.line(ell_pts(0, -0.5, 0.18, 0.05, 0, 16), (160, 120, 76), 0.012)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('flowers')
+def el_flowers(e, t):
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        for i in range(e.get('n', 12)):
+            fx = e['x'] + rng.uniform(-1, 1) * e.get('w', 1.2)
+            fD = e['D'] + rng.uniform(-0.4, 0.4)
+            frame(cv, fx, fD)
+            col = rng.choice([(255, 214, 60), (250, 120, 160), (255, 255, 255), (200, 120, 240)])
+            cv.line([(0, 0), (0, -0.25)], (70, 140, 60), 0.02)
+            for k in range(5):
+                a = k * 1.256
+                cv.circ(math.cos(a) * 0.05, -0.27 + math.sin(a) * 0.05, 0.04, col, None, 0, 8)
+            cv.circ(0, -0.27, 0.03, (250, 160, 40), None, 0, 8)
+            cv.pop()
+    return [('stand', e['D'] + 0.4, fn)]
+
+
+@element('fern')
+def el_fern(e, t):
+    def fn(cv, g):
+        r = e['seed'] * 0.37
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for j in range(6):
+            a = -1.15 + j * 0.46 + math.sin(r + j) * 0.1
+            L = 1.0 + 0.35 * math.sin(j * 1.7 + r)
+            ex, ey = math.sin(a) * L, -math.cos(a) * L * 0.85
+            c = LEAF[(j + int(r * 3)) % 4]
+            cx, cy = ex * 0.62, ey * 0.62
+            cv.line(qbez((0, 0), (ex * 0.3, ey * 0.5), (cx, cy), 6), shade(c, 0.7), 0.04)
+            cv.ell(cx, cy, 0.42 * L, 0.17 * L, c, OL, 0.018, math.atan2(ey, ex))
+            cv.line([(cx - ex * 0.35, cy - ey * 0.35), (cx + ex * 0.35, cy + ey * 0.35)], shade(c, 0.75), 0.018)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('table')
+def el_table(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        kind = e.get('style', 'fruit')
+        cv.poly([(-0.9, -0.75), (0.9, -0.75), (0.85, -0.68), (-0.85, -0.68)], (150, 98, 56), OL, 0.02)
+        cv.poly([(-0.95, -0.82), (0.95, -0.82), (0.95, -0.72), (-0.95, -0.72)], (176, 120, 70), OL, 0.02)
+        for lx in (-0.75, 0.75):
+            cv.poly([(lx - 0.05, -0.72), (lx + 0.05, -0.72), (lx + 0.05, 0), (lx - 0.05, 0)], (130, 86, 50), OL, 0.015)
+        cloth = e.get('cloth', (236, 92, 80))
+        cv.poly([(-0.95, -0.8), (0.95, -0.8), (0.9, -0.5), (-0.9, -0.5)], cloth, OL, 0.015)
+        for k in range(6):
+            cv.poly([(-0.9 + k * 0.3, -0.5), (-0.75 + k * 0.3, -0.5), (-0.825 + k * 0.3, -0.42)], (250, 220, 90), None, 0)
+        if kind == 'fruit':
+            cv.ell(-0.4, -0.86, 0.35, 0.07, (230, 230, 220), OL, 0.012)
+            for j, (ox, c) in enumerate([(-0.6, (240, 80, 60)), (-0.45, (250, 170, 40)), (-0.3, (130, 200, 70)), (-0.5, (250, 220, 60)), (-0.35, (180, 60, 140))]):
+                cv.circ(ox + 0.05 * j, -0.94 - (j > 2) * 0.08, 0.08, c, OL, 0.01, 12)
+            cv.poly(qbez((0.15, -0.88), (0.45, -1.1), (0.75, -0.9), 8) + [(0.75, -0.85), (0.15, -0.84)], (252, 214, 50), OL, 0.012)
+            cv.ell(0.45, -1.05, 0.16, 0.2, (60, 150, 60), OL, 0.012)
+        elif kind == 'cake':
+            cv.push(); cv.tr(0, -0.86); cv.sc(1.8); IT.draw_item(cv, 'cake'); cv.pop()
+        else:
+            for j, (ox, c) in enumerate([(-0.55, (250, 150, 40)), (-0.2, (230, 60, 90)), (0.15, (120, 200, 90)), (0.5, (250, 210, 60))]):
+                cv.poly([(ox - 0.09, -0.82), (ox + 0.09, -0.82), (ox + 0.11, -1.08), (ox - 0.11, -1.08)], c, OL, 0.012)
+                cv.line([(ox + 0.04, -1.1), (ox + 0.08, -1.25)], (250, 250, 250), 0.015)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+def lantern_draw(cv, glow, x, y, s, col, t, ph):
+    sw = math.sin(t * 1.6 + ph) * 0.07
+    cv.push()
+    cv.tr(x, y)
+    cv.sc(s)
+    cv.rot(sw)
+    cv.line([(0, 0), (0, 0.18)], (60, 40, 30), 0.015)
+    cv.ell(0, 0.34, 0.12, 0.16, col, OL, 0.015)
+    cv.poly([(-0.07, 0.17), (0.07, 0.17), (0.07, 0.2), (-0.07, 0.2)], (90, 60, 40), None, 0)
+    cv.poly([(-0.07, 0.48), (0.07, 0.48), (0.07, 0.51), (-0.07, 0.51)], (90, 60, 40), None, 0)
+    cv.ell(0, 0.34, 0.05, 0.1, shade(col, 1.4), None, 0)
+    glow_at(cv, glow, 0, 0.34, 0.75, col)
+    cv.pop()
+
+
+@element('lights')
+def el_lights(e, t):
+    """poles at points [(x,D)...] joined by string lights (h=3.6)"""
+    pts = e['points']
+    out = []
+    for (x, D) in pts:
+        def pole(cv, g, x=x, D=D):
+            frame(cv, x, D)
+            cv.poly([(-0.07, 0), (0.07, 0), (0.06, -3.6), (-0.06, -3.6)], (130, 88, 52), OL, 0.018)
+            for k in range(5):
+                cv.ell(0.03, -0.5 - k * 0.65, 0.12, 0.06, LEAF[k % 4], OL, 0.01, 0.6)
+            cv.circ(0, -3.65, 0.09, (255, 230, 120), OL, 0.012)
+            glow_at(cv, g, 0, -3.65, 0.5, (255, 220, 120))
+            cv.pop()
+        out.append(('stand', D, pole))
+
+    def strings(cv, glow):
+        cols = [(255, 214, 90), (255, 120, 120), (120, 220, 255), (180, 255, 140)]
+        for i in range(len(pts) - 1 + (1 if e.get('closed') else 0)):
+            p0, p1 = pts[i], pts[(i + 1) % len(pts)]
+            a = proj(p0[0], p0[1], 3.55)
+            b = proj(p1[0], p1[1], 3.55)
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.6 * (a[2] + b[2]) / 2)
+            line = qbez(a[:2], mid, b[:2], 16)
+            cv.line(line, (70, 50, 40), 1.4, cap=False)
+            for j in range(1, 16, 2):
+                x, y = line[j]
+                sz = (a[2] + b[2]) * 0.5 * 0.06
+                c = cols[(j // 2 + i) % 4]
+                tw = 0.75 + 0.25 * math.sin(t * 4 + j + i)
+                cv.circ(x, y + sz, sz, c, None, 0, 10)
+                P = cv.ap([(x, y + sz)])[0]
+                glow.append((P[0], P[1], sz * 4.5 * tw * cv.sf() * K, c))
+    out.append(('stand', max(p[1] for p in pts) + 0.5, strings))
+    return out
+
+
+@element('gate')
+def el_gate(e, t):
+    x0, D0 = e['x'], e['D']
+    text = e.get('text', 'JUNGLE CELEBRATION')
+
+    def fn(cv, glow):
+        s = frame(cv, x0, D0)
+        wood, wood2 = (138, 92, 52), (112, 72, 40)
+        for sx in (-1.7, 1.7):
+            cv.poly([(sx - 0.22, 0.05), (sx + 0.22, 0.05), (sx + 0.18, -4.7), (sx - 0.18, -4.7)], wood, OL, 0.03)
+            for k in range(6):
+                cv.line([(sx - 0.1, -0.4 - k * 0.75), (sx + 0.05, -0.75 - k * 0.75)], wood2, 0.03)
+            cv.ell(sx, -4.75, 0.26, 0.12, wood2, OL, 0.025)
+        outer = qbez((-2.05, -4.5), (0, -6.3), (2.05, -4.5), 24)
+        inner = qbez((1.75, -4.25), (0, -5.85), (-1.75, -4.25), 24)
+        cv.poly(outer + inner, wood, OL, 0.03)
+        cv.poly([(-1.95, -4.05), (1.95, -4.05), (1.95, -3.8), (-1.95, -3.8)], wood2, OL, 0.025)
+        cv.poly([(-1.42, -4.72), (1.42, -4.72), (1.42, -4.1), (-1.42, -4.1)], (196, 146, 86), OL, 0.03)
+        cv.poly([(-1.33, -4.66), (1.33, -4.66), (1.33, -4.16), (-1.33, -4.16)], (214, 166, 100), None, 0)
+        cv.text(0, -4.41, text, min(0.2, 2.5 / max(1, len(text)) * 1.6), (92, 50, 24))
+        for sx, sg in ((-1.7, 1), (1.7, -1)):
+            pts = [(sx + 0.2 * math.sin(k * 0.9) * sg, -k * 0.25) for k in range(19)]
+            cv.line(pts, (60, 120, 50), 0.05)
+            for k in range(1, 19, 2):
+                px, py = pts[k]
+                cv.ell(px + 0.12 * (1 if k % 4 == 1 else -1), py, 0.13, 0.07, LEAF[k % 4], OL, 0.01, 0.5 * (1 if k % 4 == 1 else -1))
+            for k in range(2, 19, 4):
+                px, py = pts[k]
+                for j in range(5):
+                    a = j * 1.256
+                    cv.circ(px + math.cos(a) * 0.06, py + math.sin(a) * 0.06, 0.05, (255, 214, 50), None, 0, 8)
+                cv.circ(px, py, 0.035, (240, 140, 30), None, 0, 8)
+        apts = qbez((-1.9, -4.4), (0, -6.2), (1.9, -4.4), 20)
+        for k in range(0, 21):
+            px, py = apts[k]
+            cv.ell(px, py + 0.05, 0.14, 0.07, LEAF[k % 4], OL, 0.01, 0.6 * (1 if k % 2 else -1))
+            if k % 3 == 1:
+                for j in range(5):
+                    a = j * 1.256
+                    cv.circ(px + math.cos(a) * 0.07, py - 0.08 + math.sin(a) * 0.07, 0.055, (255, 214, 50), None, 0, 8)
+                cv.circ(px, py - 0.08, 0.04, (240, 140, 30), None, 0, 8)
+        ipts = qbez((-1.75, -4.25), (0, -5.85), (1.75, -4.25), 14)
+        for k in range(1, 14):
+            px, py = ipts[k]
+            cv.circ(px, py + 0.08, 0.05, (255, 232, 140), OL, 0.008, 10)
+            glow_at(cv, glow, px, py + 0.08, 0.32, (255, 220, 120))
+        cv.pop()
+        for lx, col, ph in ((-1.3, (240, 90, 60), 0.0), (1.3, (250, 180, 50), 1.7)):
+            bx, by, s2 = proj(x0 + lx, D0 - 0.02, 3.8)
+            lantern_draw(cv, glow, bx, by, s2, col, t, ph)
+    return [('stand', D0, fn)]
+
+
+def branch(cv, x0, y0, x1, y1, w0, w1, bend, col):
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - bend
+    c = qbez((x0, y0), (mx, my), (x1, y1), 12)
+    top, bot = [], []
+    for i, (x, y) in enumerate(c):
+        w = lerp(w0, w1, i / 12) / 2
+        top.append((x, y - w))
+        bot.append((x, y + w))
+    cv.poly(top + bot[::-1], col, OL, 0.03)
+    return c
+
+
+def leafclump(cv, x, y, r, k):
+    for j, (ox, oy, rr) in enumerate([(-0.6, 0.1, 0.7), (0.6, 0.15, 0.7), (0, -0.35, 0.85), (0, 0.3, 0.6)]):
+        cv.circ(x + ox * r, y + oy * r, rr * r, LEAF[(j + k) % 4], OL, 0.025, 20)
+    cv.circ(x - 0.25 * r, y - 0.5 * r, 0.3 * r, shade(LEAF[k % 4], 1.18), None, 0, 12)
+
+
+def big_tree_geom(e):
+    """useful world points of the big tree (for climbing / rope scripts)"""
+    tx, D = e['x'], e['D']
+    return dict(trunk_x=tx, D=D, low_branch=(tx + 0.6, tx + 2.2, 3.05), high_branch=(tx + 0.55, tx + 3.5, 5.72),
+                pivot=(tx + 2.8, 9.0), rope_len=6.6, climb_D=D - 0.15)
+
+
+@element('big_tree')
+def el_big_tree(e, t):
+    tx, D0 = e['x'], e['D']
+
+    def fn(cv, g):
+        frame(cv, 0, D0)
+        bark = (112, 76, 48)
+        for j, (ox, oy, r) in enumerate([(-3.0, -11.0, 2.6), (1.0, -11.8, 2.9), (3.8, -10.6, 2.2), (-1.0, -13.4, 2.8), (2.6, -13.2, 2.2), (-4.4, -12.6, 2.0), (5.2, -11.8, 1.6)]):
+            cv.circ(tx + ox, oy, r, shade(LEAF[j % 4], 0.82), OL, 0.03, 26)
+        L = bez((tx - 0.75, -10.8), (tx - 0.55, -7.0), (tx - 1.05, -3.0), (tx - 0.95, -0.9), 14)
+        Rr = bez((tx + 0.95, -0.9), (tx + 1.05, -3.0), (tx + 0.55, -7.0), (tx + 0.75, -10.8), 14)
+        roots = bez((tx - 0.95, -0.9), (tx - 1.3, -0.3), (tx - 2.2, -0.05), (tx - 2.4, 0.08), 6) + \
+            [(tx - 1.4, 0.08), (tx - 1.0, -0.2), (tx - 0.4, 0.08), (tx + 0.3, -0.25), (tx + 0.9, 0.08), (tx + 1.4, -0.15), (tx + 2.4, 0.08)] + \
+            bez((tx + 2.3, 0.05), (tx + 2.0, -0.05), (tx + 1.3, -0.3), (tx + 0.95, -0.9), 6)
+        cv.poly(L + roots + Rr, bark, OL, 0.035)
+        for k in range(10):
+            y = -1.0 - k * 0.95
+            xo = tx - 0.5 + ((k * 37) % 9) / 9.0
+            cv.line(qbez((xo, y), (xo + 0.15, y - 0.4), (xo - 0.05, y - 0.85), 6), (86, 56, 34), 0.06)
+        cv.ell(tx + 0.15, -2.1, 0.2, 0.3, (58, 38, 24), OL, 0.02)
+        branch(cv, tx + 0.6, -3.1, tx + 2.2, -3.05, 0.5, 0.18, 0.15, bark)
+        leafclump(cv, tx + 2.3, -3.2, 0.42, 1)
+        branch(cv, tx - 0.6, -3.6, tx - 2.0, -4.4, 0.45, 0.15, 0.2, bark)
+        leafclump(cv, tx - 2.1, -4.5, 0.5, 2)
+        branch(cv, tx + 0.55, -5.5, tx + 3.5, -5.45, 0.55, 0.22, 0.2, bark)
+        leafclump(cv, tx + 3.7, -5.6, 0.5, 0)
+        branch(cv, tx + 0.5, -8.9, tx + 3.4, -9.05, 0.5, 0.2, 0.25, bark)
+        branch(cv, tx - 0.5, -9.4, tx - 3.0, -10.2, 0.5, 0.2, 0.3, bark)
+        for j, (ox, oy, r) in enumerate([(-2.4, -10.0, 1.5), (3.6, -9.6, 1.25), (0.3, -11.0, 1.7), (-3.8, -10.6, 1.2), (1.9, -10.4, 1.3)]):
+            leafclump(cv, tx + ox, oy, r, j)
+        for j, vx in enumerate((-2.6, -1.1, 1.2, 2.9)):
+            L2 = 2.2 + (j % 2) * 1.4
+            sw = math.sin(t * 0.9 + j) * 0.1
+            pts = qbez((tx + vx, -9.6), (tx + vx + sw, -9.6 + L2 * 0.5), (tx + vx + sw * 2, -9.6 + L2), 8)
+            cv.line(pts, (56, 100, 44), 0.045)
+            for k in range(1, 9, 2):
+                px, py = pts[k]
+                cv.ell(px + 0.08, py, 0.12, 0.055, LEAF[k % 4], OL, 0.008, 0.6)
+        cv.pop()
+    out = [('stand', D0, fn)]
+    if e.get('rope', False):
+        def rope(cv, g):
+            busy = e.get('_rope_state')
+            st = busy(t) if busy else None
+            geo = big_tree_geom(e)
+            px, py, s = proj(geo['pivot'][0], D0, geo['pivot'][1])
+            green = (70, 128, 52)
+            if st is None or st[0] == 'hang':
+                sway = st[1] if st else math.sin(t * 0.8) * 0.03
+                L = geo['rope_len']
+                ex = px + math.sin(sway) * L * s
+                ey = py + math.cos(sway) * L * s
+                mid = ((px + ex) / 2 + math.sin(sway) * 0.3 * s, (py + ey) / 2)
+                pts = qbez((px, py), mid, (ex, ey), 12)
+                cv.line(pts, (40, 70, 30), 0.17 * s)
+                cv.line(pts, green, 0.12 * s)
+                cv.circ(ex, ey, 0.1 * s, green, (40, 70, 30), 0.02)
+            else:
+                hx, hy = st[1], st[2]
+                cv.line([(px, py), (hx, hy)], (40, 70, 30), 0.17 * s)
+                cv.line([(px, py), (hx, hy)], green, 0.12 * s)
+                dx, dy = hx - px, hy - py
+                n = math.hypot(dx, dy) + 1e-6
+                tail = qbez((hx, hy), (hx + dx / n * 0.4 * s, hy + 0.6 * s), (hx + dx / n * 0.6 * s, hy + 1.3 * s), 8)
+                cv.line(tail, (40, 70, 30), 0.17 * s)
+                cv.line(tail, green, 0.12 * s)
+        out.append(('stand', D0 - 0.05, rope))
+    return out
+
+
+@element('hut')
+def el_hut(e, t):
+    """thatched jungle hut with a door; door faces camera"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        wall = e.get('wall', (196, 150, 96))
+        cv.poly([(-1.6, 0.02), (1.6, 0.02), (1.5, -2.2), (-1.5, -2.2)], wall, OL, 0.03)
+        for k in range(9):
+            cv.line([(-1.5 + k * 0.37, -0.05), (-1.48 + k * 0.37, -2.15)], shade(wall, 0.85), 0.03)
+        cv.poly([(-0.45, 0.02), (0.45, 0.02), (0.45, -1.5), (-0.45, -1.5)], (110, 72, 42), OL, 0.025)
+        cv.circ(0.3, -0.75, 0.05, (230, 190, 80), None, 0, 8)
+        cv.poly([(1.0, -1.0), (1.35, -1.0), (1.35, -1.5), (1.0, -1.5)], (250, 230, 150) if e.get('lit') else (80, 60, 40), OL, 0.02)
+        if e.get('lit'):
+            glow_at(cv, g, 1.17, -1.25, 0.6, (255, 210, 120))
+        roof = [(-2.2, -2.0), (0, -4.3), (2.2, -2.0)]
+        cv.poly(roof, (214, 176, 90), OL, 0.03)
+        for k in range(12):
+            u = k / 11
+            x = lerp(-2.1, 2.1, u)
+            cv.line([(x, -2.05), (x * 0.15, -4.0)], (180, 140, 66), 0.03)
+        for k in range(14):
+            x = -2.15 + k * 0.33
+            cv.line([(x, -2.0), (x + 0.05, -1.82)], (180, 140, 66), 0.05)
+        if e.get('sign'):
+            cv.poly([(-0.8, -2.55), (0.8, -2.55), (0.8, -2.15), (-0.8, -2.15)], (230, 190, 120), OL, 0.02)
+            cv.text(0, -2.35, e['sign'], min(0.17, 2.0 / max(1, len(e['sign']))), (92, 50, 24))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('sign')
+def el_sign(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        txt = e.get('text', 'HELLO')
+        w = max(0.7, len(txt) * 0.11)
+        cv.poly([(-0.06, 0), (0.06, 0), (0.06, -1.3), (-0.06, -1.3)], (120, 82, 50), OL, 0.02)
+        cv.poly([(-w / 2, -1.6), (w / 2, -1.6), (w / 2 + 0.12, -1.38), (w / 2, -1.15), (-w / 2, -1.15)], (214, 166, 100), OL, 0.022)
+        cv.text(0, -1.38, txt, 0.15, (92, 50, 24))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('fence')
+def el_fence(e, t):
+    def fn(cv, g):
+        x0, x1, D = e['x0'], e['x1'], e['D']
+        n = int(abs(x1 - x0) / 0.5) + 1
+        tops = []
+        for i in range(n):
+            x = lerp(x0, x1, i / max(1, n - 1))
+            a = proj(x, D)
+            b = proj(x, D, 0.9)
+            cv.line([a[:2], b[:2]], OL, a[2] * 0.12)
+            cv.line([a[:2], b[:2]], (176, 124, 70), a[2] * 0.09)
+            tops.append(b[:2])
+        for hh in (0.35, 0.7):
+            pts = [proj(lerp(x0, x1, i / max(1, n - 1)), D, hh)[:2] for i in range(n)]
+            s = proj(x0, D)[2]
+            cv.line(pts, OL, s * 0.08)
+            cv.line(pts, (150, 104, 60), s * 0.055)
+    return [('stand', e['D'], fn)]
+
+
+@element('campfire')
+def el_campfire(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        for a in (-0.5, 0.5):
+            cv.push(); cv.rot(a)
+            cv.poly([(-0.45, -0.05), (0.45, -0.05), (0.45, -0.17), (-0.45, -0.17)], (110, 70, 40), OL, 0.018)
+            cv.pop()
+        for k in range(7):
+            a = k * 2 * math.pi / 7
+            cv.ell(math.cos(a) * 0.55, math.sin(a) * 0.1, 0.12, 0.07, (140, 140, 146), OL, 0.012)
+        for j, (col, sc) in enumerate([((240, 90, 30), 1.0), ((250, 170, 40), 0.7), ((255, 236, 140), 0.4)]):
+            fl = []
+            n = 9
+            for i in range(n + 1):
+                u = i / n
+                x = lerp(-0.4, 0.4, u) * sc
+                hgt = (math.sin(u * math.pi) * (0.9 + 0.25 * math.sin(t * 9 + i * 1.7 + j))) * sc
+                fl.append((x, -0.1 - hgt * (1.0 if i % 2 else 0.65)))
+            cv.poly([(-0.4 * sc, -0.08)] + fl + [(0.4 * sc, -0.08)], col, None, 0)
+        glow_at(cv, g, 0, -0.5, 2.6, (255, 160, 60))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('stage')
+def el_stage(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.poly([(-2.2, 0.02), (2.2, 0.02), (2.2, -0.55), (-2.2, -0.55)], (150, 98, 56), OL, 0.025)
+        cv.poly([(-2.3, -0.55), (2.3, -0.55), (2.3, -0.65), (-2.3, -0.65)], (176, 120, 70), OL, 0.02)
+        for k in range(8):
+            c = [(240, 80, 80), (250, 200, 60), (80, 160, 240), (120, 210, 90)][k % 4]
+            cv.poly([(-2.2 + k * 0.55, -3.6), (-1.65 + k * 0.55, -3.6), (-1.925 + k * 0.55, -3.2)], c, OL, 0.01)
+        cv.line([(-2.2, -3.6), (2.2, -3.6)], (90, 60, 40), 0.03)
+        for sx in (-2.2, 2.2):
+            cv.poly([(sx - 0.08, -0.6), (sx + 0.08, -0.6), (sx + 0.08, -3.7), (sx - 0.08, -3.7)], (130, 88, 52), OL, 0.018)
+        cv.pop()
+    return [('stand', e['D'] + 0.1, fn)]
+
+
+@element('balloons')
+def el_balloons(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        for i in range(e.get('n', 5)):
+            ox = (i - 2) * 0.22
+            sw = math.sin(t * 1.3 + i) * 0.05
+            col = IT.BALLOON_COLS[i % 5]
+            cv.line(qbez((0, -0.9), (ox * 0.5, -1.4), (ox + sw, -1.9 - (i % 2) * 0.25), 8), (90, 90, 90), 0.01)
+            cv.ell(ox + sw, -2.1 - (i % 2) * 0.25, 0.2, 0.25, col, OL, 0.015)
+            cv.ell(ox + sw - 0.06, -2.18 - (i % 2) * 0.25, 0.05, 0.08, shade(col, 1.4), None, 0, 0.3)
+        cv.poly([(-0.05, 0), (0.05, 0), (0.04, -0.9), (-0.04, -0.9)], (130, 88, 52), OL, 0.012)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('waterfall')
+def el_waterfall(e, t):
+    """background cliff + waterfall (place at D 18-30) feeding a pond/river"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly([(-6, 0.05), (-4.5, -7), (-1.6, -8.5), (1.6, -8.5), (4.5, -7.5), (6, 0.05)], (130, 126, 120), OL, 0.04)
+        for (ox, oy, r) in [(-3.5, -5, 1.0), (3.4, -4.4, 1.2), (-2.2, -2.0, 0.8), (2.6, -1.6, 0.9)]:
+            cv.circ(ox, oy, r, (150, 146, 140), None, 0)
+        for (ox, oy, r) in [(-4.4, -7.2, 1.2), (-2.4, -8.6, 1.1), (2.6, -8.6, 1.2), (4.4, -7.6, 1.0)]:
+            cv.circ(ox, oy, r, LEAF[int(abs(ox)) % 4], OL, 0.03)
+        cv.poly([(-1.2, -8.3), (1.2, -8.3), (1.5, 0.0), (-1.5, 0.0)], (150, 200, 240), None, 0)
+        for k in range(8):
+            x = -1.1 + k * 0.32
+            ph = (t * 2.5 + k * 0.37) % 1
+            cv.line([(x, -8.3 + ph * 2), (x + 0.04, -8.3 + ph * 2 + 2.5)], (230, 245, 255), 0.08)
+            cv.line([(x, -4.5 + ph * 2), (x + 0.04, -4.5 + ph * 2 + 2.2)], (230, 245, 255), 0.08)
+        for k in range(6):
+            cv.circ(-1.4 + k * 0.56, -0.1 + 0.08 * math.sin(t * 6 + k), 0.38, (240, 250, 255), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('bigleaf')
+def el_bigleaf(e, t):
+    """foreground framing leaves (use at D 2-3 near the edges)"""
+    return el_fern(dict(e, scale=e.get('scale', 1.2)), t)
+
+
+def location_items(loc, t, glow):
+    decals, stands = [], []
+    for e in loc.elements:
+        f = REG.get(e['kind'])
+        if f is None:
+            raise ValueError('unknown element kind: %s (known: %s)' % (e['kind'], sorted(REG)))
+        for layer, D, fn in f(e, t):
+            (decals if layer == 'decal' else stands).append((D, fn))
+    for x, D, r in loc.grass:
+        stands.append((D, (lambda x=x, D=D, r=r: (lambda cv, g: grass_tuft(cv, x, D, r, loc)))()))
+    return decals, stands
+
+
+def overlay_weather(cv, loc, t, glow):
+    if loc.fireflies:
+        for (x, D, h, ph) in loc.flies:
+            xx = x + 0.6 * math.sin(t * 0.7 + ph)
+            hh = h + 0.3 * math.sin(t * 1.3 + ph * 2)
+            bx, by, s = proj(xx, D, hh)
+            on = 0.5 + 0.5 * math.sin(t * 3 + ph * 4)
+            if on > 0.3:
+                cv.circ(bx, by, max(1.2, s * 0.03), (250, 255, 170), None, 0, 8)
+                P = cv.ap([(bx, by)])[0]
+                glow.append((P[0], P[1], max(6, s * 0.25) * cv.sf() * K * on, (220, 255, 140)))
+    if loc.rain:
+        rng = random.Random(int(t * 30))
+        x0, y0, x1, y1 = -200, CAM.cy - 400 / CAM.Z, 1480, CAM.cy + 400 / CAM.Z
+        for i in range(160):
+            x = rng.uniform(x0, x1)
+            y = rng.uniform(y0, y1)
+            cv.line([(x, y), (x - 4, y + 22)], (200, 215, 240), 1.2, cap=False)

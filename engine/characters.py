@@ -1,0 +1,848 @@
+import math
+from .canvas import *
+from . import items as IT
+
+# ---------------------------------------------------------------- specs
+def spec(kind, **kw):
+    base = dict(kind=kind, H=1.0, leg=0.3, bodyH=0.35, bw=0.34, headR=0.17, neck=0.02,
+                arm=0.36, limb=0.08, fur=(150, 150, 150), belly=None, legcol=None,
+                shoe=None, foot=None, sleeve=None, female=False, acc=None)
+    S = {
+        'rabbit': dict(H=1.0, leg=0.27, bodyH=0.30, bw=0.36, headR=0.17, arm=0.30, limb=0.075,
+                       fur=(158, 104, 58), belly=(212, 168, 112), legcol=(118, 80, 50),
+                       shoe=(92, 58, 34), sleeve=(238, 226, 196)),
+        'monkey': dict(H=1.25, leg=0.36, bodyH=0.36, bw=0.36, headR=0.19, arm=0.52, limb=0.08,
+                       fur=(132, 76, 38), belly=(222, 176, 126), legcol=(80, 52, 32),
+                       foot=(132, 76, 38)),
+        'rhino': dict(H=2.3, leg=0.62, bodyH=0.88, bw=0.86, headR=0.31, arm=0.72, limb=0.19,
+                      fur=(138, 144, 152), belly=(160, 166, 172), foot=(118, 122, 130)),
+        'giraffe': dict(H=3.5, leg=1.25, bodyH=0.8, bw=0.6, headR=0.2, neck=1.0, arm=0.85,
+                        limb=0.12, fur=(236, 188, 88), belly=(246, 214, 150), foot=(90, 64, 40)),
+        'panda': dict(H=1.55, leg=0.38, bodyH=0.55, bw=0.66, headR=0.25, arm=0.45, limb=0.15,
+                      fur=(245, 245, 240), belly=(250, 250, 248), legcol=(35, 35, 40),
+                      foot=(35, 35, 40), sleeve=(35, 35, 40)),
+        'elephant': dict(H=2.4, leg=0.7, bodyH=0.85, bw=0.95, headR=0.34, arm=0.7, limb=0.2,
+                         fur=(150, 160, 182), belly=(170, 178, 198), foot=(130, 138, 160)),
+        'zebra': dict(H=1.9, leg=0.62, bodyH=0.6, bw=0.5, headR=0.2, neck=0.12, arm=0.55, limb=0.1,
+                      fur=(246, 246, 246), belly=(250, 250, 250), foot=(40, 40, 40)),
+        'fox': dict(H=1.2, leg=0.36, bodyH=0.36, bw=0.34, headR=0.17, arm=0.36, limb=0.075,
+                    fur=(226, 116, 44), belly=(250, 236, 220), foot=(60, 40, 30), legcol=(60, 40, 30)),
+        'deer': dict(H=1.6, leg=0.55, bodyH=0.45, bw=0.4, headR=0.17, neck=0.08, arm=0.45, limb=0.085,
+                     fur=(186, 126, 72), belly=(240, 214, 176), foot=(70, 50, 36)),
+        'hippo': dict(H=1.8, leg=0.45, bodyH=0.75, bw=0.9, headR=0.3, arm=0.55, limb=0.17,
+                      fur=(164, 132, 170), belly=(206, 168, 190), foot=(140, 110, 150)),
+        'parrot': dict(H=0.95, leg=0.22, bodyH=0.38, bw=0.36, headR=0.15, arm=0.3, limb=0.09,
+                       fur=(56, 176, 84), belly=(250, 210, 60), foot=(230, 160, 60)),
+        'lion': dict(H=1.9, leg=0.5, bodyH=0.62, bw=0.62, headR=0.27, arm=0.55, limb=0.13,
+                     fur=(226, 170, 80), belly=(246, 214, 156), foot=(200, 146, 64)),
+        'owl': dict(H=0.9, leg=0.16, bodyH=0.42, bw=0.46, headR=0.2, arm=0.3, limb=0.1,
+                    fur=(150, 110, 76), belly=(232, 210, 170), foot=(230, 170, 60)),
+        'turtle': dict(H=1.0, leg=0.24, bodyH=0.38, bw=0.5, headR=0.16, neck=0.04, arm=0.3, limb=0.085,
+                       fur=(130, 190, 90), belly=(236, 214, 140), foot=(120, 176, 84)),
+        'crocodile': dict(H=1.8, leg=0.5, bodyH=0.6, bw=0.52, headR=0.2, neck=0.04, arm=0.5, limb=0.11,
+                          fur=(96, 150, 70), belly=(214, 220, 150), foot=(86, 136, 64)),
+        'bear': dict(H=1.9, leg=0.5, bodyH=0.7, bw=0.78, headR=0.27, arm=0.6, limb=0.17,
+                     fur=(140, 92, 56), belly=(214, 170, 120), foot=(120, 78, 48)),
+        'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
+                            fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
+    }
+    base.update(S[kind])
+    base.update(kw)
+    return base
+
+
+def default_pose(**kw):
+    p = dict(walk=0.0, wamt=0.0, bob=0.0, turn=0.0, back=0.0, armL=(0.18, 0.1), armR=(0.18, 0.1),
+             mouth='smile', brows='neutral', look=(0.0, 0.0), blink=0.0, eyes='open', hold={},
+             sit=0.0, squash=1.0, tail=0.0, lean=0.0, t=0.0, tilt=0.0, liftfeet=0.0)
+    p.update(kw)
+    return p
+
+
+def aim(side, dx, dy):
+    """arm angle pointing at screen direction (dx right, dy down) for arm on screen side (-1/+1)"""
+    return math.atan2(side * dx, dy)
+
+# ---------------------------------------------------------------- face parts
+def eyes(cv, sp, p, cx, cy, sep, r, ry=None):
+    ry = ry or r * 1.15
+    t = p['turn']
+    bl = clamp(p['blink'])
+    lx, ly = p['look']
+    for s in (-1, 1):
+        ex = cx + s * sep * (1 - 0.35 * abs(t)) + t * sep * 0.6
+        # far eye smaller when turned
+        k = 1 - 0.3 * max(0, -s * t)
+        if p['eyes'] == 'dizzy':
+            pts = [(ex + math.cos(a) * r * k * (0.15 + a / 14), cy + math.sin(a) * ry * (0.15 + a / 14)) for a in [i * 0.5 for i in range(12)]]
+            cv.ell(ex, cy, r * k, ry, (255, 255, 255), OL, r * 0.18)
+            cv.line(pts, OL, r * 0.16)
+            continue
+        if p['eyes'] == 'closed':
+            cv.line(ell_pts(ex, cy, r * k, ry * 0.3, 0, 10, 0.15, math.pi - 0.15), OL, r * 0.3)
+            continue
+        if p['eyes'] == 'heart':
+            hx_, hy_ = ex, cy
+            pts = qbez((hx_, hy_ + ry * 0.9), (hx_ - r * 1.6, hy_ - ry * 0.2), (hx_ - r * 0.5, hy_ - ry * 0.9), 8) + \
+                qbez((hx_ - r * 0.5, hy_ - ry * 0.9), (hx_, hy_ - ry * 0.9), (hx_, hy_ - ry * 0.3), 4) + \
+                qbez((hx_, hy_ - ry * 0.3), (hx_, hy_ - ry * 0.9), (hx_ + r * 0.5, hy_ - ry * 0.9), 4) + \
+                qbez((hx_ + r * 0.5, hy_ - ry * 0.9), (hx_ + r * 1.6, hy_ - ry * 0.2), (hx_, hy_ + ry * 0.9), 8)
+            cv.poly(pts, (235, 60, 90), OL, r * 0.12)
+            continue
+        if p['eyes'] == 'happy' or bl > 0.85:
+            pts = ell_pts(ex, cy + ry * 0.1, r * k, ry * 0.55, 0, 12, math.pi * 1.05, math.pi * 1.95)
+            if p['eyes'] == 'happy':
+                cv.line(pts, OL, r * 0.35)
+            else:
+                cv.line(ell_pts(ex, cy, r * k, ry * 0.2, 0, 10, 0.1, math.pi - 0.1), OL, r * 0.3)
+            continue
+        ryy = ry * (1 - bl) * (1.18 if p['eyes'] == 'wide' else 1)
+        cv.ell(ex, cy, r * k, max(ryy, 0.004), (255, 255, 255), OL, r * 0.18)
+        pr = r * (0.55 if p['eyes'] != 'wide' else 0.45) * k
+        px = ex + (lx + t * 0.5) * r * 0.45
+        py = cy + ly * r * 0.4
+        cv.ell(px, py, pr, min(pr * 1.1, ryy * 0.9 + 0.001), (28, 20, 18), None, 0)
+        cv.circ(px - pr * 0.35, py - pr * 0.4, pr * 0.32, (255, 255, 255), None, 0, 10)
+        if p['eyes'] == 'angry':
+            cv.poly([(ex - r * k * 1.1, cy - ry * 1.15), (ex + r * k * 1.1, cy - ry * 1.15), (ex + s * r * k * 1.1, cy - ry * 0.15)], OL, None, 0)
+        if p['eyes'] == 'sleepy':
+            cv.poly(ell_pts(ex, cy, r * k * 1.05, ry * 1.05, 0, 14, math.pi, 2 * math.pi) , shade(sp['fur'], 0.92), OL, r * 0.12)
+        if p['eyes'] == 'cry':
+            tt_ = (p['t'] * 1.6 + (0.5 if s > 0 else 0)) % 1.0
+            cv.ell(ex + s * r * 0.6, cy + ry * (0.9 + tt_ * 2.2), r * 0.28, r * 0.42, (120, 190, 250), (60, 120, 200), r * 0.08)
+        if sp.get('female'):
+            for j in range(3):
+                a = -0.6 - j * 0.45 * s
+                bx = ex + s * r * 0.7
+                cv.line([(bx, cy - ry * 0.6), (bx + s * r * 0.45 * math.cos(0.4 + j * 0.3), cy - ry * 0.6 - r * 0.45 * math.sin(0.4 + j * 0.3))], OL, r * 0.12)
+
+
+def brows(cv, sp, p, cx, cy, sep, r, col=OL):
+    b = p['brows']
+    t = p['turn']
+    for s in (-1, 1):
+        ex = cx + s * sep * (1 - 0.35 * abs(t)) + t * sep * 0.6
+        if b == 'angry':
+            pts = [(ex - s * r * 0.9, cy - r * 0.15), (ex + s * r * 0.6, cy + r * 0.25)]
+        elif b == 'up':
+            pts = [(ex - r * 0.8, cy - r * 0.35), (ex, cy - r * 0.65), (ex + r * 0.8, cy - r * 0.35)]
+        elif b == 'sad':
+            pts = [(ex - s * r * 0.8, cy + r * 0.2), (ex + s * r * 0.7, cy - r * 0.25)]
+        elif b == 'flat':
+            pts = [(ex - r * 0.8, cy + r * 0.12), (ex + r * 0.8, cy + r * 0.12)]
+        elif b == 'sly':
+            pts = [(ex - r * 0.8, cy - r * 0.1 * s), (ex + r * 0.8, cy + r * 0.12 * s)]
+        else:
+            pts = [(ex - r * 0.8, cy), (ex, cy - r * 0.22), (ex + r * 0.8, cy)]
+        cv.line(pts, col, r * 0.32)
+
+
+def mouth(cv, p, x, y, w):
+    m = p['mouth']
+    x = x + p['turn'] * w * 0.5
+    if m == 'smile':
+        cv.line(qbez((x - w, y - w * 0.1), (x, y + w * 0.7), (x + w, y - w * 0.1), 10), OL, w * 0.22)
+    elif m == 'grin' or m == 'laugh':
+        h = w * (0.9 if m == 'laugh' else 0.7)
+        pts = qbez((x - w, y - w * 0.15), (x, y + h * 1.4), (x + w, y - w * 0.15), 12)
+        cv.poly(pts, (120, 40, 40), OL, w * 0.16)
+        cv.poly([(x - w * 0.75, y - w * 0.05), (x + w * 0.75, y - w * 0.05), (x + w * 0.6, y + w * 0.18), (x - w * 0.6, y + w * 0.18)], (255, 255, 255), None, 0)
+        cv.ell(x, y + h * 0.5, w * 0.4, h * 0.2, (230, 110, 110), None, 0)
+    elif m == 'smirk':
+        cv.line(qbez((x - w * 0.8, y + w * 0.1), (x + w * 0.2, y + w * 0.45), (x + w, y - w * 0.3), 10), OL, w * 0.22)
+    elif m == 'frown':
+        cv.line(qbez((x - w * 0.8, y + w * 0.35), (x, y - w * 0.3), (x + w * 0.8, y + w * 0.35), 10), OL, w * 0.22)
+    elif m == 'flat':
+        cv.line([(x - w * 0.7, y + w * 0.12), (x + w * 0.7, y + w * 0.12)], OL, w * 0.22)
+    elif m == 'o':
+        cv.ell(x, y + w * 0.2, w * 0.35, w * 0.45, (110, 36, 36), OL, w * 0.14)
+    elif m == 'chew':
+        k = 0.5 + 0.5 * math.sin(p['t'] * 22)
+        cv.ell(x, y + w * 0.15, w * 0.55, w * (0.12 + 0.25 * k), (110, 36, 36), OL, w * 0.14)
+    elif m == 'innocent':
+        cv.line(qbez((x - w * 0.55, y), (x, y + w * 0.4), (x + w * 0.55, y), 8), OL, w * 0.2)
+    elif m == 'talk':
+        k = 0.5 + 0.5 * math.sin(p['t'] * 17 + math.sin(p['t'] * 5) * 2)
+        if k > 0.45:
+            cv.ell(x, y + w * 0.15, w * 0.5, w * (0.12 + 0.35 * k), (110, 36, 36), OL, w * 0.14)
+            cv.ell(x, y + w * (0.25 + 0.15 * k), w * 0.25, w * 0.1 * k, (230, 110, 110), None, 0)
+        else:
+            cv.line(qbez((x - w * 0.6, y), (x, y + w * 0.4), (x + w * 0.6, y), 8), OL, w * 0.2)
+    elif m == 'cry' or m == 'wavy':
+        pts = [(x - w * 0.7 + i * w * 0.2, y + w * 0.25 + (0.12 if i % 2 else -0.05) * w) for i in range(8)]
+        cv.line(pts, OL, w * 0.18)
+    elif m == 'tongue':
+        cv.line(qbez((x - w, y - w * 0.1), (x, y + w * 0.7), (x + w, y - w * 0.1), 10), OL, w * 0.22)
+        cv.ell(x + w * 0.2, y + w * 0.45, w * 0.28, w * 0.3, (235, 100, 120), OL, w * 0.12)
+    elif m == 'wow':
+        cv.ell(x, y + w * 0.3, w * 0.55, w * 0.7, (110, 36, 36), OL, w * 0.14)
+        cv.ell(x, y + w * 0.6, w * 0.3, w * 0.18, (230, 110, 110), None, 0)
+
+
+# ---------------------------------------------------------------- heads
+def head_rabbit(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    fur, inner = sp['fur'], (226, 160, 150)
+    back = p['back'] > 0.5
+    # ears
+    for s in (-1, 1):
+        ex = hx + s * R * 0.42 + t * R * 0.25
+        ang = s * 0.12 + p['tilt'] * 0.5
+        cv.ell(ex, hy - R * 1.5, R * 0.26, R * 0.78, fur, OL, 0.02, ang)
+        if not back:
+            cv.ell(ex, hy - R * 1.45, R * 0.13, R * 0.6, inner, None, 0, ang)
+    cv.ell(hx, hy, R * 1.02, R * 0.95, fur, OL, 0.022)
+    # golden highlight
+    cv.ell(hx - R * 0.35, hy - R * 0.45, R * 0.35, R * 0.18, shade(fur, 1.25), None, 0, -0.4)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx - R * 0.28, hy + R * 0.4, R * 0.34, R * 0.26, sp['belly'], None, 0)
+    cv.ell(fx + R * 0.28, hy + R * 0.4, R * 0.34, R * 0.26, sp['belly'], None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.05, R * 0.38, R * 0.22)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.38, R * 0.22, (90, 56, 30))
+    cv.ell(fx, hy + R * 0.25, R * 0.13, R * 0.09, (176, 104, 98), OL, 0.012)
+    if p['mouth'] not in ('o', 'grin', 'laugh', 'chew'):
+        cv.poly([(fx - R * 0.08, hy + R * 0.5), (fx + R * 0.08, hy + R * 0.5), (fx + R * 0.07, hy + R * 0.66), (fx - R * 0.07, hy + R * 0.66)], (255, 255, 250), OL, 0.008)
+    mouth(cv, p, hx, hy + R * 0.45, R * 0.24)
+    for s in (-1, 1):
+        cv.line([(fx + s * R * 0.35, hy + R * 0.35), (fx + s * R * 0.8, hy + R * 0.28)], OL, 0.006)
+
+
+def head_monkey(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    fur, tan = sp['fur'], sp['belly']
+    for s in (-1, 1):
+        ex = hx + s * R * (1.0 - 0.3 * abs(t)) + t * R * 0.2
+        cv.circ(ex, hy + R * 0.05, R * 0.32, fur, OL, 0.02)
+        cv.circ(ex, hy + R * 0.05, R * 0.18, tan, None, 0)
+    cv.ell(hx, hy, R, R * 0.96, fur, OL, 0.022)
+    cv.poly([(hx - R * 0.15, hy - R * 0.95), (hx, hy - R * 1.2), (hx + R * 0.12, hy - R * 0.92)], fur, OL, 0.012)
+    if back:
+        return
+    fx = hx + t * R * 0.3
+    q = 1 - 0.3 * abs(t)
+    # heart shaped face mask
+    cv.ell(fx - R * 0.3 * q, hy - R * 0.08, R * 0.38 * q, R * 0.42, tan, None, 0)
+    cv.ell(fx + R * 0.3 * q, hy - R * 0.08, R * 0.38 * q, R * 0.42, tan, None, 0)
+    cv.ell(fx, hy + R * 0.38, R * 0.58 * q, R * 0.42, tan, None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.33, R * 0.21)
+    brows(cv, sp, p, hx, hy - R * 0.48, R * 0.34, R * 0.2, (70, 40, 20))
+    cv.ell(fx, hy + R * 0.2, R * 0.12, R * 0.07, (70, 44, 34), None, 0)
+    mouth(cv, p, hx, hy + R * 0.48, R * 0.3)
+
+
+def head_rhino(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    g = sp['fur']
+    for s in (-1, 1):
+        ex = hx + s * R * 0.62 + t * R * 0.2
+        cv.ell(ex, hy - R * 0.9, R * 0.16, R * 0.28, g, OL, 0.025, s * 0.45)
+        cv.ell(ex, hy - R * 0.88, R * 0.07, R * 0.15, (200, 170, 176), None, 0, s * 0.45)
+    cv.ell(hx, hy - R * 0.15, R * 0.95, R * 0.85, g, OL, 0.025)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.55, R * 0.9, R * 0.6, shade(g, 1.1), OL, 0.025)
+    # big central horn rising from the snout
+    hb = hy + R * 0.25
+    tipx = fx + R * 0.08 + t * R * 0.25
+    cv.poly(qbez((fx - R * 0.3, hb), (fx - R * 0.2, hy - R * 0.35), (tipx, hy - R * 0.95), 8) +
+            qbez((tipx, hy - R * 0.95), (fx + R * 0.12, hy - R * 0.3), (fx + R * 0.3, hb), 8),
+            (240, 230, 208), OL, 0.024)
+    cv.line(qbez((fx - R * 0.15, hy), (fx - R * 0.02, hy - R * 0.4), (tipx - R * 0.02, hy - R * 0.8), 6), (255, 250, 236), R * 0.06)
+    for s in (-1, 1):
+        cv.ell(fx + s * R * 0.36, hy + R * 0.6, R * 0.08, R * 0.055, (70, 70, 76), None, 0)
+        # wrinkles
+        cv.line(qbez((fx + s * R * 0.55, hy + R * 0.25), (fx + s * R * 0.7, hy + R * 0.35), (fx + s * R * 0.62, hy + R * 0.5), 5), shade(g, 0.75), R * 0.04)
+    eyes(cv, sp, p, hx, hy - R * 0.32, R * 0.6, R * 0.13, R * 0.13)
+    brows(cv, sp, p, hx, hy - R * 0.55, R * 0.6, R * 0.2, (70, 72, 80))
+    mouth(cv, p, hx, hy + R * 0.82, R * 0.32)
+
+
+def head_giraffe(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s in (-1, 1):
+        ox = hx + s * R * 0.35 + t * R * 0.2
+        cv.line([(ox, hy - R * 0.6), (ox + s * R * 0.1, hy - R * 1.4)], OL, R * 0.22)
+        cv.line([(ox, hy - R * 0.6), (ox + s * R * 0.1, hy - R * 1.4)], f, R * 0.14)
+        cv.circ(ox + s * R * 0.1, hy - R * 1.45, R * 0.15, (120, 80, 46), OL, 0.012)
+        cv.ell(hx + s * R * 1.0 + t * R * 0.2, hy - R * 0.45, R * 0.38, R * 0.15, f, OL, 0.015, s * -0.4)
+    if sp.get('female') and sp.get('acc') == 'flower':
+        cv.circ(hx + R * 0.6, hy - R * 0.95, R * 0.22, (240, 110, 150), OL, 0.012)
+        cv.circ(hx + R * 0.6, hy - R * 0.95, R * 0.08, (255, 220, 80), None, 0)
+    cv.ell(hx, hy, R * 0.85, R * 0.9, f, OL, 0.02)
+    cv.ell(hx - R * 0.3, hy - R * 0.4, R * 0.18, R * 0.12, (176, 116, 56), None, 0)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.8, R * 0.62, R * 0.48, (244, 214, 160), OL, 0.02)
+    for s in (-1, 1):
+        cv.ell(fx + s * R * 0.2, hy + R * 0.82, R * 0.07, R * 0.05, (90, 60, 40), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.05, R * 0.42, R * 0.2)
+    brows(cv, sp, p, hx, hy - R * 0.38, R * 0.42, R * 0.18)
+    mouth(cv, p, hx, hy + R * 1.02, R * 0.25)
+
+
+def head_panda(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    for s in (-1, 1):
+        cv.circ(hx + s * R * 0.72 + t * R * 0.2, hy - R * 0.72, R * 0.3, (35, 35, 40), OL, 0.02)
+    if sp.get('female'):
+        cv.poly([(hx + R * 0.35, hy - R * 0.9), (hx + R * 0.85, hy - R * 1.2), (hx + R * 0.85, hy - R * 0.65)], (240, 120, 170), OL, 0.012)
+        cv.poly([(hx + R * 0.35, hy - R * 0.9), (hx - R * 0.1, hy - R * 1.2), (hx - R * 0.1, hy - R * 0.65)], (240, 120, 170), OL, 0.012)
+    cv.ell(hx, hy, R * 1.05, R * 0.95, sp['fur'], OL, 0.022)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    for s in (-1, 1):
+        ex = hx + s * R * 0.4 * (1 - 0.35 * abs(t)) + t * R * 0.25
+        cv.ell(ex, hy, R * 0.3, R * 0.36, (35, 35, 40), None, 0, s * 0.5)
+    eyes(cv, sp, p, hx, hy - R * 0.02, R * 0.4, R * 0.15)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.4, R * 0.18, (60, 60, 64))
+    cv.ell(fx, hy + R * 0.38, R * 0.14, R * 0.09, (30, 30, 34), None, 0)
+    mouth(cv, p, hx, hy + R * 0.55, R * 0.22)
+
+
+def head_elephant(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    g = sp['fur']
+    flap = math.sin(p['t'] * 3) * 0.08
+    for s in (-1, 1):
+        cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.7, R * 0.85, g, OL, 0.025, s * (0.2 + flap))
+        cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.48, R * 0.62, (214, 170, 186), None, 0, s * (0.2 + flap))
+    cv.ell(hx, hy, R * 0.85, R * 0.88, g, OL, 0.025)
+    if sp.get('female'):
+        cv.circ(hx + R * 0.45, hy - R * 0.75, R * 0.18, (250, 200, 80), OL, 0.012)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    sw = math.sin(p['t'] * 2.2) * 0.15
+    cv.limb(qbez((fx, hy + R * 0.25), (fx + R * 0.1, hy + R * 1.0), (fx + R * (0.45 + sw), hy + R * 1.25), 10), g, R * 0.3, OL, 0.022)
+    eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.36, R * 0.15)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.38, R * 0.16)
+    mouth(cv, p, hx - R * 0.3, hy + R * 0.55, R * 0.18)
+
+
+def head_zebra(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    for s in (-1, 1):
+        cv.ell(hx + s * R * 0.55 + t * R * 0.2, hy - R * 0.9, R * 0.16, R * 0.38, sp['fur'], OL, 0.015, s * 0.3)
+    cv.poly([(hx - R * 0.2, hy - R * 1.1), (hx + R * 0.2, hy - R * 1.1), (hx + R * 0.1, hy - R * 0.5), (hx - R * 0.1, hy - R * 0.5)], (40, 40, 40), None, 0)
+    cv.ell(hx, hy, R * 0.82, R * 0.9, sp['fur'], OL, 0.02)
+    for k in range(3):
+        cv.line([(hx - R * 0.7, hy - R * 0.5 + k * R * 0.35), (hx - R * 0.35, hy - R * 0.4 + k * R * 0.35)], (40, 40, 40), R * 0.12)
+        cv.line([(hx + R * 0.7, hy - R * 0.5 + k * R * 0.35), (hx + R * 0.35, hy - R * 0.4 + k * R * 0.35)], (40, 40, 40), R * 0.12)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.8, R * 0.55, R * 0.42, (60, 60, 64), OL, 0.02)
+    eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.19)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.4, R * 0.17)
+    mouth(cv, p, hx, hy + R * 0.9, R * 0.22)
+
+
+def head_fox(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s in (-1, 1):
+        ex = hx + s * R * 0.6 + t * R * 0.2
+        cv.poly([(ex - R * 0.32, hy - R * 0.5), (ex + s * R * 0.15, hy - R * 1.45), (ex + R * 0.32, hy - R * 0.5)], f, OL, 0.018)
+        cv.poly([(ex - R * 0.15, hy - R * 0.6), (ex + s * R * 0.1, hy - R * 1.15), (ex + R * 0.15, hy - R * 0.6)], (60, 40, 30), None, 0)
+    cv.ell(hx, hy, R, R * 0.9, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.poly([(fx - R * 0.9, hy + R * 0.1), (fx, hy + R * 0.9), (fx + R * 0.9, hy + R * 0.1), (fx, hy + R * 0.35)], sp['belly'], None, 0)
+    cv.ell(fx, hy + R * 0.55, R * 0.12, R * 0.08, (30, 24, 22), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.18)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.4, R * 0.17)
+    mouth(cv, p, hx, hy + R * 0.7, R * 0.2)
+
+
+def head_deer(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    if not sp.get('female'):
+        for s in (-1, 1):
+            bx = hx + s * R * 0.4
+            cv.line([(bx, hy - R * 0.7), (bx + s * R * 0.4, hy - R * 1.6), (bx + s * R * 0.8, hy - R * 2.0)], (120, 84, 50), R * 0.13)
+            cv.line([(bx + s * R * 0.3, hy - R * 1.35), (bx + s * R * 0.05, hy - R * 1.85)], (120, 84, 50), R * 0.11)
+            cv.line([(bx + s * R * 0.55, hy - R * 1.75), (bx + s * R * 0.95, hy - R * 1.6)], (120, 84, 50), R * 0.1)
+    for s in (-1, 1):
+        cv.ell(hx + s * R * 0.95 + t * R * 0.2, hy - R * 0.45, R * 0.42, R * 0.18, f, OL, 0.015, s * -0.5)
+    cv.ell(hx, hy, R * 0.85, R * 0.9, f, OL, 0.02)
+    if sp.get('female'):
+        cv.circ(hx - R * 0.5, hy - R * 0.75, R * 0.2, (250, 250, 250), OL, 0.012)
+        cv.circ(hx - R * 0.5, hy - R * 0.75, R * 0.08, (255, 210, 60), None, 0)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.6, R * 0.5, R * 0.36, sp['belly'], None, 0)
+    cv.ell(fx, hy + R * 0.42, R * 0.14, R * 0.09, (40, 30, 26), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.2)
+    brows(cv, sp, p, hx, hy - R * 0.45, R * 0.4, R * 0.17)
+    mouth(cv, p, hx, hy + R * 0.7, R * 0.2)
+
+
+def head_hippo(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s in (-1, 1):
+        cv.ell(hx + s * R * 0.6 + t * R * 0.2, hy - R * 0.8, R * 0.15, R * 0.12, f, OL, 0.015)
+    cv.ell(hx, hy - R * 0.15, R * 0.85, R * 0.75, f, OL, 0.022)
+    if sp.get('female'):
+        cv.circ(hx + R * 0.4, hy - R * 0.85, R * 0.16, (255, 120, 150), OL, 0.012)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.45, R * 1.05, R * 0.6, shade(f, 1.1), OL, 0.022)
+    for s in (-1, 1):
+        cv.ell(fx + s * R * 0.4, hy + R * 0.25, R * 0.09, R * 0.06, (90, 60, 90), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.38, R * 0.38, R * 0.15)
+    brows(cv, sp, p, hx, hy - R * 0.62, R * 0.38, R * 0.15)
+    mouth(cv, p, hx, hy + R * 0.68, R * 0.38)
+
+
+def head_parrot(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for k in range(3):
+        cv.ell(hx - R * 0.2 + k * R * 0.2, hy - R * 1.0, R * 0.1, R * 0.3, (230, 60, 50), OL, 0.01, -0.4 + k * 0.4)
+    cv.ell(hx, hy, R * 0.95, R, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.5
+    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.42, R * 0.22)
+    cv.poly([(fx - R * 0.25, hy + R * 0.15), (fx + R * 0.25, hy + R * 0.15), (fx + R * 0.05, hy + R * 0.75)], (250, 190, 50), OL, 0.012)
+    if p['mouth'] in ('o', 'grin', 'laugh'):
+        cv.poly([(fx - R * 0.18, hy + R * 0.32), (fx + R * 0.18, hy + R * 0.32), (fx, hy + R * 0.48)], (120, 40, 40), None, 0)
+
+
+def head_smallmonkey(cv, sp, p, hx, hy, R):
+    head_monkey(cv, sp, p, hx, hy, R)
+
+
+def head_lion(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    mane = (196, 112, 44)
+    for k in range(14):
+        a = k * 2 * math.pi / 14 + 0.1
+        cv.circ(hx + math.cos(a) * R * 1.05 + t * R * 0.1, hy + math.sin(a) * R * 1.0, R * 0.42, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
+    if sp.get('acc') == 'crown':
+        cv.push(); cv.tr(hx, hy - R * 1.25); cv.sc(1.4); IT.draw_item(cv, 'crown'); cv.pop()
+    cv.ell(hx, hy, R * 0.92, R * 0.9, sp['fur'], OL, 0.022)
+    if back:
+        return
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.7 + t * R * 0.2, hy - R * 0.7, R * 0.2, sp['fur'], OL, 0.015)
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.42, R * 0.5, R * 0.36, sp['belly'], None, 0)
+    cv.poly([(fx - R * 0.17, hy + R * 0.18), (fx + R * 0.17, hy + R * 0.18), (fx, hy + R * 0.34)], (120, 70, 50), OL, 0.01)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.38, R * 0.17)
+    brows(cv, sp, p, hx, hy - R * 0.42, R * 0.4, R * 0.18, (150, 80, 30))
+    mouth(cv, p, hx, hy + R * 0.5, R * 0.25)
+
+
+def head_owl(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.poly([(hx + s_ * R * 0.5, hy - R * 0.7), (hx + s_ * R * 0.95, hy - R * 1.25), (hx + s_ * R * 0.9, hy - R * 0.45)], f, OL, 0.015)
+    cv.ell(hx, hy, R * 1.05, R * 0.95, f, OL, 0.022)
+    if back:
+        return
+    fx = hx + t * R * 0.35
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.42, hy - R * 0.05, R * 0.4, sp['belly'], None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.05, R * 0.42, R * 0.26)
+    brows(cv, sp, p, hx, hy - R * 0.45, R * 0.42, R * 0.2)
+    cv.poly([(fx - R * 0.12, hy + R * 0.25), (fx + R * 0.12, hy + R * 0.25), (fx, hy + R * 0.55)], (240, 170, 50), OL, 0.012)
+    if sp.get('acc') == 'glasses':
+        for s_ in (-1, 1):
+            cv.line(ell_pts(fx + s_ * R * 0.42, hy - R * 0.05, R * 0.36, R * 0.36, 0, 24), (60, 50, 40), R * 0.06)
+        cv.line([(fx - R * 0.08, hy - R * 0.1), (fx + R * 0.08, hy - R * 0.1)], (60, 50, 40), R * 0.06)
+
+
+def head_turtle(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    cv.ell(hx, hy, R * 0.95, R * 0.85, sp['fur'], OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.4, R * 0.22)
+    brows(cv, sp, p, hx, hy - R * 0.5, R * 0.4, R * 0.18)
+    mouth(cv, p, hx, hy + R * 0.4, R * 0.3)
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.55, hy + R * 0.25, R * 0.12, (240, 160, 150), None, 0, 8)
+
+
+def head_crocodile(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    g = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.45 + t * R * 0.2, hy - R * 0.7, R * 0.32, g, OL, 0.018)
+    cv.ell(hx, hy, R * 0.9, R * 0.8, g, OL, 0.022)
+    if back:
+        return
+    fx = hx + t * R * 0.5
+    cv.ell(fx, hy + R * 0.75, R * 0.75, R * 0.48, shade(g, 1.08), OL, 0.022)
+    for k in range(5):
+        cv.poly([(fx - R * 0.5 + k * R * 0.25, hy + R * 0.95), (fx - R * 0.4 + k * R * 0.25, hy + R * 1.08), (fx - R * 0.3 + k * R * 0.25, hy + R * 0.95)], (250, 250, 240), OL, 0.006)
+    for s_ in (-1, 1):
+        cv.ell(fx + s_ * R * 0.25, hy + R * 0.5, R * 0.07, R * 0.05, (50, 80, 40), None, 0)
+    p2 = dict(p); p2['turn'] = t
+    eyes(cv, sp, p2, hx, hy - R * 0.7, R * 0.45, R * 0.2)
+    brows(cv, sp, p, hx, hy - R * 1.0, R * 0.45, R * 0.18)
+    mouth(cv, p, hx, hy + R * 0.92, R * 0.38)
+
+
+def head_bear(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.75 + t * R * 0.2, hy - R * 0.72, R * 0.3, f, OL, 0.02)
+        cv.circ(hx + s_ * R * 0.75 + t * R * 0.2, hy - R * 0.72, R * 0.15, sp['belly'], None, 0)
+    cv.ell(hx, hy, R, R * 0.92, f, OL, 0.022)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.42, R * 0.5, R * 0.38, sp['belly'], OL, 0.015)
+    cv.ell(fx, hy + R * 0.25, R * 0.16, R * 0.11, (50, 34, 28), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.38, R * 0.16)
+    brows(cv, sp, p, hx, hy - R * 0.45, R * 0.4, R * 0.17)
+    mouth(cv, p, hx, hy + R * 0.52, R * 0.24)
+
+
+HEADS = dict(rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
+             panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
+             deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
+             lion=head_lion, owl=head_owl, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
+
+# ---------------------------------------------------------------- props
+def draw_prop(cv, kind, x, y, ang, sz=1.0):
+    cv.push()
+    cv.tr(x, y)
+    cv.rot(ang)
+    cv.sc(sz)
+    if kind == 'card':
+        cv.poly([(-0.09, -0.06), (0.09, -0.06), (0.09, 0.06), (-0.09, 0.06)], (252, 244, 214), OL, 0.012)
+        cv.poly([(-0.07, -0.045), (0.07, -0.045), (0.07, 0.045), (-0.07, 0.045)], (252, 244, 214), (214, 160, 40), 0.008)
+        cv.circ(0, 0, 0.022, (230, 80, 90), None, 0)
+    elif kind == 'card_st':
+        cv.poly([(-0.09, -0.06), (0.09, -0.06), (0.09, 0.06), (-0.09, 0.06)], (252, 244, 214), OL, 0.012)
+        cv.poly([(-0.07, -0.045), (0.07, -0.045), (0.07, 0.045), (-0.07, 0.045)], (252, 244, 214), (214, 160, 40), 0.008)
+        cv.circ(0.02, 0.0, 0.035, (60, 140, 70), (40, 100, 50), 0.008)
+    elif kind == 'clipboard':
+        cv.poly([(-0.16, -0.22), (0.16, -0.22), (0.16, 0.22), (-0.16, 0.22)], (170, 120, 70), OL, 0.018)
+        cv.poly([(-0.12, -0.16), (0.12, -0.16), (0.12, 0.19), (-0.12, 0.19)], (250, 250, 244), None, 0)
+        for k in range(4):
+            cv.line([(-0.09, -0.1 + k * 0.07), (0.09, -0.1 + k * 0.07)], (150, 150, 170), 0.012)
+        cv.poly([(-0.06, -0.25), (0.06, -0.25), (0.06, -0.19), (-0.06, -0.19)], (190, 190, 196), OL, 0.01)
+    elif kind == 'clipboard_card':
+        draw_prop(cv, 'clipboard', 0, 0, 0)
+        draw_prop(cv, 'card', 0, 0.02, 0.05, 1.1)
+    elif kind == 'clipboard_card_st':
+        draw_prop(cv, 'clipboard', 0, 0, 0)
+        draw_prop(cv, 'card_st', 0, 0.02, 0.05, 1.1)
+    elif kind == 'stamp':
+        cv.poly([(-0.035, -0.2), (0.035, -0.2), (0.03, -0.05), (-0.03, -0.05)], (150, 100, 56), OL, 0.012)
+        cv.circ(0, -0.22, 0.05, (150, 100, 56), OL, 0.012)
+        cv.poly([(-0.08, -0.05), (0.08, -0.05), (0.08, 0.02), (-0.08, 0.02)], (120, 80, 46), OL, 0.012)
+        cv.poly([(-0.08, 0.02), (0.08, 0.02), (0.08, 0.04), (-0.08, 0.04)], (60, 140, 70), None, 0)
+    elif kind not in ('banana', 'banana_bit'):
+        IT.draw_item(cv, kind)
+    elif kind == 'banana' or kind == 'banana_bit':
+        pts = qbez((-0.14, -0.04), (0.0, 0.12), (0.14, -0.06), 10)
+        pts2 = qbez((0.13, -0.1), (0.0, 0.04), (-0.13, -0.09), 10)
+        if kind == 'banana_bit':
+            pts = pts[:7]
+            pts2 = pts2[4:]
+        cv.poly(pts + pts2, (252, 214, 50), OL, 0.012)
+        cv.line([(0.13, -0.08), (0.17, -0.12)], (110, 80, 40), 0.025)
+    cv.pop()
+
+
+# ---------------------------------------------------------------- body
+def draw_char(cv, sp, p):
+    k = sp['kind']
+    Hh = sp['H']
+    leg, bH, bw, R = sp['leg'], sp['bodyH'], sp['bw'], sp['headR']
+    t = p['turn']
+    back = p['back'] > 0.5
+    fur = sp['fur']
+    legcol = sp['legcol'] or fur
+    cv.push()
+    # squash around feet
+    if p['squash'] != 1:
+        cv.sc(1 / math.sqrt(p['squash']), p['squash'])
+    sit = p['sit']
+    lift = sit * leg * 0.9
+    cv.tr(0, -p['bob'] + lift)
+    if p['lean']:
+        cv.rot(p['lean'])
+
+    hipY = -leg
+    topY = -(leg + bH)
+    cx = 0.0
+    bwx = bw * (1 - 0.25 * abs(t))
+
+    # ---- tail behind (front view)
+    def tail():
+        wag = math.sin(p['t'] * 3 + p['tail']) * 0.12
+        if k == 'monkey' or k == 'smallmonkey':
+            sx = -0.6 if t >= 0 else 0.6
+            base = (cx + sx * bwx * 0.3, hipY + 0.02)
+            pts = bez(base, (base[0] + sx * 0.35, base[1] + 0.25), (base[0] + sx * (0.65 + wag), base[1] - 0.25),
+                      (base[0] + sx * 0.4, base[1] - 0.6 - wag), 18)
+            cv.limb(pts, fur, sp['limb'] * 0.6)
+            cv.circ(pts[-1][0], pts[-1][1], sp['limb'] * 0.33, fur, None, 0)
+        elif k == 'rabbit':
+            cv.circ(cx, hipY - 0.02, 0.07, (230, 210, 180), OL, 0.015)
+        elif k == 'fox':
+            pts = bez((cx + 0.1, hipY), (cx + 0.4, hipY + 0.1), (cx + 0.5 + wag, hipY - 0.15), (cx + 0.38, hipY - 0.35), 12)
+            cv.limb(pts, fur, 0.15)
+            cv.circ(pts[-1][0], pts[-1][1], 0.07, (250, 240, 230), None, 0)
+        elif k == 'rhino' or k == 'hippo' or k == 'elephant':
+            cv.limb([(cx + 0.15, hipY - 0.05), (cx + 0.3 + wag * 0.3, hipY + 0.2)], fur, 0.04)
+        elif k == 'giraffe' or k == 'zebra':
+            cv.limb([(cx + 0.1, hipY - 0.05), (cx + 0.25 + wag * 0.3, hipY + 0.45)], fur, 0.04)
+            cv.ell(cx + 0.25 + wag * 0.3, hipY + 0.5, 0.04, 0.09, (60, 40, 30), None, 0)
+        elif k == 'panda':
+            cv.circ(cx, hipY - 0.05, 0.07, (240, 240, 236), OL, 0.015)
+        elif k == 'deer':
+            cv.ell(cx, hipY - 0.04, 0.06, 0.08, (250, 250, 250), OL, 0.012)
+        elif k == 'parrot':
+            cv.poly([(cx - 0.1, hipY), (cx + 0.1, hipY), (cx + 0.04, hipY + 0.25), (cx - 0.04, hipY + 0.25)], (40, 90, 200), OL, 0.012)
+        elif k == 'lion':
+            pts = bez((cx + 0.15, hipY), (cx + 0.5, hipY + 0.2), (cx + 0.6 + wag, hipY - 0.2), (cx + 0.45, hipY - 0.45), 12)
+            cv.limb(pts, fur, 0.05)
+            cv.circ(pts[-1][0], pts[-1][1], 0.07, (196, 112, 44), OL, 0.012)
+        elif k == 'crocodile':
+            cv.poly([(cx - 0.15, hipY - 0.1), (cx + 0.15, hipY - 0.1), (cx + 0.55 + wag, hipY + 0.42), (cx + 0.3, hipY + 0.45)], fur, OL, 0.018)
+        elif k == 'turtle' and not back:
+            cv.ell(cx, by_shell, bw * 0.62, bH * 0.66, (150, 110, 60), OL, 0.02)
+        elif k == 'bear':
+            cv.circ(cx, hipY - 0.03, 0.07, fur, OL, 0.012)
+
+    by_shell = (hipY + topY) / 2
+    if not back:
+        tail()
+
+    # ---- legs
+    ph = p['walk']
+    wa = p['wamt']
+    lw = sp['limb'] * (1.25 if k in ('rhino', 'elephant', 'hippo', 'panda') else 1.15)
+    for s in (-1, 1):
+        hx = cx + s * bwx * 0.26
+        if sit > 0.5:
+            fx = hx + s * 0.1
+            fy = -0.02
+            pts = [(hx, hipY), (fx, fy)]
+            cv.limb(pts, legcol, lw * 1.1)
+            ft = sp['shoe'] or sp['foot'] or legcol
+            cv.ell(fx + s * 0.02, fy - 0.04, lw * 0.75, lw * 0.95, ft, OL, 0.015)
+            cv.ell(fx + s * 0.02, fy - 0.03, lw * 0.42, lw * 0.5, shade(ft, 1.25), None, 0)
+            continue
+        else:
+            swing = math.sin(ph + (0 if s < 0 else math.pi))
+            fx = hx + swing * leg * 0.45 * wa * abs(t) + s * 0.02
+            liftf = max(0.0, -math.cos(ph + (0 if s < 0 else math.pi))) * leg * 0.25 * wa
+            dang = p['liftfeet'] * (0.06 * math.sin(p['t'] * 9 + s))
+            fy = -liftf + dang
+            pts = [(hx, hipY), (lerp(hx, fx, 0.5) + swing * 0.03 * wa, hipY * 0.5 - liftf * 0.5), (fx, fy)]
+        col = legcol
+        cv.limb(pts, col, lw)
+        ft = sp['shoe'] or sp['foot'] or legcol
+        fdx = fx + (0.035 * (1 if t >= 0 else -1) if abs(t) > 0.3 else 0)
+        if k in ('rhino', 'elephant', 'hippo'):
+            cv.ell(fdx, fy - 0.03, lw * 0.75, lw * 0.4, ft, OL, 0.02)
+        elif k in ('giraffe', 'zebra', 'deer'):
+            cv.ell(fdx, fy - 0.02, lw * 0.6, lw * 0.4, ft, OL, 0.015)
+        else:
+            cv.ell(fdx, fy - 0.015, lw * 0.85, lw * 0.42, ft, OL, 0.015)
+            if k == 'monkey' and not back:
+                for j in (-1, 0, 1):
+                    cv.circ(fdx + j * lw * 0.3, fy + 0.0, lw * 0.15, shade(ft, 1.15), None, 0, 8)
+
+    # ---- torso
+    by = (hipY + topY) / 2
+    if k == 'giraffe':
+        bpts = ell_pts(cx, by, bwx * 0.55, bH * 0.55)
+    elif k in ('panda', 'hippo', 'elephant', 'rhino'):
+        bpts = ell_pts(cx, by + bH * 0.04, bwx * 0.55, bH * 0.56)
+    else:
+        bpts = ell_pts(cx, by, bwx * 0.5, bH * 0.58)
+    tcol = fur
+    if k == 'panda':
+        tcol = (245, 245, 240)
+    cv.poly(bpts, tcol, OL, 0.022)
+    if not back and sp['belly'] and k not in ('rabbit',):
+        cv.ell(cx + t * bwx * 0.15, by + bH * 0.08, bwx * 0.32, bH * 0.4, sp['belly'], None, 0)
+    if k == 'panda':
+        cv.poly(ell_pts(cx, topY + bH * 0.12, bwx * 0.52, bH * 0.18, 0, 20), (35, 35, 40), None, 0)
+    if k == 'giraffe' or k == 'giraffe':
+        pass
+
+    # clothing
+    cloth(cv, sp, p, cx, by, bwx, bH, hipY, topY, back)
+
+    # ---- neck & head
+    neck = sp['neck']
+    hy = topY - neck - R * 0.85
+    hxh = cx + t * 0.04
+    if k == 'giraffe':
+        nb = (cx, topY + 0.1)
+        nt = (hxh, hy + R * 0.4)
+        cv.limb([nb, nt], fur, 0.24)
+        for j in range(4):
+            yy = lerp(nb[1], nt[1], 0.15 + j * 0.22)
+            cv.ell(cx + (0.04 if j % 2 else -0.04), yy, 0.06, 0.05, (176, 116, 56), None, 0)
+        if not back:
+            cv.limb([(cx, topY + 0.05), (hxh, hy + R * 0.6)], (190, 130, 60), 0.035, None)
+        for j, (ox, oy) in enumerate([(-0.15, 0.2), (0.12, 0.35), (-0.05, 0.55), (0.18, 0.62), (-0.2, 0.7)]):
+            cv.ell(cx + ox * bwx * 2, topY + oy * bH, 0.08, 0.06, (176, 116, 56), None, 0)
+        if sp.get('acc') == 'bow' and not back:
+            cv.poly([(cx, topY + 0.08), (cx - 0.12, topY + 0.0), (cx - 0.12, topY + 0.16)], (200, 40, 60), OL, 0.012)
+            cv.poly([(cx, topY + 0.08), (cx + 0.12, topY + 0.0), (cx + 0.12, topY + 0.16)], (200, 40, 60), OL, 0.012)
+    elif k == 'zebra' or k == 'deer':
+        cv.limb([(cx, topY + 0.05), (hxh, hy + R * 0.5)], fur, R * 0.9)
+        if k == 'zebra':
+            for j in range(3):
+                yy = topY - j * 0.06
+                cv.line([(cx - R * 0.3, yy), (cx + R * 0.3, yy - 0.02)], (40, 40, 40), 0.035)
+    if k == 'zebra':
+        for j in range(4):
+            yy = topY + bH * (0.2 + j * 0.2)
+            cv.line([(cx - bwx * 0.48, yy), (cx - bwx * 0.2, yy + 0.04)], (40, 40, 40), 0.04)
+            cv.line([(cx + bwx * 0.48, yy), (cx + bwx * 0.2, yy + 0.04)], (40, 40, 40), 0.04)
+    if k == 'deer' and not back:
+        for (ox, oy) in [(-0.1, 0.3), (0.12, 0.5), (-0.14, 0.65)]:
+            cv.circ(cx + ox, topY + oy * bH, 0.022, (250, 240, 220), None, 0, 8)
+
+    cv.push()
+    cv.tr(hxh, hy)
+    if p['tilt']:
+        cv.rot(p['tilt'])
+    HEADS[k](cv, sp, p, 0, 0, R)
+    cv.pop()
+
+    # ---- arms
+    shY = topY + bH * (0.18 if k != 'giraffe' else 0.25)
+    al = sp['arm']
+    aw = sp['limb']
+    for s, key in ((-1, 'armL'), (1, 'armR')):
+        a1, a2 = p[key]
+        sx = cx + s * bwx * 0.46
+        e = (sx + s * math.sin(a1) * al * 0.5, shY + math.cos(a1) * al * 0.5)
+        h = (e[0] + s * math.sin(a1 + a2) * al * 0.5, e[1] + math.cos(a1 + a2) * al * 0.5)
+        sleeve = sp['sleeve'] or fur
+        if k == 'monkey' or k == 'smallmonkey':
+            sleeve = fur
+        cv.limb([(sx, shY), e], sleeve, aw)
+        fore = sleeve if k in ('rabbit',) else (sp['sleeve'] if k == 'panda' else fur)
+        cv.limb([e, h], fore, aw * 0.92)
+        # armband
+        if sp.get('band'):
+            mpt = (lerp(sx, e[0], 0.55), lerp(shY, e[1], 0.55))
+            cv.line([(mpt[0] - aw * 0.55, mpt[1]), (mpt[0] + aw * 0.55, mpt[1])], sp['band'], aw * 0.45, cap=False)
+        hc = fur if k not in ('panda',) else (35, 35, 40)
+        if k == 'rabbit':
+            hc = sp['fur']
+        if k == 'parrot':
+            hc = (40, 120, 200)
+        cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
+        side = 'L' if s < 0 else 'R'
+        if side in p['hold'] and p['hold'][side]:
+            item = p['hold'][side]
+            ang = -s * 0.2 + (a1 + a2) * s * 0.2
+            if item.startswith('clipboard'):
+                draw_prop(cv, item, h[0] - s * 0.02, h[1] - 0.12, -s * 0.08, 1.0)
+            elif item == 'stamp':
+                draw_prop(cv, item, h[0], h[1] + 0.08, 0, 1.0)
+            elif item.startswith('card'):
+                draw_prop(cv, item, h[0] + s * 0.03, h[1] - 0.04, ang, 1.1 if k != 'giraffe' else 1.3)
+            else:
+                draw_prop(cv, item, h[0] + s * 0.03, h[1] - 0.03, ang - s * 0.4, 1.0)
+
+    if back:
+        tail()
+        if k == 'turtle':
+            cv.ell(cx, by_shell, bw * 0.62, bH * 0.7, (150, 110, 60), OL, 0.022)
+            for (ox, oy) in [(0, 0), (-0.13, -0.1), (0.13, -0.1), (-0.13, 0.1), (0.13, 0.1), (0, -0.2), (0, 0.2)]:
+                cv.ell(cx + ox * bw * 2, by_shell + oy * bH * 1.4, bw * 0.13, bH * 0.13, (176, 136, 76), OL, 0.012)
+    cv.pop()
+
+
+def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
+    k = sp['kind']
+    t = p['turn']
+    if k == 'rabbit':
+        # shirt
+        cv.poly(ell_pts(cx, by, bw * 0.5, bH * 0.58), sp['sleeve'], OL, 0.02)
+        if not back:
+            # waistcoat panels
+            wc = (88, 56, 34)
+            for s in (-1, 1):
+                pts = [(cx + s * bw * 0.06 + t * 0.03, topY + bH * 0.05), (cx + s * bw * 0.5, topY + bH * 0.25),
+                       (cx + s * bw * 0.46, hipY + bH * 0.05), (cx + s * bw * 0.04 + t * 0.03, hipY + bH * 0.12)]
+                cv.poly(pts, wc, OL, 0.016)
+            for j in range(3):
+                cv.circ(cx + bw * 0.1 + t * 0.03, topY + bH * (0.35 + j * 0.18), 0.012, (220, 180, 90), None, 0, 8)
+            # collar
+            cv.poly([(cx - 0.07 + t * 0.03, topY + 0.01), (cx + t * 0.03, topY + 0.07), (cx + 0.07 + t * 0.03, topY + 0.01)], sp['sleeve'], OL, 0.012)
+        else:
+            cv.poly(ell_pts(cx, by + 0.01, bw * 0.48, bH * 0.52), (88, 56, 34), OL, 0.016)
+        # trousers top
+        cv.poly([(cx - bw * 0.45, hipY - 0.02), (cx + bw * 0.45, hipY - 0.02), (cx + bw * 0.42, hipY + 0.08), (cx - bw * 0.42, hipY + 0.08)], sp['legcol'], OL, 0.015)
+        # shoulder bag strap + bag
+        cv.line([(cx - bw * 0.42, topY + 0.04), (cx + bw * 0.38, hipY - 0.04)], (110, 72, 44), 0.022)
+        if not back:
+            cv.poly([(cx + bw * 0.3, hipY - 0.12), (cx + bw * 0.62, hipY - 0.12), (cx + bw * 0.6, hipY + 0.06), (cx + bw * 0.32, hipY + 0.06)], (130, 86, 50), OL, 0.014)
+            cv.line([(cx + bw * 0.3, hipY - 0.06), (cx + bw * 0.62, hipY - 0.06)], (100, 64, 38), 0.01)
+    elif k == 'monkey':
+        vc = (112, 150, 92)
+        cv.poly([(cx - bw * 0.48, hipY - 0.0), (cx + bw * 0.48, hipY - 0.0), (cx + bw * 0.44, hipY + 0.12), (cx - bw * 0.44, hipY + 0.12)], (78, 50, 30), OL, 0.015)
+        if not back:
+            for s in (-1, 1):
+                pts = [(cx + s * bw * 0.16 + t * 0.04, topY + bH * 0.02), (cx + s * bw * 0.5, topY + bH * 0.2),
+                       (cx + s * bw * 0.47, hipY - bH * 0.02), (cx + s * bw * 0.2 + t * 0.04, hipY - bH * 0.05)]
+                cv.poly(pts, vc, OL, 0.016)
+                cv.line([(cx + s * bw * 0.3 + t * 0.03, hipY - bH * 0.3), (cx + s * bw * 0.42, hipY - bH * 0.3)], shade(vc, 0.7), 0.012)
+        else:
+            cv.poly(ell_pts(cx, by - 0.02, bw * 0.47, bH * 0.5), vc, OL, 0.016)
+    elif k == 'rhino':
+        vc = sp['vest']
+        if not back:
+            for s in (-1, 1):
+                pts = [(cx + s * bw * 0.12, topY + bH * 0.04), (cx + s * bw * 0.52, topY + bH * 0.2),
+                       (cx + s * bw * 0.5, hipY - bH * 0.02), (cx + s * bw * 0.06, hipY + bH * 0.0)]
+                cv.poly(pts, vc, OL, 0.02)
+            cv.poly([(cx + bw * 0.16, topY + bH * 0.3), (cx + bw * 0.36, topY + bH * 0.3), (cx + bw * 0.36, topY + bH * 0.42), (cx + bw * 0.16, topY + bH * 0.42)], (230, 200, 70), OL, 0.012)
+            cv.line([(cx - bw * 0.42, topY + bH * 0.55), (cx - bw * 0.12, topY + bH * 0.55)], shade(vc, 1.3), 0.025)
+        else:
+            cv.poly(ell_pts(cx, by + 0.0, bw * 0.52, bH * 0.5), vc, OL, 0.02)
+            cv.text(cx, by - 0.05, 'SECURITY', 0.13, (230, 230, 230))
+    elif k == 'elephant' and sp.get('acc'):
+        cv.poly([(cx - bw * 0.4, topY + 0.05), (cx + bw * 0.4, topY + 0.05), (cx, topY + 0.25)], sp['acc'], OL, 0.015)
+    elif k in ('fox', 'hippo', 'zebra', 'deer', 'smallmonkey', 'panda') and sp.get('acc'):
+        if not back:
+            cv.poly([(cx - 0.1, topY + 0.05), (cx - 0.02, topY + 0.1), (cx - 0.1, topY + 0.15)], sp['acc'], OL, 0.01)
+            cv.poly([(cx + 0.1, topY + 0.05), (cx + 0.02, topY + 0.1), (cx + 0.1, topY + 0.15)], sp['acc'], OL, 0.01)
+            cv.circ(cx, topY + 0.1, 0.025, sp['acc'], OL, 0.008, 8)

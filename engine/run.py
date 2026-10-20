@@ -1,0 +1,157 @@
+"""Command line entry.
+
+  python -m engine.run stories/ep002_x.py --sheet 0,4,8,12      contact sheet of frames (for checking)
+  python -m engine.run stories/ep002_x.py --frame 12.5          one full-size frame
+  python -m engine.run stories/ep002_x.py --check               visibility check of focused characters
+  python -m engine.run stories/ep002_x.py --render              full video + thumbnail into out/<story>/
+"""
+import argparse, importlib.util, os, subprocess, sys, time, json
+from multiprocessing import Pool
+
+_STORY = None
+_ARGS = None
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location('story_mod', path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.build()
+
+
+def _init(path, res, ss):
+    global _STORY, _ARGS
+    _STORY = load(path)
+    _ARGS = (res, ss)
+
+
+def _work(i):
+    res, ss = _ARGS
+    t = i / 30.0
+    w = 1920 if res == 1080 else (1280 if res == 720 else 3840)
+    return _STORY.render_frame(t, out_w=w, ss=ss).tobytes()
+
+
+def sheet(story, times, out):
+    from PIL import Image, ImageDraw
+    tiles = []
+    for t in times:
+        im = story.render_frame(t, out_w=640, ss=1.0)
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, 78, 20], fill=(0, 0, 0))
+        d.text((4, 4), 't=%.2f' % t, fill=(255, 255, 0))
+        tiles.append(im)
+    cols = 2
+    rows = (len(tiles) + 1) // 2
+    sh = Image.new('RGB', (640 * cols, 360 * rows))
+    for i, im in enumerate(tiles):
+        sh.paste(im, ((i % cols) * 640, (i // cols) * 360))
+    sh.save(out)
+    print('sheet ->', out)
+
+
+def check(story, step=0.5):
+    """warn when a character named in the current shot is out of frame"""
+    bad = []
+    t = 0.0
+    while t < story.duration:
+        idx = 0
+        for i, sh in enumerate(story.shots):
+            if sh.t <= t:
+                idx = i
+        sh = story.shots[idx] if story.shots else None
+        if sh and sh.on:
+            for n in sh.on:
+                if n in story.cast and not story.visible(t, n):
+                    bad.append((round(t, 2), n))
+        t += step
+    if bad:
+        print('OUT OF FRAME:', bad[:60])
+    else:
+        print('check ok: all focused characters stay in frame')
+    return bad
+
+
+def encode_delivery(master, out, dur, max_mb):
+    size = os.path.getsize(master) / 1e6
+    if size <= max_mb:
+        subprocess.run(['cp', master, out], check=True)
+        return
+    total_kbps = (max_mb * 8 * 1000) / dur * 0.96
+    vk = int(total_kbps - 160)
+    base = ['ffmpeg', '-y', '-loglevel', 'error', '-i', master, '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation',
+            '-b:v', '%dk' % vk, '-pix_fmt', 'yuv420p']
+    log = out + '.2pass'
+    subprocess.run(base + ['-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', '/dev/null'], check=True)
+    subprocess.run(base + ['-pass', '2', '-passlogfile', log, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], check=True)
+    for f in os.listdir(os.path.dirname(out) or '.'):
+        if f.startswith(os.path.basename(log)):
+            os.remove(os.path.join(os.path.dirname(out) or '.', f))
+
+
+def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None):
+    from .audio import build_audio
+    name = os.path.splitext(os.path.basename(path))[0]
+    outdir = outdir or os.path.join('out', name)
+    os.makedirs(outdir, exist_ok=True)
+    wav = os.path.join(outdir, 'audio.wav')
+    build_audio(story, wav)
+    n = int(story.duration * 30)
+    w = 1920 if res == 1080 else (1280 if res == 720 else 3840)
+    h = w * 9 // 16
+    master = os.path.join(outdir, name + '_master.mp4')
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (w, h),
+                           '-r', '30', '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation',
+                           '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart',
+                           master], stdin=subprocess.PIPE)
+    t0 = time.time()
+    workers = workers or os.cpu_count() or 2
+    with Pool(workers, initializer=_init, initargs=(path, res, ss)) as pool:
+        for k, buf in enumerate(pool.imap(_work, range(n), chunksize=4)):
+            ff.stdin.write(buf)
+            if k % 300 == 0:
+                el = time.time() - t0
+                eta = el / max(k, 1) * (n - k)
+                print('frame %d/%d  %.0fs elapsed  ~%.0fs left' % (k, n, el, eta), flush=True)
+    ff.stdin.close()
+    ff.wait()
+    final = os.path.join(outdir, name + '_%dp.mp4' % res)
+    encode_delivery(master, final, story.duration, max_mb)
+    if story.thumb:
+        story.thumbnail_image(1280).save(os.path.join(outdir, name + '_thumbnail.jpg'), quality=92)
+    print('done in %.0fs ->' % (time.time() - t0), final, '%.1f MB' % (os.path.getsize(final) / 1e6))
+    return final
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('story')
+    ap.add_argument('--sheet')
+    ap.add_argument('--frame', type=float)
+    ap.add_argument('--check', action='store_true')
+    ap.add_argument('--render', action='store_true')
+    ap.add_argument('--thumb', action='store_true')
+    ap.add_argument('--res', type=int, default=1080)
+    ap.add_argument('--ss', type=float, default=1.5)
+    ap.add_argument('--max-mb', type=float, default=29.0)
+    ap.add_argument('--out')
+    a = ap.parse_args()
+    story = load(a.story)
+    name = os.path.splitext(os.path.basename(a.story))[0]
+    out = a.out
+    if a.sheet:
+        times = [float(x) for x in a.sheet.split(',')]
+        sheet(story, times, out or 'sheet_%s.png' % name)
+    if a.frame is not None:
+        im = story.render_frame(a.frame, out_w=1920, ss=a.ss)
+        im.save(out or 'frame_%s_%.2f.png' % (name, a.frame))
+    if a.check:
+        check(story)
+    if a.thumb:
+        story.thumbnail_image(1280).save(out or 'thumb_%s.jpg' % name, quality=92)
+    if a.render:
+        render(a.story, story, a.res, a.ss, max_mb=a.max_mb, outdir=out)
+
+
+if __name__ == '__main__':
+    main()

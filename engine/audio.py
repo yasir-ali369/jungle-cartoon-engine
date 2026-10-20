@@ -1,0 +1,537 @@
+"""Procedural kids music (seeded, so every episode gets its own tunes) + sound effects."""
+import math, random
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
+
+SR = 44100
+
+
+class Mix:
+    def __init__(self, dur, seed=1):
+        self.N = int(SR * dur)
+        self.L = np.zeros(self.N)
+        self.R = np.zeros(self.N)
+        self.rng = np.random.default_rng(seed)
+
+    def add(self, sig, t0, gain=1.0, pan=0.0):
+        i0 = int(t0 * SR)
+        if i0 >= self.N or len(sig) == 0:
+            return
+        if i0 < 0:
+            sig = sig[-i0:]
+            i0 = 0
+        n = min(len(sig), self.N - i0)
+        gl = gain * math.cos((pan + 1) * math.pi / 4) * 1.414
+        gr = gain * math.sin((pan + 1) * math.pi / 4) * 1.414
+        self.L[i0:i0 + n] += sig[:n] * gl
+        self.R[i0:i0 + n] += sig[:n] * gr
+
+
+def tt(d):
+    return np.arange(max(1, int(d * SR))) / SR
+
+
+def bp(x, lo, hi, order=2):
+    return sosfilt(butter(order, [lo, hi], btype='band', fs=SR, output='sos'), x)
+
+
+def lp(x, f, order=2):
+    return sosfilt(butter(order, f, btype='low', fs=SR, output='sos'), x)
+
+
+def hp(x, f, order=2):
+    return sosfilt(butter(order, f, btype='high', fs=SR, output='sos'), x)
+
+
+def note(m):
+    return 440.0 * 2 ** ((m - 69) / 12)
+
+
+_rng = np.random.default_rng(7)
+
+
+def noise(n):
+    return _rng.standard_normal(n)
+
+# ======================================================================= instruments
+def kick(g=1.0):
+    t = tt(0.32)
+    f = 48 + 90 * np.exp(-t * 28)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9) * 0.9 * g
+
+
+def clap():
+    t = tt(0.18)
+    env = np.exp(-t * 30) + 0.5 * np.exp(-((t - 0.012) * 300) ** 2) + 0.4 * np.exp(-((t - 0.024) * 300) ** 2)
+    return bp(noise(len(t)), 900, 3500) * env * 0.5
+
+
+def snare():
+    t = tt(0.2)
+    return bp(noise(len(t)), 1200, 6000) * np.exp(-t * 22) * 0.45 + np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30) * 0.3
+
+
+def shaker(acc=1.0):
+    t = tt(0.07)
+    return hp(noise(len(t)), 5000) * np.exp(-t * 60) * 0.12 * acc
+
+
+def hat():
+    t = tt(0.05)
+    return hp(noise(len(t)), 7000) * np.exp(-t * 80) * 0.1
+
+
+def bongo(f):
+    t = tt(0.22)
+    ff = f * (1 + 0.25 * np.exp(-t * 40))
+    return np.sin(2 * np.pi * np.cumsum(ff) / SR) * np.exp(-t * 18) * 0.35
+
+
+def tom(f):
+    t = tt(0.4)
+    ff = f * (1 + 0.4 * np.exp(-t * 20))
+    return np.sin(2 * np.pi * np.cumsum(ff) / SR) * np.exp(-t * 8) * 0.5
+
+
+def marimba(f, d=0.5, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) * np.exp(-t * 7) + 0.35 * np.sin(2 * np.pi * f * 3.93 * t) * np.exp(-t * 30) \
+        + 0.12 * np.sin(2 * np.pi * f * 9.2 * t) * np.exp(-t * 60)
+    return s * np.minimum(1, t * 600) * 0.3 * g
+
+
+def musicbox(f, d=0.8, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 12)
+    return s * np.exp(-t * 4) * np.minimum(1, t * 900) * 0.2 * g
+
+
+def pluck(f, d=0.4, g=1.0):
+    t = tt(d)
+    s = sum(np.sin(2 * np.pi * f * k * t) / k ** 1.3 for k in range(1, 6))
+    return lp(s, 3500) * np.exp(-t * 9) * np.minimum(1, t * 900) * 0.22 * g
+
+
+def bass(f, d, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t) + 0.15 * np.sin(6 * np.pi * f * t)
+    return lp(s, 900) * np.minimum(1, t * 300) * np.exp(-t * 3.5) * 0.42 * g
+
+
+def tuba(f, d, g=1.0):
+    t = tt(d)
+    ph = 2 * np.pi * f * t
+    s = np.sin(ph) + 0.6 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)
+    env = np.minimum(1, t * 30) * np.exp(-t * 5)
+    return lp(s, 700) * env * 0.4 * g
+
+
+def flute(f, d, vib=5.5, g=1.0):
+    t = tt(d)
+    fm = f * (1 + 0.008 * np.sin(2 * np.pi * vib * t) * np.minimum(1, t * 3))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = np.sin(ph) + 0.25 * np.sin(2 * ph) + 0.08 * np.sin(3 * ph) + 0.03 * lp(noise(len(t)), 3000)
+    env = np.minimum(1, t * 18) * np.minimum(1, np.maximum(0, d - t) * 10)
+    return s * env * 0.16 * g
+
+
+def pad(f, d, g=1.0):
+    t = tt(d)
+    s = sum(np.sin(2 * np.pi * f * (1 + det) * t) for det in (-0.004, 0, 0.005))
+    env = np.minimum(1, t * 2) * np.minimum(1, np.maximum(0, d - t) * 2)
+    return lp(s, 1500) * env * 0.06 * g
+
+
+def pizz(f, d=0.22, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(4 * np.pi * f * t) + 0.2 * np.sin(6 * np.pi * f * t)
+    return s * np.exp(-t * 16) * np.minimum(1, t * 900) * 0.3 * g
+
+
+def woodblock(f=1200):
+    t = tt(0.08)
+    return np.sin(2 * np.pi * f * t) * np.exp(-t * 70) * 0.25
+
+
+def brass(f0, f1, d, g=1.0):
+    t = tt(d)
+    f = np.linspace(f0, f1, len(t)) * (1 + 0.02 * np.sin(2 * np.pi * 6 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = lp(2 * ((ph / (2 * np.pi)) % 1) - 1, 1400)
+    env = np.minimum(1, t * 25) * np.minimum(1, np.maximum(0, d - t) * 12)
+    return s * env * 0.22 * g
+
+# ======================================================================= moods
+SCALES = {
+    'major_pent': [0, 2, 4, 7, 9],
+    'major': [0, 2, 4, 5, 7, 9, 11],
+    'minor_pent': [0, 3, 5, 7, 10],
+    'dorian': [0, 2, 3, 5, 7, 9, 10],
+}
+
+MOODS = {
+    'happy':     dict(bpm=112, key=60, scale='major_pent', lead='marimba', drums='groove', chords=[0, 9, 5, 7], bass='bass', gain=1.0),
+    'dance':     dict(bpm=122, key=62, scale='major_pent', lead='pluck', drums='four', chords=[0, 9, 5, 7], bass='bass', gain=1.0),
+    'sneaky':    dict(bpm=100, key=48, scale='minor_pent', lead='pizz', drums='sneak', chords=[0, 0, 3, 5], bass='none', gain=0.85),
+    'adventure': dict(bpm=128, key=57, scale='dorian', lead='flute', drums='toms', chords=[0, 8, 3, 10], bass='bass', gain=1.0),
+    'sleepy':    dict(bpm=72, key=65, scale='major_pent', lead='musicbox', drums='none', chords=[0, 5, 9, 7], bass='pad', gain=0.8),
+    'sad':       dict(bpm=78, key=57, scale='minor_pent', lead='flute', drums='none', chords=[0, 8, 3, 10], bass='pad', gain=0.8),
+    'silly':     dict(bpm=118, key=58, scale='major', lead='marimba', drums='oompah', chords=[0, 7, 0, 7], bass='tuba', gain=1.0),
+    'tension':   dict(bpm=96, key=45, scale='minor_pent', lead='none', drums='tick', chords=[0, 1, 0, 1], bass='pad', gain=0.8),
+    'victory':   dict(bpm=116, key=60, scale='major_pent', lead='marimba', drums='groove', chords=[0, 5, 7, 0], bass='bass', gain=1.0, fanfare=True),
+    'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
+}
+
+RHYTHMS = [
+    [(0, 0.5), (0.5, 0.5), (1, 1), (2, 0.5), (2.5, 0.5), (3, 1)],
+    [(0, 1), (1, 0.5), (1.5, 0.5), (2, 1.5), (3.5, 0.5)],
+    [(0, 0.5), (0.5, 0.5), (1, 0.5), (1.5, 0.5), (2, 2)],
+    [(0, 0.75), (0.75, 0.25), (1, 0.5), (1.5, 0.5), (2, 0.5), (2.5, 0.5), (3, 1)],
+    [(0, 1.5), (1.5, 0.5), (2, 1), (3, 1)],
+]
+
+
+def make_melody(seed, scale, bars=8):
+    """motif-based melody: returns list of (beat, scale_degree, length)"""
+    r = random.Random(seed)
+    degs = SCALES[scale]
+    n = len(degs)
+    motifs = []
+    for m in range(2):
+        rh = r.choice(RHYTHMS)
+        d = r.randint(n, n + 2)
+        notes = []
+        for (b, ln) in rh:
+            d = max(n - 2, min(2 * n + 2, d + r.choice([-2, -1, -1, 1, 1, 2, 0])))
+            notes.append((b, d, ln))
+        motifs.append(notes)
+    form = [0, 0, 1, 0, 0, 1, 1, 0][:bars]
+    out = []
+    for bar, f in enumerate(form):
+        shift = [0, 2, 0, -1, 0, 1, 2, 0][bar % 8] if f == 0 and bar in (1, 4) else 0
+        for (b, d, ln) in motifs[f]:
+            dd = d + shift
+            if bar == bars - 1 and b >= 2:
+                dd = n          # resolve to the tonic
+            out.append((bar * 4 + b, dd, ln))
+    return out
+
+
+def deg_to_midi(key, scale, d):
+    degs = SCALES[scale]
+    n = len(degs)
+    o, i = divmod(d, n)
+    return key + 12 * o + degs[i]
+
+
+def render_section(mx, t0, t1, mood, seed, gain=1.0):
+    M = MOODS[mood]
+    if M['gain'] == 0 or t1 - t0 < 0.2:
+        return
+    g = gain * M['gain']
+    bpm = M['bpm']
+    beat = 60.0 / bpm
+    key, scale = M['key'], M['scale']
+    mel = make_melody(seed, scale)
+    nb = int((t1 - t0) / beat) + 1
+    if M.get('fanfare'):
+        for j, m in enumerate([0, 4, 7, 12]):
+            mx.add(brass(note(key + m), note(key + m), 0.28 if j < 3 else 0.9), t0 + j * 0.16, 0.9 * g)
+        t0 += 0.9
+    for b in range(nb):
+        t = t0 + b * beat
+        if t >= t1:
+            break
+        bar, bb = divmod(b, 4)
+        root = key - 12 + M['chords'][bar % len(M['chords'])]
+        dr = M['drums']
+        if dr in ('groove', 'four'):
+            if bb in (0, 2) or dr == 'four':
+                mx.add(kick(), t, 0.85 * g)
+            if bb in (1, 3):
+                mx.add(clap(), t, 0.65 * g, 0.1)
+            for k in range(4):
+                mx.add(shaker(1.4 if k == 2 else 0.8), t + k * beat / 4, 0.9 * g, 0.4)
+            for off, f in [(0.0, 330), (0.75, 440), (1.5, 330), (2.5, 440), (3.0, 392), (3.5, 330)]:
+                if bb == int(off):
+                    mx.add(bongo(f), t + (off - int(off)) * beat, 0.55 * g, -0.35)
+            if dr == 'four':
+                mx.add(hat(), t + beat * 0.5, 0.9 * g, 0.3)
+        elif dr == 'sneak':
+            if bb in (0, 2):
+                mx.add(kick(0.5), t, 0.5 * g)
+            mx.add(woodblock(1400 if bb % 2 == 0 else 1100), t + beat * 0.5, 0.7 * g, 0.3)
+            mx.add(shaker(0.6), t, 0.6 * g, -0.3)
+        elif dr == 'toms':
+            mx.add(kick(), t, 0.7 * g)
+            if bb == 3:
+                for k, f in enumerate([180, 150, 120]):
+                    mx.add(tom(f), t + k * beat / 3, 0.6 * g)
+            mx.add(shaker(), t + beat / 2, g, 0.3)
+            if bb in (1, 3):
+                mx.add(snare(), t, 0.5 * g)
+        elif dr == 'oompah':
+            mx.add(kick(0.7), t, 0.6 * g) if bb % 2 == 0 else mx.add(snare(), t, 0.4 * g)
+            mx.add(hat(), t + beat / 2, g)
+        elif dr == 'tick':
+            mx.add(woodblock(900), t, 0.5 * g)
+            if bb == 0:
+                mx.add(tom(70), t, 0.5 * g)
+        # bass / harmony
+        bs = M['bass']
+        if bs == 'bass' and bb in (0, 2):
+            mx.add(bass(note(root), beat * 1.4), t, g)
+        elif bs == 'bass' and bb == 3:
+            mx.add(bass(note(root + 7), beat * 0.5), t + beat * 0.5, 0.7 * g)
+        elif bs == 'tuba':
+            mx.add(tuba(note(root if bb % 2 == 0 else root + 7), beat * 0.7), t, g)
+        elif bs == 'pad' and bb == 0:
+            for iv in (0, 4 if scale.startswith('major') else 3, 7):
+                mx.add(pad(note(root + 12 + iv), beat * 4.1), t, g)
+        if M['lead'] in ('marimba', 'pluck') and bs != 'pad':
+            for iv in (0, 4 if scale.startswith('major') else 3, 7):
+                mx.add(marimba(note(root + 24 + iv), 0.35, 0.4), t + beat * 0.5, 0.45 * g, 0.2)
+        if mood == 'sneaky':
+            sn = [0, 2, 3, 4, 5, 4, 3, 2]
+            mx.add(pizz(note(key + sn[(b * 2) % 8])), t, 0.8 * g, -0.2)
+            mx.add(pizz(note(key + sn[(b * 2 + 1) % 8])), t + beat / 2, 0.8 * g, -0.2)
+    # melody
+    lead = M['lead']
+    if lead == 'none':
+        return
+    loop = 32 * beat
+    k = 0
+    while t0 + k * loop < t1:
+        for (bt, d, ln) in mel:
+            t = t0 + k * loop + bt * beat
+            if t >= t1 - 0.05:
+                continue
+            m = deg_to_midi(key + (12 if lead in ('musicbox', 'pizz') else 12), scale, d)
+            dur = max(0.3, ln * beat * 1.1)
+            if lead == 'marimba':
+                mx.add(marimba(note(m), dur), t, 0.9 * g, -0.15)
+                if ln >= 1:
+                    mx.add(flute(note(m + 12), ln * beat * 0.95, g=0.55), t, 0.5 * g, 0.25)
+            elif lead == 'pluck':
+                mx.add(pluck(note(m), dur), t, 1.0 * g, -0.1)
+            elif lead == 'flute':
+                mx.add(flute(note(m), ln * beat * 0.97, g=1.3), t, 0.9 * g, 0.1)
+            elif lead == 'musicbox':
+                mx.add(musicbox(note(m + 12), dur * 1.5), t, 0.9 * g, 0.1)
+            elif lead == 'pizz' and mood != 'sneaky':
+                mx.add(pizz(note(m)), t, 0.9 * g)
+        k += 1
+
+# ======================================================================= SFX
+def sfx_sound(name):
+    n = name
+    if n == 'boing':
+        t = tt(0.7)
+        f = 180 * (1 + 0.45 * np.sin(2 * np.pi * 9 * t) * np.exp(-t * 4)) * (1 + 0.6 * np.exp(-t * 10))
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4) * 0.5
+    if n in ('whoosh', 'whoosh_up', 'whoosh_down'):
+        d = 0.6
+        t = tt(d)
+        x = noise(len(t))
+        out = np.zeros(len(t))
+        f0, f1 = (400, 2500) if n != 'whoosh_down' else (2500, 500)
+        for i in range(0, len(t), 2048):
+            fc = f0 + (f1 - f0) * i / len(t)
+            out[i:i + 2048] = bp(x[i:i + 2048], max(80, fc * 0.6), min(15000, fc * 1.5), 1)
+        return out * np.sin(np.pi * t / d) ** 1.5 * 0.5
+    if n == 'pop':
+        t = tt(0.12)
+        f = 600 + 900 * np.exp(-t * 40)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 35) * 0.5
+    if n == 'splash':
+        t = tt(0.9)
+        return bp(noise(len(t)), 400, 6000) * (np.exp(-t * 5) + 0.3 * np.exp(-((t - 0.15) * 20) ** 2)) * 0.6
+    if n == 'crunch':
+        t = tt(0.22)
+        crack = (_rng.random(len(t)) < 0.02) * noise(len(t)) * 3
+        return bp(noise(len(t)) * 0.4 + crack, 800, 6000) * np.exp(-t * 14) * 0.45
+    if n in ('thump', 'bonk'):
+        t = tt(0.35)
+        s = lp(noise(len(t)), 250) * np.exp(-t * 18) + np.sin(2 * np.pi * 55 * t) * np.exp(-t * 14) * 0.5
+        if n == 'bonk':
+            s += np.sin(2 * np.pi * 700 * t) * np.exp(-t * 25) * 0.4
+        return s
+    if n == 'stamp':
+        t = tt(0.25)
+        return np.sin(2 * np.pi * 85 * t) * np.exp(-t * 25) * 0.8 + lp(noise(len(t)) * np.exp(-t * 120) * 0.4, 2500)
+    if n == 'rustle':
+        t = tt(0.25)
+        env = np.abs(np.sin(t * 2 * np.pi * 18)) * np.minimum(1, t * 40) * np.exp(-t * 6)
+        return bp(noise(len(t)), 2500, 7000) * env * 0.3
+    if n == 'creak':
+        t = tt(0.5)
+        f = 70 + 30 * np.sin(2 * np.pi * 3 * t)
+        s = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.5 + 0.5 * np.sin(2 * np.pi * 23 * t))
+        return bp(s, 300, 2500) * np.sin(np.pi * t / 0.5) * 0.15
+    if n == 'scratch':
+        t = tt(0.15)
+        return bp(noise(len(t)), 1500, 5000) * np.exp(-t * 25) * 0.3 * (0.5 + 0.5 * np.sin(2 * np.pi * 60 * t))
+    if n in ('slide_up', 'slide_down'):
+        d = 0.5
+        t = tt(d)
+        f0, f1 = (400, 1000) if n == 'slide_up' else (1000, 350)
+        f = f0 * (f1 / f0) ** (t / d)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t * 20) * np.minimum(1, (d - t) * 15) * 0.25
+    if n == 'fail':
+        out = np.zeros(int(SR * 1.6))
+        for i, (a, b, d, o) in enumerate([(55, 54, 0.35, 0), (54, 52, 0.35, 0.37), (52, 49, 0.7, 0.75)]):
+            s = brass(note(a), note(b), d)
+            j = int(o * SR)
+            out[j:j + len(s)] += s
+        return out
+    if n in ('win', 'tada'):
+        out = np.zeros(int(SR * 1.4))
+        for i, m in enumerate([72, 76, 79, 84]):
+            s = marimba(note(m), 0.8, 1.2)
+            if i == 3:
+                b = brass(note(m - 12), note(m - 12), 0.5)
+                s[:len(b)] += b
+            j = int(i * 0.09 * SR)
+            n = min(len(s), len(out) - j)
+            out[j:j + n] += s[:n]
+        return out
+    if n == 'ding':
+        t = tt(1.0)
+        return (np.sin(2 * np.pi * 1760 * t) + 0.4 * np.sin(2 * np.pi * 3520 * t)) * np.exp(-t * 4) * 0.25
+    if n == 'sparkle':
+        out = np.zeros(int(SR * 0.9))
+        for i in range(8):
+            s = musicbox(note(84 + [0, 4, 7, 12, 16, 12, 19, 24][i]), 0.4)
+            j = int(i * 0.06 * SR)
+            n = min(len(s), len(out) - j)
+            out[j:j + n] += s[:n]
+        return out
+    if n == 'gulp':
+        t = tt(0.25)
+        f = 300 - 200 * t / 0.25
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.25) * 0.4
+    if n == 'snore':
+        t = tt(1.4)
+        return lp(noise(len(t)), 400) * np.maximum(0, np.sin(np.pi * t / 1.4)) ** 2 * 0.5
+    if n == 'buzz':
+        t = tt(1.2)
+        f = 220 + 20 * np.sin(2 * np.pi * 3 * t)
+        s = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))
+        return lp(s, 1500) * np.sin(np.pi * t / 1.2) * 0.08
+    if n == 'drumroll':
+        out = np.zeros(int(SR * 1.5))
+        for i in range(36):
+            s = snare()
+            j = int(i * 0.04 * SR)
+            n = min(len(s), len(out) - j)
+            out[j:j + n] += s[:n] * (0.3 + i / 50)
+        return out
+    if n == 'cymbal':
+        t = tt(1.4)
+        return hp(noise(len(t)), 4000) * np.exp(-t * 3) * 0.35
+    if n == 'zip':
+        t = tt(0.25)
+        f = 300 + 3000 * t / 0.25
+        return np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t * 6) * 0.08
+    if n == 'magic':
+        return sfx_sound('sparkle') * 1.2
+    if n == 'splat':
+        t = tt(0.3)
+        return lp(noise(len(t)), 1200) * np.exp(-t * 15) * 0.7
+    if n == 'tick':
+        return woodblock(1500)
+    if n == 'knock':
+        out = np.zeros(int(SR * 0.6))
+        for i in range(3):
+            s = woodblock(500) * 2
+            j = int(i * 0.18 * SR)
+            out[j:j + len(s)] += s
+        return out
+    if n == 'rumble':
+        t = tt(1.0)
+        return lp(noise(len(t)), 120) * np.sin(np.pi * t) * 1.2
+    if n == 'bird':
+        t = tt(0.25)
+        f = 3200 * (1 + 0.3 * np.sin(2 * np.pi * 30 * t))
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.25) * 0.06
+    if n in ('ooh', 'laugh', 'cheer', 'aww', 'giggle'):
+        d = {'ooh': 1.0, 'laugh': 1.6, 'cheer': 1.6, 'aww': 1.2, 'giggle': 0.9}[n]
+        t = tt(d)
+        out = np.zeros(len(t))
+        r = np.random.default_rng(len(n))
+        for v in range(8):
+            f0 = r.uniform(170, 330) * (1.4 if n == 'giggle' else 1)
+            if n == 'ooh':
+                f = f0 * (1 + 0.25 * np.minimum(1, t * 3))
+                env = np.minimum(1, t * 8) * np.minimum(1, (d - t) * 3)
+            elif n == 'aww':
+                f = f0 * (1.2 - 0.3 * t / d)
+                env = np.minimum(1, t * 6) * np.minimum(1, (d - t) * 3)
+            elif n == 'cheer':
+                f = f0 * (1.3 + 0.05 * np.sin(2 * np.pi * 7 * t + v))
+                env = np.minimum(1, t * 10) * np.minimum(1, (d - t) * 2)
+            else:
+                f = f0 * (1 + 0.04 * np.sin(2 * np.pi * 5 * t))
+                env = (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (5.5 + v * 0.3) * t + v))) * np.minimum(1, (d - t) * 3)
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            out += (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)) * env
+        out = bp(out, 250, 2000) * 0.05
+        if n == 'cheer':
+            out += hp(noise(len(t)), 2000) * np.minimum(1, t * 10) * np.minimum(1, (d - t) * 2) * 0.05
+        return out
+    if n in ('step', 'step_heavy', 'step_soft'):
+        t = tt(0.12 if n != 'step_heavy' else 0.2)
+        if n == 'step_heavy':
+            return lp(noise(len(t)), 300) * np.exp(-t * 30) * 0.9 + np.sin(2 * np.pi * 60 * t) * np.exp(-t * 25) * 0.35
+        return bp(noise(len(t)), 300, 2200) * np.exp(-t * 45) * (0.22 if n == 'step' else 0.1)
+    raise ValueError('unknown sfx ' + name)
+
+
+SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'crunch', 'thump', 'bonk', 'stamp', 'rustle',
+             'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
+             'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
+             'aww', 'giggle', 'step', 'step_heavy']
+
+
+def build_audio(story, path):
+    from .actor import HEAVY
+    dur = story.duration
+    mx = Mix(dur, story.seed)
+    cues = story.music_cues or [(0.0, 'happy', 1.0)]
+    for i, (t0, mood, g) in enumerate(cues):
+        t1 = cues[i + 1][0] if i + 1 < len(cues) else dur
+        render_section(mx, t0, t1 + 0.3, mood, story.seed * 31 + i * 7 + sum(map(ord, mood)), g)
+    for (t, name, g, pan) in story.sfx_cues:
+        mx.add(sfx_sound(name), t, g, pan)
+    # automatic footsteps for the named cast
+    for a in story.cast.values():
+        tr = a.track
+        for (t0, t1, pts, st) in tr.mv:
+            if st in ('slide', 'leap') or t1 - t0 < 0.2:
+                continue
+            prev = tr.phase(t0)
+            t = t0
+            heavy = a.kind in HEAVY
+            while t < t1:
+                ph = tr.phase(t)
+                if int(ph / math.pi) != int(prev / math.pi):
+                    nm = 'step_heavy' if heavy else ('step_soft' if st == 'tiptoe' else 'step')
+                    mx.add(sfx_sound(nm), t, 0.7 if not heavy else 0.55, 0.0)
+                prev = ph
+                t += 1 / 120
+        for (t0, t1, f) in a.hev:
+            mx.add(sfx_sound('step'), t1, 0.6)
+    # birds ambience in day scenes
+    r = random.Random(story.seed)
+    for k in range(int(dur / 2.5)):
+        tb = r.uniform(0, dur - 1)
+        if story.loc_at(tb).sky != 'night':
+            mx.add(sfx_sound('bird'), tb, 0.8, r.uniform(-0.8, 0.8))
+    m = np.stack([mx.L, mx.R], 1)
+    m = m / (np.max(np.abs(m)) + 1e-9) * 0.9
+    m = np.tanh(m * 1.15) / np.tanh(1.15)
+    fl = int(0.5 * SR)
+    m[-fl:] *= np.linspace(1, 0, fl)[:, None]
+    m[:int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))[:, None]
+    wavfile.write(path, SR, (m * 32767).astype(np.int16))

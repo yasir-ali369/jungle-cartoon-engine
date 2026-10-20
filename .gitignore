@@ -1,0 +1,6 @@
+out/
+__pycache__/
+*.pyc
+sheet_*.png
+frame_*.png
+thumb_*.jpg
