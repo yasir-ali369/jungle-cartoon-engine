@@ -69,7 +69,7 @@ class Location:
     """A set of scene elements. Build one per scene with Story.location(...)."""
 
     def __init__(self, name='jungle', sky='day', ground='grass', seed=1, far_trees=True, rain=False, fireflies=None,
-                 mountains=None, far_style='jungle'):
+                 mountains=None, far_style='jungle', snow=False, aurora=False):
         self.name = name
         self.sky = sky
         self.ground = ground
@@ -77,7 +77,9 @@ class Location:
         self.rain = rain
         self.mountains = mountains          # None | 'snow' | 'green' | 'rocky' : big mountain range behind the hills
         self.far_style = far_style          # 'jungle' | 'pine' (far tree shapes)
-        self.fireflies = (sky == 'night') if fireflies is None else fireflies
+        self.fireflies = (sky == 'night' and ground != 'snow') if fireflies is None else fireflies
+        self.snow = snow                    # falling snowflakes
+        self.aurora = aurora                # northern lights (night sky)
         self.elements = []       # dicts: kind, x, D, params...
         rng = random.Random(seed)
         self.rng = rng

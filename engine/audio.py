@@ -162,6 +162,19 @@ def brass(f0, f1, d, g=1.0):
     env = np.minimum(1, t * 25) * np.minimum(1, np.maximum(0, d - t) * 12)
     return s * env * 0.22 * g
 
+def bell(f, d=0.9, g=1.0):
+    """glockenspiel / celesta-like bell"""
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.45 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 6) \
+        + 0.2 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 14)
+    return s * np.exp(-t * 3.2) * np.minimum(1, t * 1200) * 0.2 * g
+
+
+def sleighbells(acc=1.0):
+    t = tt(0.16)
+    s = sum(np.sin(2 * np.pi * f * t + f) for f in (5200, 6300, 7400, 8100))
+    return hp(s + noise(len(t)) * 0.6, 4000) * np.exp(-t * 26) * 0.05 * acc
+
 # ======================================================================= moods
 SCALES = {
     'major_pent': [0, 2, 4, 7, 9],
@@ -180,6 +193,8 @@ MOODS = {
     'silly':     dict(bpm=118, key=58, scale='major', lead='marimba', drums='oompah', chords=[0, 7, 0, 7], bass='tuba', gain=1.0),
     'tension':   dict(bpm=96, key=45, scale='minor_pent', lead='none', drums='tick', chords=[0, 1, 0, 1], bass='pad', gain=0.8),
     'victory':   dict(bpm=116, key=60, scale='major_pent', lead='marimba', drums='groove', chords=[0, 5, 7, 0], bass='bass', gain=1.0, fanfare=True),
+    'winter':    dict(bpm=116, key=62, scale='major_pent', lead='bell', drums='sleigh', chords=[0, 9, 5, 7], bass='bass', gain=1.0),
+    'snowfight': dict(bpm=132, key=57, scale='major', lead='bell', drums='sleighfast', chords=[0, 5, 7, 0], bass='tuba', gain=1.0),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -274,6 +289,13 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
         elif dr == 'oompah':
             mx.add(kick(0.7), t, 0.6 * g) if bb % 2 == 0 else mx.add(snare(), t, 0.4 * g)
             mx.add(hat(), t + beat / 2, g)
+        elif dr in ('sleigh', 'sleighfast'):
+            if bb in (0, 2) or dr == 'sleighfast':
+                mx.add(kick(0.8), t, 0.7 * g)
+            if bb in (1, 3):
+                mx.add(clap(), t, 0.5 * g, 0.1)
+            for k in range(4 if dr == 'sleighfast' else 2):
+                mx.add(sleighbells(1.3 if k == 0 else 0.8), t + k * beat / (4 if dr == 'sleighfast' else 2), g, 0.35)
         elif dr == 'tick':
             mx.add(woodblock(900), t, 0.5 * g)
             if bb == 0:
@@ -289,7 +311,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
         elif bs == 'pad' and bb == 0:
             for iv in (0, 4 if scale.startswith('major') else 3, 7):
                 mx.add(pad(note(root + 12 + iv), beat * 4.1), t, g)
-        if M['lead'] in ('marimba', 'pluck') and bs != 'pad':
+        if M['lead'] in ('marimba', 'pluck', 'bell') and bs != 'pad':
             for iv in (0, 4 if scale.startswith('major') else 3, 7):
                 mx.add(marimba(note(root + 24 + iv), 0.35, 0.4), t + beat * 0.5, 0.45 * g, 0.2)
         if mood == 'sneaky':
@@ -319,6 +341,10 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
                 mx.add(flute(note(m), ln * beat * 0.97, g=1.3), t, 0.9 * g, 0.1)
             elif lead == 'musicbox':
                 mx.add(musicbox(note(m + 12), dur * 1.5), t, 0.9 * g, 0.1)
+            elif lead == 'bell':
+                mx.add(bell(note(m + 12), max(0.6, dur * 1.4)), t, 0.9 * g, -0.1)
+                if ln >= 1:
+                    mx.add(flute(note(m), ln * beat * 0.95, g=0.6), t, 0.45 * g, 0.2)
             elif lead == 'pizz' and mood != 'sneaky':
                 mx.add(pizz(note(m)), t, 0.9 * g)
         k += 1

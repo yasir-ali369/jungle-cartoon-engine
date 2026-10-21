@@ -49,17 +49,27 @@ def draw_background(cv, loc, t):
             bx, by, s = proj(cx + t * 0.25, 160, ch)
             for (ox, oy, r) in [(-1.0, 0, 0.9), (0, -0.4, 1.2), (1.1, 0, 0.9), (0.4, 0.3, 0.8), (-0.5, 0.3, 0.8)]:
                 cv.circ(bx + ox * 26, by + oy * 26, r * 26, cc, None, 0)
+    if getattr(loc, 'aurora', False):
+        draw_aurora(cv, loc, t)
     if getattr(loc, 'mountains', None):
         draw_mountains(cv, loc, sk)
+    snowy = loc.ground == 'snow'
+    hc, cc = sk['hills'], sk['canopy']
+    if snowy:
+        hc = mix(hc, (230, 238, 250) if loc.sky != 'night' else (120, 140, 180), 0.75)
+        cc = mix(cc, (210, 224, 242) if loc.sky != 'night' else (96, 116, 160), 0.7)
     pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
     pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
-    cv.poly(pts, sk['hills'], None, 0)
+    cv.poly(pts, hc, None, 0)
     pts = [proj(x, 45, h)[:2] for x, h in loc.canopy]
     pts = [(pts[0][0], H0 + 60)] + pts + [(pts[-1][0], H0 + 60)]
-    cv.poly(pts, sk['canopy'], None, 0)
+    cv.poly(pts, cc, None, 0)
     # ground bands
     gcols = sk['ground']
-    if loc.ground == 'sand':
+    if snowy:
+        base = {'day': (244, 248, 255), 'sunset': (250, 226, 222), 'night': (150, 168, 210)}[loc.sky]
+        gcols = [shade(base, 1.0 - 0.025 * i) for i in range(len(gcols))]
+    elif loc.ground == 'sand':
         gcols = [mix(c, (236, 210, 150), 0.75) for c in gcols]
     elif loc.ground == 'jungle':
         gcols = [shade(c, 0.85) for c in gcols]
@@ -78,6 +88,23 @@ def draw_background(cv, loc, t):
             far_palm(cv, loc, x, D, h + 2, r, t)
         else:
             far_tree(cv, loc, x, D, h, r)
+
+
+def draw_aurora(cv, loc, t):
+    """northern lights: soft waving green / teal / violet curtains in the night sky"""
+    for k, col in enumerate(((80, 240, 170), (90, 210, 240), (190, 120, 240))):
+        top, bot = [], []
+        for i in range(41):
+            x = -90 + i * 4.5
+            wv = math.sin(x * 0.05 + t * 0.35 + k * 1.7) * 9 + math.sin(x * 0.13 - t * 0.5 + k) * 4
+            h = 46 + k * 7 + wv
+            top.append(proj(x, 160, h + 10 + 4 * math.sin(x * 0.2 + t * 0.8 + k))[:2])
+            bot.append(proj(x, 160, h - 2)[:2])
+        for j in range(4):
+            a = 0.25 - j * 0.05
+            pts = [(lerp(tp[0], bp[0], 0), lerp(bp[1], tp[1], j / 4.0)) for tp, bp in zip(top, bot)]
+            c = mix((30, 40, 90), col, 0.75 - j * 0.12)
+            cv.poly(pts + [(bp[0], bp[1] + 6) for bp in reversed(bot)], c, None, 0)
 
 
 def draw_mountains(cv, loc, sk):
@@ -114,6 +141,9 @@ def far_pine(cv, loc, x, D, h, r):
         y0 = -1.2 - k * (h * 0.28)
         w = 2.4 - k * 0.6
         cv.poly([(-w, y0), (w, y0), (0, y0 - h * 0.45)], shade(lc, 1 + k * 0.05), None, 0)
+        if loc.ground == 'snow':
+            sc = (236, 242, 252) if loc.sky != 'night' else (150, 166, 206)
+            cv.poly([(-w * 0.45, y0 - h * 0.25), (w * 0.45, y0 - h * 0.25), (0, y0 - h * 0.45)], sc, None, 0)
     cv.pop()
 
 
@@ -150,6 +180,12 @@ def far_palm(cv, loc, x, D, h, r, t):
 
 def grass_tuft(cv, x, D, r, loc):
     frame(cv, x, D)
+    if loc.ground == 'snow':
+        c = (226, 234, 248) if loc.sky != 'night' else (132, 150, 196)
+        cv.ell(0, -0.02, 0.22 + r * 0.12, 0.06, c, None, 0)
+        cv.ell(-0.05, -0.04, 0.1, 0.03, (255, 255, 255) if loc.sky != 'night' else (170, 186, 226), None, 0)
+        cv.pop()
+        return
     base = (60, 120, 44) if loc.sky != 'night' else (34, 70, 50)
     c = mix(base, shade(base, 1.4), r)
     if loc.ground == 'sand':
@@ -1154,6 +1190,16 @@ def overlay_weather(cv, loc, t, glow):
                 cv.circ(bx, by, max(1.2, s * 0.03), (250, 255, 170), None, 0, 8)
                 P = cv.ap([(bx, by)])[0]
                 glow.append((P[0], P[1], max(6, s * 0.25) * cv.sf() * K * on, (220, 255, 140)))
+    if getattr(loc, 'snow', False):
+        rng = random.Random(loc.seed * 31)
+        x0, y0, x1, y1 = -300, CAM.cy - 420 / CAM.Z, 1580, CAM.cy + 420 / CAM.Z
+        for i in range(140):
+            sp = rng.uniform(30, 70)
+            ph = rng.uniform(0, 1)
+            x = x0 + ((rng.uniform(0, 1) * (x1 - x0) + math.sin(t * 0.8 + i) * 18) % (x1 - x0))
+            y = y0 + ((ph * (y1 - y0) + t * sp) % (y1 - y0))
+            r = rng.uniform(1.4, 3.4)
+            cv.circ(x, y, r, (255, 255, 255), None, 0, 8)
     if loc.rain:
         rng = random.Random(int(t * 30))
         x0, y0, x1, y1 = -200, CAM.cy - 400 / CAM.Z, 1480, CAM.cy + 400 / CAM.Z
@@ -1161,3 +1207,192 @@ def overlay_weather(cv, loc, t, glow):
             x = rng.uniform(x0, x1)
             y = rng.uniform(y0, y1)
             cv.line([(x, y), (x - 4, y + 22)], (200, 215, 240), 1.2, cap=False)
+
+
+# ======================================================================= ice jungle (EP005)
+SNOW_W = (250, 252, 255)
+ICE = (176, 222, 246)
+
+
+def snow_col(t_, night):
+    return (150, 166, 206) if night else SNOW_W
+
+
+@element('icy_tree')
+def el_icy_tree(e, t):
+    """snow-covered pine with hanging icicles (solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        shake = any(a <= t < b for a, b in e.get('shake', []))
+        frame(cv, e['x'] + (math.sin(t * 45) * 0.05 if shake else 0.0), e['D'])
+        cv.sc(s)
+        cv.poly([(-0.22, 0.04), (0.22, 0.04), (0.16, -1.0), (-0.16, -1.0)], (110, 78, 54), OL, 0.025)
+        green = (40, 104, 84)
+        for k in range(4):
+            y0 = -0.8 - k * 1.05
+            w = 1.55 - k * 0.32
+            pts = [(-w, y0), (w, y0), (0, y0 - 1.55)]
+            cv.poly(pts, shade(green, 1 + k * 0.06), OL, 0.025)
+            # snow on each layer
+            cv.poly([(-w * 0.95, y0 - 0.05), (-w * 0.5, y0 - 0.38), (0, y0 - 1.5), (w * 0.5, y0 - 0.38), (w * 0.95, y0 - 0.05),
+                     (w * 0.6, y0 - 0.2), (w * 0.3, y0 - 0.1), (0, y0 - 0.26), (-w * 0.3, y0 - 0.1), (-w * 0.6, y0 - 0.2)],
+                    SNOW_W, OL, 0.015)
+            for j in range(5):
+                ix = -w * 0.8 + j * w * 0.4
+                L = 0.16 + 0.12 * ((j + k + e['seed']) % 3)
+                cv.poly([(ix - 0.04, y0 - 0.03), (ix + 0.04, y0 - 0.03), (ix, y0 + L)], (214, 240, 255), (120, 170, 210), 0.008)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('igloo')
+def el_igloo(e, t):
+    """ice-block igloo with a dark round doorway facing the camera (solid)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        R = 1.7
+        cv.poly(ell_pts(0, 0, R, R * 0.95, 0, 40, math.pi, 2 * math.pi) + [(R, 0.03), (-R, 0.03)], (236, 246, 255), OL, 0.03)
+        for k in range(1, 5):
+            yy = -k * 0.36
+            w = R * math.sqrt(max(0, 1 - (yy / (R * 0.95)) ** 2))
+            cv.line([(-w, yy), (w, yy)], (170, 200, 228), 0.025)
+            for j in range(-4, 5):
+                xx = j * 0.55 + (0.27 if k % 2 else 0)
+                if abs(xx) < w - 0.1:
+                    cv.line([(xx, yy), (xx, yy + 0.36)], (170, 200, 228), 0.02)
+        cv.poly(ell_pts(0.2, -0.0, 0.62, 0.95, 0, 24, math.pi, 2 * math.pi) + [(0.82, 0.03), (-0.42, 0.03)], (226, 240, 252), OL, 0.025)
+        dark = (40, 54, 80) if not e.get('lit') else (255, 200, 110)
+        cv.poly(ell_pts(0.2, 0.0, 0.4, 0.7, 0, 20, math.pi, 2 * math.pi) + [(0.6, 0.02), (-0.2, 0.02)], dark, OL, 0.02)
+        if e.get('lit'):
+            glow_at(cv, g, 0.2, -0.3, 1.2, (255, 190, 100))
+        cv.poly(ell_pts(-0.5, -1.4, 0.5, 0.2, 0, 16, math.pi, 2 * math.pi), (255, 255, 255), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('ice_lake')
+def el_ice_lake(e, t):
+    """frozen lake: shiny ice you can walk / slide on (NOT water)"""
+    def fn(cv, g):
+        x, D, r, rd = e['x'], e['D'], e.get('r', 4.0), e.get('rd', 1.6)
+        ground_poly(cv, circle_pts(x, D, r * 1.04, 72)[:] if False else [(x + r * 1.04 * math.cos(a), D + rd * 1.08 * math.sin(a)) for a in [i * math.pi / 36 for i in range(72)]],
+                    (226, 238, 252))
+        ground_poly(cv, [(x + r * math.cos(a), D + rd * math.sin(a)) for a in [i * math.pi / 36 for i in range(72)]], ICE)
+        ground_poly(cv, [(x - r * 0.2 + r * 0.6 * math.cos(a), D + rd * 0.1 + rd * 0.55 * math.sin(a)) for a in [i * math.pi / 18 for i in range(36)]],
+                    (196, 234, 252))
+        rng = random.Random(e['seed'])
+        for i in range(14):
+            px = x + rng.uniform(-0.8, 0.8) * r
+            pD = D + rng.uniform(-0.6, 0.6) * rd
+            ph = rng.uniform(0, 6)
+            sh = 0.5 + 0.5 * math.sin(t * 1.5 + ph)
+            a = proj(px, pD)
+            b = proj(px + 0.6, pD - 0.15)
+            cv.line([a[:2], b[:2]], mix((214, 242, 255), (255, 255, 255), sh), max(1.0, a[2] * 0.03), cap=False)
+        for c in e.get('cracks', []):
+            pts = [proj(px, pD)[:2] for (px, pD) in c]
+            cv.line(pts, (90, 130, 170), max(1.0, proj(x, D)[2] * 0.02), cap=False)
+    return [('decal', e['D'] + e.get('rd', 1.6), fn)]
+
+
+@element('ice_hole')
+def el_ice_hole(e, t):
+    """small round fishing hole in the ice (water inside, gently rippling)"""
+    def fn(cv, g):
+        x, D, r = e['x'], e['D'], e.get('r', 0.45)
+        ground_poly(cv, [(x + r * 1.25 * math.cos(a), D + r * 0.55 * math.sin(a)) for a in [i * math.pi / 16 for i in range(32)]], (214, 236, 252))
+        ground_poly(cv, [(x + r * math.cos(a), D + r * 0.42 * math.sin(a)) for a in [i * math.pi / 16 for i in range(32)]], (40, 96, 150))
+        k = (t * 0.6) % 1.0
+        ground_poly(cv, [(x + r * k * 0.8 * math.cos(a), D + r * 0.34 * k * math.sin(a)) for a in [i * math.pi / 12 for i in range(24)]], (70, 130, 186))
+    return [('decal', e['D'] + 0.3, fn)]
+
+
+@element('snowdrift')
+def el_snowdrift(e, t):
+    """snow pile; feet=[(t0,t1)] -> orange penguin feet sticking out and kicking (someone dived in head first)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for (a, b) in e.get('feet', []):
+            if a <= t < b:
+                for s_ in (-1, 1):
+                    k = math.sin(t * 16 + s_) * 0.12
+                    cv.line([(s_ * 0.12, -0.7), (s_ * 0.16 + k, -1.05)], (40, 44, 58), 0.1)
+                    cv.ell(s_ * 0.18 + k, -1.12, 0.14, 0.07, (250, 156, 40), OL, 0.012, s_ * 0.3 + k)
+        cv.poly(ell_pts(0, 0, 1.0, 0.85, 0, 30, math.pi, 2 * math.pi) + [(1.0, 0.03), (-1.0, 0.03)], SNOW_W, OL, 0.022)
+        cv.ell(-0.3, -0.5, 0.3, 0.14, (255, 255, 255), None, 0)
+        cv.line(ell_pts(0, 0, 0.92, 0.75, 0, 20, math.pi * 1.1, math.pi * 1.6), (190, 210, 232), 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('ice_crystals')
+def el_ice_crystals(e, t):
+    """cluster of glowing blue ice crystals"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        col = e.get('color', (120, 210, 255))
+        for (ox, h, w, a) in ((-0.35, 0.9, 0.18, -0.25), (0.0, 1.4, 0.24, 0.0), (0.32, 1.0, 0.18, 0.3), (0.6, 0.6, 0.14, 0.45)):
+            cv.push(); cv.tr(ox, 0); cv.rot(a)
+            cv.poly([(-w, 0), (-w * 0.9, -h * 0.8), (0, -h), (w * 0.9, -h * 0.8), (w, 0)], col, OL, 0.015)
+            cv.poly([(-w * 0.3, -h * 0.1), (-w * 0.25, -h * 0.75), (0, -h * 0.9), (0, -h * 0.1)], (220, 246, 255), None, 0)
+            cv.pop()
+        pul = 0.75 + 0.25 * math.sin(t * 2 + e['seed'])
+        glow_at(cv, g, 0, -0.7, 1.2 * pul, col)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cave_wall')
+def el_cave_wall(e, t):
+    """inside an ice cave: dark blue rock wall + ceiling with icicles framing the scene (place far, D 16-22)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        rock = (52, 70, 120)
+        cv.poly([(-40, 0.05), (40, 0.05), (40, -40), (-40, -40)], rock, None, 0)
+        for (ox, oy, r) in ((-9, -4, 3.5), (-3, -7, 4), (4, -5, 3.6), (10, -6, 4.2), (0, -1.5, 2.4), (-6, -1, 2.2), (7, -1.4, 2.0)):
+            cv.circ(ox, oy, r, shade(rock, 1.12), None, 0)
+        for j in range(30):
+            ix = -15 + j * 1.05
+            L = 0.8 + 1.4 * ((j * 7 + 3) % 5) / 5
+            cv.poly([(ix - 0.3, -10.5), (ix + 0.3, -10.5), (ix, -10.5 + L)], (190, 230, 255), (120, 170, 220), 0.03)
+        cv.poly([(-40, -10.5), (40, -10.5), (40, -40), (-40, -40)], shade(rock, 0.8), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cave_mouth')
+def el_cave_mouth(e, t):
+    """big ice cave entrance in a snowy cliff (background, D 13-20, solid)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly([(-6, 0.05), (-5.4, -3.6), (-3.2, -5.6), (0, -6.2), (3.4, -5.4), (5.6, -3.2), (6.2, 0.05)], (150, 176, 214), OL, 0.04)
+        cv.poly([(-5.6, -3.3), (-3.2, -5.6), (0, -6.2), (3.4, -5.4), (5.4, -3.0), (3.6, -3.8), (0, -4.6), (-3.4, -4.2)], SNOW_W, None, 0)
+        cv.poly(ell_pts(0, 0.05, 2.3, 3.2, 0, 28, math.pi, 2 * math.pi) + [(2.3, 0.05), (-2.3, 0.05)], (30, 44, 84), OL, 0.03)
+        for j in range(7):
+            ix = -1.8 + j * 0.6
+            yy = -3.2 * math.sqrt(max(0, 1 - (ix / 2.3) ** 2))
+            cv.poly([(ix - 0.12, yy), (ix + 0.12, yy), (ix, yy + 0.4 + 0.2 * (j % 2))], (200, 236, 255), (120, 170, 220), 0.012)
+        pul = 0.7 + 0.3 * math.sin(t * 1.6)
+        glow_at(cv, g, 0, -1.2, 1.3 * pul, (90, 180, 255))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('snow_sign')
+def el_snow_sign(e, t):
+    """wooden contest sign / banner with a little snow cap"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for s_ in (-1, 1):
+            cv.poly([(s_ * 1.4 - 0.07, 0.03), (s_ * 1.4 + 0.07, 0.03), (s_ * 1.4 + 0.07, -2.2), (s_ * 1.4 - 0.07, -2.2)], (120, 80, 50), OL, 0.02)
+        cv.poly([(-1.7, -1.5), (1.7, -1.5), (1.7, -2.3), (-1.7, -2.3)], (176, 124, 76), OL, 0.025)
+        cv.poly([(-1.75, -2.3), (1.75, -2.3), (1.6, -2.42), (-1.6, -2.42)], SNOW_W, OL, 0.012)
+        txt = e.get('text', 'SNOWMAN CONTEST')
+        cv.text(0, -1.9, txt, min(0.3, 3.1 / max(1, len(txt))), (255, 250, 230))
+        cv.pop()
+    return [('stand', e['D'], fn)]

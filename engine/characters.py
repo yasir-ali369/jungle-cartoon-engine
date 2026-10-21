@@ -48,6 +48,16 @@ def spec(kind, **kw):
                           fur=(96, 150, 70), belly=(214, 220, 150), foot=(86, 136, 64)),
         'bear': dict(H=1.9, leg=0.5, bodyH=0.7, bw=0.78, headR=0.27, arm=0.6, limb=0.17,
                      fur=(140, 92, 56), belly=(214, 170, 120), foot=(120, 78, 48)),
+        # ---- ice jungle cast (EP005, Oct 2026)
+        # Penguin: black back/head, BIG white tummy + white face mask, orange beak & feet, flipper arms.
+        'penguin': dict(H=1.15, leg=0.16, bodyH=0.5, bw=0.6, headR=0.25, neck=0.0, arm=0.36, limb=0.11,
+                        fur=(40, 44, 58), belly=(252, 252, 255), legcol=(244, 150, 40), foot=(250, 156, 40)),
+        # Polar bear: big, white-cream fur, black nose, small round ears.
+        'polarbear': dict(H=2.05, leg=0.52, bodyH=0.76, bw=0.84, headR=0.29, arm=0.62, limb=0.18,
+                          fur=(246, 246, 238), belly=(255, 255, 250), foot=(232, 232, 222)),
+        # Walrus: chunky brown body, whisker muzzle with two long white tusks.
+        'walrus': dict(H=1.75, leg=0.32, bodyH=0.82, bw=0.98, headR=0.3, neck=0.0, arm=0.5, limb=0.17,
+                       fur=(168, 116, 84), belly=(196, 148, 112), foot=(140, 94, 66)),
         'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
                             fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
     }
@@ -659,7 +669,138 @@ def head_bear(cv, sp, p, hx, hy, R):
     mouth(cv, p, hx, hy + R * 0.52, R * 0.24)
 
 
-HEADS = dict(rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
+def head_penguin(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    cv.ell(hx, hy, R * 1.02, R * 0.95, sp['fur'], OL, 0.022)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    # white heart-shaped face mask
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.36, hy - R * 0.02, R * 0.5, (252, 252, 255), None, 0)
+    cv.ell(fx, hy + R * 0.32, R * 0.62, R * 0.42, (252, 252, 255), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.08, R * 0.38, R * 0.24)
+    brows(cv, sp, p, hx, hy - R * 0.48, R * 0.4, R * 0.18)
+    m = p['mouth']
+    op = m in ('o', 'wow', 'grin', 'laugh', 'talk', 'chew')
+    beak = (250, 156, 40)
+    cv.poly([(fx - R * 0.22, hy + R * 0.26), (fx + R * 0.22, hy + R * 0.26), (fx, hy + R * (0.5 if not op else 0.44))], beak, OL, 0.012)
+    if op:
+        cv.poly([(fx - R * 0.18, hy + R * 0.5), (fx + R * 0.18, hy + R * 0.5), (fx, hy + R * 0.72)], shade(beak, 0.85), OL, 0.012)
+        cv.ell(fx, hy + R * 0.49, R * 0.1, R * 0.05, (150, 50, 50), None, 0)
+    elif m in ('tongue',):
+        cv.ell(fx + R * 0.05, hy + R * 0.55, R * 0.09, R * 0.1, (235, 100, 120), OL, 0.008)
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.62, hy + R * 0.22, R * 0.12, (250, 160, 170), None, 0, 8)
+    if sp.get('acc') == 'scarf':
+        pass
+
+
+def head_polarbear(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.7 + t * R * 0.2, hy - R * 0.68, R * 0.24, f, OL, 0.02)
+        cv.circ(hx + s_ * R * 0.7 + t * R * 0.2, hy - R * 0.68, R * 0.12, (226, 214, 214), None, 0)
+    cv.ell(hx, hy, R * 1.0, R * 0.9, f, OL, 0.022)
+    if sp.get('acc') == 'earmuffs':
+        band = (60, 130, 220)
+        cv.line(ell_pts(hx, hy - R * 0.1, R * 1.0, R * 0.95, 0, 20, math.pi * 1.1, math.pi * 1.9), band, R * 0.13)
+        for s_ in (-1, 1):
+            if back or True:
+                cv.circ(hx + s_ * R * 0.98 + t * R * 0.15, hy - R * 0.1, R * 0.3, (90, 160, 240), OL, 0.016)
+                cv.circ(hx + s_ * R * 0.98 + t * R * 0.15, hy - R * 0.16, R * 0.12, (170, 210, 255), None, 0)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.4, R * 0.5, R * 0.38, shade(f, 0.97), OL, 0.014)
+    cv.ell(fx, hy + R * 0.22, R * 0.17, R * 0.12, (30, 28, 32), None, 0)
+    cv.circ(fx - R * 0.05, hy + R * 0.18, R * 0.04, (120, 120, 130), None, 0, 6)
+    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.38, R * 0.17)
+    brows(cv, sp, p, hx, hy - R * 0.46, R * 0.4, R * 0.17)
+    mouth(cv, p, hx, hy + R * 0.52, R * 0.24)
+
+
+def head_walrus(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    cv.ell(hx, hy, R * 1.05, R * 0.92, f, OL, 0.022)
+    if sp.get('acc') == 'cap':
+        cv.poly(ell_pts(hx, hy - R * 0.55, R * 0.82, R * 0.55, 0, 20, math.pi, 2 * math.pi), (40, 90, 160), OL, 0.016)
+        cv.poly([(hx - R * 0.85, hy - R * 0.55), (hx + R * 0.85, hy - R * 0.55), (hx + R * 0.95, hy - R * 0.45),
+                 (hx - R * 0.95, hy - R * 0.45)], (240, 200, 60), OL, 0.012)
+        cv.circ(hx, hy - R * 1.12, R * 0.12, (250, 250, 250), OL, 0.01)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    eyes(cv, sp, p, hx, hy - R * 0.2, R * 0.36, R * 0.15)
+    brows(cv, sp, p, hx, hy - R * 0.44, R * 0.38, R * 0.16)
+    # long white tusks
+    m = p['mouth']
+    for s_ in (-1, 1):
+        cv.poly([(fx + s_ * R * 0.3, hy + R * 0.5), (fx + s_ * R * 0.12, hy + R * 0.5),
+                 (fx + s_ * R * 0.2, hy + R * 1.35)], (252, 248, 232), OL, 0.012)
+    if m in ('o', 'wow', 'laugh', 'grin', 'talk', 'chew'):
+        cv.ell(fx, hy + R * 0.62, R * 0.2, R * 0.2, (110, 36, 36), OL, 0.01)
+    # whisker muzzle pads
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.26, hy + R * 0.32, R * 0.32, shade(f, 1.12), OL, 0.014)
+        for j in range(3):
+            cv.circ(fx + s_ * R * (0.18 + 0.12 * j), hy + R * (0.28 + 0.07 * (j % 2)), R * 0.03, (90, 60, 40), None, 0, 6)
+        cv.line([(fx + s_ * R * 0.45, hy + R * 0.3), (fx + s_ * R * 0.85, hy + R * 0.22)], (60, 40, 30), R * 0.03)
+        cv.line([(fx + s_ * R * 0.45, hy + R * 0.38), (fx + s_ * R * 0.85, hy + R * 0.42)], (60, 40, 30), R * 0.03)
+    cv.ell(fx, hy + R * 0.12, R * 0.13, R * 0.08, (60, 40, 30), None, 0)
+
+
+def draw_snowman_costume(cv, sp, p, cx, hipY):
+    """polar bear hiding inside a snowman: three snow balls, stick arms that follow the arm pose, peep eyes"""
+    snow, edge = (252, 253, 255), (170, 190, 215)
+    b1 = (cx, hipY - 0.28, 0.62)
+    b2 = (cx, hipY - 1.05, 0.46)
+    b3 = (cx, hipY - 1.62, 0.34)
+    for (x, y, r) in (b1, b2, b3):
+        cv.circ(x, y, r, snow, OL, 0.022)
+        cv.ell(x - r * 0.3, y - r * 0.35, r * 0.35, r * 0.2, (255, 255, 255), None, 0)
+        cv.line(ell_pts(x, y, r * 0.96, r * 0.96, 0, 16, 0.2, math.pi - 0.2), edge, 0.02)
+    # stick arms follow the actor's arm angles
+    for s_, key in ((-1, 'armL'), (1, 'armR')):
+        a1, a2 = p[key]
+        sx, sy = cx + s_ * 0.4, b2[1] - 0.05
+        ex = sx + s_ * math.sin(a1) * 0.5
+        ey = sy + math.cos(a1) * 0.5
+        cv.line([(sx, sy), (ex, ey)], (110, 74, 42), 0.05)
+        cv.line([(ex, ey), (ex + s_ * 0.12, ey - 0.12)], (110, 74, 42), 0.035)
+        cv.line([(ex, ey), (ex + s_ * 0.16, ey + 0.04)], (110, 74, 42), 0.035)
+    # buttons
+    for k in range(3):
+        cv.circ(cx, b2[1] - 0.22 + k * 0.2, 0.045, (40, 40, 50), None, 0, 8)
+    x, y, r = b3
+    t = p['turn'] * r * 0.4
+    # eyes: real bear eyes peeking through (they blink & widen)
+    eyes(cv, sp, p, x + t * 0.2, y - r * 0.15, r * 0.36, r * 0.17)
+    m = p['mouth']
+    if m in ('o', 'wow'):
+        cv.ell(x + t, y + r * 0.5, r * 0.14, r * 0.17, (40, 40, 50), None, 0)
+    else:
+        for k in range(5):
+            cv.circ(x + t + (k - 2) * r * 0.16, y + r * 0.42 + abs(k - 2) * -r * 0.06, r * 0.04, (40, 40, 50), None, 0, 6)
+    cv.poly([(x + t, y + r * 0.08), (x + t, y + r * 0.26), (x + t + r * 0.85, y + r * 0.2)], (250, 130, 30), OL, 0.012)
+    # red bucket hat
+    cv.poly([(x - r * 0.55, y - r * 0.82), (x + r * 0.55, y - r * 0.82), (x + r * 0.42, y - r * 1.5),
+             (x - r * 0.42, y - r * 1.5)], (214, 50, 50), OL, 0.016)
+    cv.poly([(x - r * 0.75, y - r * 0.82), (x + r * 0.75, y - r * 0.82), (x + r * 0.75, y - r * 0.7),
+             (x - r * 0.75, y - r * 0.7)], (180, 36, 36), OL, 0.012)
+    # scarf
+    cv.poly([(x - r * 0.75, y + r * 0.85), (x + r * 0.75, y + r * 0.85), (x + r * 0.7, y + r * 1.1),
+             (x - r * 0.7, y + r * 1.1)], (60, 150, 90), OL, 0.012)
+    cv.poly([(x + r * 0.35, y + r * 1.0), (x + r * 0.6, y + r * 1.0), (x + r * 0.7, y + r * 1.8),
+             (x + r * 0.42, y + r * 1.8)], (60, 150, 90), OL, 0.012)
+
+
+HEADS = dict(penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
              lion=head_lion, owl=head_owl, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
@@ -771,8 +912,10 @@ def draw_char(cv, sp, p):
         elif k == 'turtle' and not back:
             turtle_shell(cv, sp, cx - (1 if t >= 0 else -1) * abs(t) * bw * 0.42, by_shell - bH * 0.04,
                          bw * (0.7 - 0.12 * abs(t)), bH * 0.8, abs(t) > 0.25)
-        elif k == 'bear':
+        elif k in ('bear', 'polarbear'):
             cv.circ(cx, hipY - 0.03, 0.07, fur, OL, 0.012)
+        elif k == 'penguin':
+            cv.poly([(cx - 0.1, hipY - 0.05), (cx + 0.1, hipY - 0.05), (cx + 0.16, hipY + 0.12)], fur, OL, 0.012)
 
     by_shell = (hipY + topY) / 2
     if not back:
@@ -781,7 +924,7 @@ def draw_char(cv, sp, p):
     # ---- legs
     ph = p['walk']
     wa = p['wamt']
-    lw = sp['limb'] * (1.25 if k in ('rhino', 'elephant', 'hippo', 'panda') else 1.15)
+    lw = sp['limb'] * (1.25 if k in ('rhino', 'elephant', 'hippo', 'panda', 'polarbear', 'walrus') else 1.15)
     for s in (-1, 1):
         hx = cx + s * bwx * 0.26
         if sit > 0.5:
@@ -820,6 +963,11 @@ def draw_char(cv, sp, p):
                 for j in (-1, 0, 1):
                     cv.circ(fdx + j * lw * 0.3, fy + 0.0, lw * 0.15, shade(ft, 1.15), None, 0, 8)
 
+    if any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('costume', ())):
+        draw_snowman_costume(cv, sp, p, cx, hipY)
+        cv.pop()
+        return
+
     # ---- torso
     by = (hipY + topY) / 2
     if k == 'giraffe':
@@ -832,7 +980,17 @@ def draw_char(cv, sp, p):
     if k == 'panda':
         tcol = (245, 245, 240)
     cv.poly(bpts, tcol, OL, 0.022)
-    if not back and sp['belly'] and k not in ('rabbit', 'turtle'):
+    if k == 'penguin' and not back:
+        cv.ell(cx + t * bwx * 0.12, by + bH * 0.06, bwx * 0.38, bH * 0.5, sp['belly'], None, 0)
+        if sp.get('acc') == 'scarf':
+            sc = (220, 48, 54)
+            cv.poly([(cx - bwx * 0.48, topY + 0.02), (cx + bwx * 0.48, topY + 0.02), (cx + bwx * 0.44, topY + 0.13),
+                     (cx - bwx * 0.44, topY + 0.13)], sc, OL, 0.012)
+            for j in range(3):
+                cv.line([(cx - bwx * 0.3 + j * bwx * 0.3, topY + 0.03), (cx - bwx * 0.3 + j * bwx * 0.3, topY + 0.12)], (250, 240, 240), 0.02)
+            sx_ = cx + (1 if t <= 0 else -1) * bwx * 0.25
+            cv.poly([(sx_ - 0.05, topY + 0.1), (sx_ + 0.07, topY + 0.1), (sx_ + 0.09, topY + 0.38), (sx_ - 0.03, topY + 0.38)], sc, OL, 0.012)
+    elif not back and sp['belly'] and k not in ('rabbit', 'turtle'):
         cv.ell(cx + t * bwx * 0.15, by + bH * 0.08, bwx * 0.32, bH * 0.4, sp['belly'], None, 0)
     if k == 'turtle' and not back:
         bx_ = cx + t * bwx * 0.15

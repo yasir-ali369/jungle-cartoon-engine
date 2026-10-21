@@ -39,6 +39,16 @@ CAST = {
     # Baby Elephant (EP003): 1.15 m, soft grey-blue, big eyes, pink cheeks, hair tuft, big PINK bow. Sweet, sneaky.
     'babyelephant': dict(kind='elephant', baby=True, H=1.1, leg=0.24, bodyH=0.42, bw=0.52, headR=0.22, arm=0.32,
                          limb=0.11, fur=(166, 176, 200), belly=(186, 194, 214), foot=(146, 154, 178), acc=None),
+    # ---- ice jungle cast (EP005) -------------------------------------------
+    # Pingo Penguin: 1.15 m, black + big white tummy, orange beak/feet, RED striped scarf. Tiny, excited, creative.
+    'penguin': dict(kind='penguin', acc='scarf'),
+    # Bobo Polar Bear: 2.05 m, white-cream, black nose, BLUE earmuffs. Big prankster with a soft heart.
+    'polarbear': dict(kind='polarbear', acc='earmuffs'),
+    # Frosty Arctic Fox: white fox, light-grey paws, BLUE bow. Quick and clever.
+    'arcticfox': dict(kind='fox', fur=(244, 246, 252), belly=(255, 255, 255), foot=(176, 186, 206),
+                      legcol=(214, 220, 234), acc=(70, 150, 230)),
+    # Wally Walrus: 1.75 m, brown, long white tusks, whiskers, BLUE+yellow knit cap. Grumpy fisherman.
+    'walrus': dict(kind='walrus', acc='cap'),
 }
 
 

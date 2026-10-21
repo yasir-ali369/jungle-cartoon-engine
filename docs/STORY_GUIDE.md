@@ -118,3 +118,18 @@ python -m engine.run stories/epNNN.py --render            # -> out/epNNN/epNNN_1
 ```
 Common fixes: character hidden behind a tree/stump → change x or D; character too small → tighter shot;
 feet cut off → `shot_rect` with h0=-1.0 or a wider size.
+
+## 6. Ice jungle kit (EP005)
+Cast: `penguin` (Pingo, red scarf), `polarbear` (Bobo, blue earmuffs), `arcticfox` (Frosty), `walrus` (Wally).
+Extras: `s.extra('penguin', x, D, fur=(66, 92, 150))` = blue penguins (so they never look like Pingo).
+Location: `s.location(..., ground='snow', snow=True, aurora=True)` (snowfall, northern lights in a night sky; snowy far pines,
+snow bumps instead of grass). Elements: `icy_tree(shake=)`, `igloo(lit=)`, `ice_lake(r, rd, cracks=)` (walkable ice, slide on it),
+`ice_hole` (fishing hole = water), `snowdrift(feet=[(t0,t1)])` (penguin feet kicking out of it), `ice_crystals(color=)` (glow),
+`cave_mouth`, `cave_wall` (inside a cave, D 18-20), `snow_sign(text=)`.
+Items: `snowman` (var 0 full, 1 smashed heap, 2 bottom ball, 3 bottom+middle, 4 no nose, 5 no hat, 6 no nose+no hat; base at ground,
+~1.0 tall -> use scale 2.9 for a 2.5 m snowman), `snowball` (var 0 on the ground, var 1 centred -> `s.roll(..., radius=0.1, var=1)`),
+`snow_chunk`, `carrot_nose`, `red_hat`, `sled` (on_actor under a standing carrier, others `carried_by` it).
+Costume: `actor.sp['costume'] = [(t0, t1)]` draws a polar bear (or anyone) as a walking snowman (feet peek out, stick arms follow
+gestures, eyes still blink). Music moods `winter` (sleigh bells + glockenspiel) and `snowfight` (fast).
+Engine rule: world props (prop/drop/roll/spin_drop/float_item) are only drawn in the scene where they started - they never
+leak into the next location. `on_actor` props follow the character across scenes.

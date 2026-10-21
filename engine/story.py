@@ -162,6 +162,8 @@ class Story:
             x, D, h = a.world_pos(t)
             return x + dx, D - 0.03, h + dh
         self.props.append((t0, t1, kind, f, scale, var))
+        self._follow = getattr(self, '_follow', set())
+        self._follow.add(id(self.props[-1]))
 
     def float_item(self, kind, t0, t1, frm, to, scale=1.0, h=0.0, bob=0.05, rock=0.12, stay=0.0, var=0):
         """item drifts on water from frm=(x,D) to to=(x,D), bobbing and rocking"""
@@ -237,6 +239,11 @@ class Story:
                 base = (110, 74, 42)
         if loc.ground == 'sand':
             base = mix(base, (200, 172, 116), 0.7)
+        if loc.ground == 'snow':
+            base = (190, 206, 230)
+            for e in loc.elements:
+                if e['kind'] == 'ice_lake' and ((x - e['x']) / e.get('r', 4.0)) ** 2 + ((D - e['D']) / e.get('rd', 1.6)) ** 2 < 1:
+                    base = (130, 180, 214)
         if loc.sky == 'night':
             base = shade(base, 0.6)
         return base
@@ -398,7 +405,8 @@ class Story:
         for pr in self.props:
             t0, t1, kind, f, sc, var = pr[:6]
             rotf = pr[6] if len(pr) > 6 else None
-            if t0 <= t < t1:
+            if t0 <= t < t1 and (id(pr) in getattr(self, '_follow', ()) or self.loc_at(t) is self.loc_at(t0)):
+                # world props stay in the scene they were placed in (they never leak into the next location)
                 px, pD, ph = f(t)
                 ang = rotf(t) if rotf else 0.0
 
@@ -490,7 +498,7 @@ class Story:
         return make_thumb(im, title, sub, color)
 
     # ---------------------------------------------------------------- logic checks
-    SOLID = {'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
+    SOLID = {'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5}
     WET_OK = ('rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
@@ -506,6 +514,8 @@ class Story:
             k = e['kind']
             if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:
                 return 'river'
+            if k == 'ice_hole' and math.hypot(x - e['x'], (D - e['D']) * 2.2) < e.get('r', 0.45):
+                return 'pond'
             if k == 'pond':
                 r = e.get('r', 2.5)
                 rd = e.get('rd', r * 0.75)

@@ -7,7 +7,7 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
-              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust']
+              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -192,6 +192,62 @@ def draw_item(cv, kind, var=0):
             x, y = math.cos(a) * r, math.sin(a) * r
             cv.ell(x, y, 0.045, 0.065, (120, 196, 245), (50, 120, 200), 0.008, a + math.pi / 2)
             cv.circ(x - 0.012, y - 0.02, 0.012, (230, 246, 255), None, 0, 6)
+    elif kind == 'snowman':
+        # contest snowman, base at y=0, ~1.0 tall. var: 0 complete, 1 smashed heap, 2 bottom ball only,
+        # 3 bottom + middle, 4 complete WITHOUT nose, 5 complete without hat
+        W, E_ = (252, 253, 255), (170, 190, 215)
+        if var == 1:
+            for (x, y, r) in ((-0.22, -0.1, 0.16), (0.12, -0.08, 0.19), (0.34, -0.06, 0.11), (-0.02, -0.2, 0.13)):
+                cv.circ(x, y, r, W, OL, 0.01)
+            cv.poly([(0.32, -0.14), (0.44, -0.14), (0.4, -0.3), (0.3, -0.3)], (214, 50, 50), OL, 0.008)
+            cv.poly([(-0.42, -0.04), (-0.42, 0.0), (-0.22, -0.02)], (250, 130, 30), OL, 0.006)
+            return
+        balls = [(0, -0.2, 0.2), (0, -0.52, 0.15), (0, -0.76, 0.11)]
+        n = {2: 1, 3: 2}.get(var, 3)
+        for (x, y, r) in balls[:n]:
+            cv.circ(x, y, r, W, OL, 0.012)
+            cv.ell(x - r * 0.3, y - r * 0.35, r * 0.35, r * 0.2, (255, 255, 255), None, 0)
+            cv.line(ell_pts(x, y, r * 0.95, r * 0.95, 0, 14, 0.25, math.pi - 0.25), E_, 0.01)
+        if n >= 2:
+            for s_ in (-1, 1):
+                cv.line([(s_ * 0.13, -0.56), (s_ * 0.32, -0.7)], (110, 74, 42), 0.016)
+                cv.line([(s_ * 0.28, -0.67), (s_ * 0.33, -0.78)], (110, 74, 42), 0.012)
+            for k in range(2):
+                cv.circ(0, -0.56 + k * 0.08, 0.016, (40, 40, 50), None, 0, 8)
+        if n == 3:
+            for s_ in (-1, 1):
+                cv.circ(s_ * 0.04, -0.79, 0.016, (40, 40, 50), None, 0, 8)
+            for k in range(5):
+                cv.circ((k - 2) * 0.02, -0.72 + abs(k - 2) * -0.006, 0.008, (40, 40, 50), None, 0, 6)
+            if var not in (4, 6):
+                cv.poly([(0, -0.77), (0, -0.745), (0.11, -0.755)], (250, 130, 30), OL, 0.005)
+            if var not in (5, 6):
+                cv.poly([(-0.07, -0.85), (0.07, -0.85), (0.055, -0.95), (-0.055, -0.95)], (214, 50, 50), OL, 0.008)
+                cv.poly([(-0.1, -0.85), (0.1, -0.85), (0.1, -0.835), (-0.1, -0.835)], (180, 36, 36), OL, 0.006)
+            cv.poly([(-0.1, -0.66), (0.1, -0.66), (0.09, -0.63), (-0.09, -0.63)], (60, 150, 90), OL, 0.006)
+    elif kind == 'snowball':
+        # var 0: resting on the ground (origin at the bottom); var 1: centred (for s.roll(..., radius=0.1, var=1))
+        cy = -0.1 if var == 0 else 0.0
+        cv.circ(0, cy, 0.1, (252, 253, 255), OL, 0.01)
+        cv.ell(-0.03, cy - 0.04, 0.035, 0.02, (255, 255, 255), None, 0)
+        cv.line(ell_pts(0, cy, 0.09, 0.09, 0, 10, 0.3, math.pi - 0.3), (180, 200, 222), 0.008)
+        if var == 1:
+            cv.line([(-0.06, -0.02), (0.05, 0.03)], (200, 214, 232), 0.008)
+    elif kind == 'sled':
+        # wooden sled seen from the side, ~1.0 long, runners at y=0
+        cv.line(qbez((-0.5, -0.02), (0.2, -0.02), (0.56, -0.16), 10), (190, 50, 50), 0.03)
+        for x in (-0.36, 0.0, 0.32):
+            cv.line([(x, -0.03), (x, -0.1)], (110, 74, 42), 0.025)
+        cv.poly([(-0.48, -0.1), (0.44, -0.1), (0.44, -0.15), (-0.48, -0.15)], (196, 140, 80), OL, 0.012)
+        for x in (-0.3, -0.05, 0.2):
+            cv.line([(x, -0.1), (x, -0.15)], (150, 100, 56), 0.01)
+    elif kind == 'snow_chunk':
+        cv.circ(0, 0, 0.06, (252, 253, 255), OL, 0.008)
+    elif kind == 'carrot_nose':
+        cv.poly([(-0.02, -0.03), (-0.02, 0.03), (0.2, 0.0)], (250, 130, 30), OL, 0.008)
+    elif kind == 'red_hat':
+        cv.poly([(-0.1, 0), (0.1, 0), (0.08, -0.14), (-0.08, -0.14)], (214, 50, 50), OL, 0.01)
+        cv.poly([(-0.14, 0), (0.14, 0), (0.14, 0.02), (-0.14, 0.02)], (180, 36, 36), OL, 0.008)
     elif kind == 'dust':
         # puffy dust cloud kicked up by a fast runner (short-lived prop; var changes the pattern)
         for i in range(6):
