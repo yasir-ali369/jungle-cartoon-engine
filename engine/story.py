@@ -305,6 +305,8 @@ class Story:
         out = []
         b = t / (60.0 / self.bpm) * math.pi
         for i, a in enumerate(self.crowd):
+            if a.is_hidden(t):
+                continue
             x, D, h = a.world_pos(t)
             if a.track.mv or a.modes or a.gest:
                 out += a.items(t)
@@ -497,7 +499,9 @@ class Story:
         """'river' / 'pond' if (x, D) is open water in loc (not on a bridge or a stepping lily pad), else None"""
         for e in loc.elements:
             if e['kind'] == 'bridge' and abs(x - e['x']) < e.get('width', 1.4) / 2 and e['D0'] - 0.4 < D < e['D1'] + 0.4:
-                return None
+                gp = e.get('gap')
+                if not (gp and gp[0] < D < gp[1]):
+                    return None
         for e in loc.elements:
             k = e['kind']
             if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:

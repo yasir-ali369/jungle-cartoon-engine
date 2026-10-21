@@ -670,7 +670,24 @@ class Actor:
             draw_char(cv, sp, p)
             cv.pop()
         out.append((sortD, body))
-        if h < 3.0:
+        swimming = any(m[0] <= t < m[1] and m[2] == 'swim' for m in self.modes)
+        if swimming and not any(a0 <= t < a1 for (a0, a1, *_r) in self.attach):
+            # water around the body: hides the legs so the swimmer sits IN the water, not on top of it
+            wl = sp['leg'] + sp['bodyH'] * 0.25
+            rx = sp['bw'] * 0.95
+
+            def water(cv, g):
+                bx, by, s = proj(x, D, 0)
+                top = by - s * (wl - 0.12 * sp['H'])
+                k = math.sin(t * 6) * 0.03
+                bot = by + s * (0.12 * sp['H'] + 0.08)
+                pts = [(bx - rx * s * 1.25, bot)] + \
+                      [(bx + rx * s * 1.25 * math.cos(a), top + s * (0.05 + k) * math.sin(a * 3 + t * 4)) for a in
+                       [math.pi - j * math.pi / 12 for j in range(13)]] + [(bx + rx * s * 1.25, bot)]
+                cv.poly(pts, (86, 166, 212), None, 0)
+                cv.line(pts[1:-1], (214, 238, 252), max(1.0, s * 0.035))
+            out.append((D - 0.04, water))
+        if h < 3.0 and not swimming:
             r = sp['bw'] * 0.72 * (1 - clamp(h / 3.0) * 0.6)
 
             def shadow(cv, g):

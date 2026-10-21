@@ -301,28 +301,50 @@ def el_river(e, t):
 def el_bridge(e, t):
     """wooden bridge from D0 to D1 at x (crossing a river)"""
     x, D0, D1, w = e['x'], e['D0'], e['D1'], e.get('width', 1.4) / 2
+    gap = e.get('gap')          # (Da, Db): broken middle part (missing planks, open water)
+
+    def ingap(D):
+        return gap is not None and gap[0] < D < gap[1]
 
     def deck(cv, g):
-        ground_poly(cv, [(x - w, D0 - 0.4), (x + w, D0 - 0.4), (x + w, D1 + 0.4), (x - w, D1 + 0.4)], (150, 104, 60))
+        segs = [(D0 - 0.4, D1 + 0.4)] if not gap else [(D0 - 0.4, gap[0]), (gap[1], D1 + 0.4)]
+        for (a0, a1) in segs:
+            ground_poly(cv, [(x - w, a0), (x + w, a0), (x + w, a1), (x - w, a1)], (150, 104, 60))
         n = int((D1 - D0 + 0.8) / 0.35)
         for i in range(n):
             D = D0 - 0.4 + i * 0.35
+            if ingap(D):
+                continue
             a, b = proj(x - w, D), proj(x + w, D)
             cv.line([a[:2], b[:2]], (110, 74, 42), max(1, a[2] * 0.03), cap=False)
+        if gap:
+            # splintered plank ends hanging down into the water
+            for Dg, sg in ((gap[0], 1), (gap[1], -1)):
+                for j in range(4):
+                    xx = x - w * 0.8 + j * w * 0.53
+                    a = proj(xx, Dg)
+                    b = proj(xx + 0.05 * (j - 1.5), Dg + sg * 0.18, -0.12 - 0.05 * (j % 2))
+                    cv.line([a[:2], b[:2]], (126, 86, 48), max(1, a[2] * 0.05))
 
     def rail(side):
         def fn(cv, g):
             xs = x + side * w
-            top = []
+            run = []
             for i in range(6):
                 D = lerp(D0 - 0.4, D1 + 0.4, i / 5)
+                if ingap(D):
+                    if run:
+                        cv.line(run, (130, 88, 50), proj(xs, (D0 + D1) / 2)[2] * 0.07)
+                    run = []
+                    continue
                 bx, by, s = proj(xs, D)
                 bx2, by2, _ = proj(xs, D, 0.9)
                 cv.line([(bx, by), (bx2, by2)], (110, 74, 42), s * 0.08)
-                top.append((bx2, by2))
-            cv.line(top, (130, 88, 50), proj(xs, (D0 + D1) / 2)[2] * 0.07)
+                run.append((bx2, by2))
+            if len(run) > 1:
+                cv.line(run, (130, 88, 50), proj(xs, (D0 + D1) / 2)[2] * 0.07)
         return fn
-    return [('decal', D1 + 0.5, deck), ('stand', D0, rail(-1)), ('stand', D0, rail(1))]
+    return [('decal', D1 - 0.002, deck), ('stand', D0, rail(-1)), ('stand', D0, rail(1))]
 
 
 # ======================================================================= standing elements

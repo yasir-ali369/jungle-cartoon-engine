@@ -7,7 +7,7 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
-              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream']
+              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -192,6 +192,13 @@ def draw_item(cv, kind, var=0):
             x, y = math.cos(a) * r, math.sin(a) * r
             cv.ell(x, y, 0.045, 0.065, (120, 196, 245), (50, 120, 200), 0.008, a + math.pi / 2)
             cv.circ(x - 0.012, y - 0.02, 0.012, (230, 246, 255), None, 0, 6)
+    elif kind == 'dust':
+        # puffy dust cloud kicked up by a fast runner (short-lived prop; var changes the pattern)
+        for i in range(6):
+            a = math.pi * (0.95 + 1.1 * ((i * 0.43 + var * 0.17) % 1.0))
+            r = 0.12 + 0.14 * ((i * 0.57 + var * 0.3) % 1.0)
+            cv.circ(math.cos(a) * r * 1.3, -0.12 + math.sin(a) * r * 0.6, 0.11 + 0.05 * (i % 3),
+                    (226, 206, 170), (196, 172, 132), 0.01, 14)
     elif kind == 'big_magnifier':
         # detective magnifying glass, big enough to read on screen
         cv.line([(0.0, 0.08), (0.1, -0.1)], OL, 0.06)

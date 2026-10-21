@@ -69,7 +69,7 @@ shell egg banana card clipboard stamp.
 `s.spin_drop(...,turns=,rot0=)` (drop that spins), `s.roll(kind,t0,t1,[(x,D),...],scale=,radius=,tumble=(half_len,half_thick),bounce=,stay=)`
 (rolls/tumbles along the ground; rotation continues from the last roll/spin_drop of that kind and snaps to lying flat),
 `s.float_item(kind,t0,t1,frm,to,h=,bob=,rock=)` (drifts on water). Mode `mode(t0,t1,'pull',side=±1)` = tug something.
-Items added: carrot, big_carrot, carrot_half, carrot_top (giant carrot still in the ground), splash (water drops),
+Items added: dust (puff behind fast runners), carrot, big_carrot, carrot_half, carrot_top (giant carrot still in the ground), splash (water drops),
 big_magnifier, banana_basket, banana_bunch, peel, corn, banana_cake (var 0 candle lit / 1 blown out / 2 dented), cream.
 `s.on_actor(kind,t0,t1,actor,dh=,dx=,scale=)` sticks an item to a character (cream on the face, swim splashes).
 Thumbnail: `s.thumbnail(t,'TITLE','sub',rect=(x0,x1,D,h0,h1),faces={'monkey':dict(mouth='wow',eyes='wide')})` gives the
@@ -105,7 +105,9 @@ Presets: party_gate, big_tree_glade, riverside, campfire_night, mango_grove, wat
 
 ## 4b. Logic helpers
 `pond(..., pads=[(x,D),...])` big stepping lily pads exactly where a character hops; `river(D0,D1,flow)` always flows
-(|flow| ≥ 0.6, sign = direction); `mode(t0,t1,'swim')` for intentional wading/swimming (pair with `s.prop('splash',...)`);
+(|flow| ≥ 0.6, sign = direction); `mode(t0,t1,'swim')` for intentional wading/swimming (pair with `s.prop('splash',...)`; the engine now draws water around the swimmer's legs);
+`bridge(..., gap=(Da, Db))` = broken bridge (missing planks count as open water); Lion's crown can be taken off: `L.sp['acc_off'] = [(t0, t1), ...]`
+(then show it as a `crown` prop / held item, scale 1.4, head height ≈ 1.71); turtle v2 has a big visible shell, `acc='headband'` = red racing band;
 `actor.ok_water = [(t0,t1)]` silences the water check for an intended moment. `--check` lists LOGIC PROBLEMS.
 
 ## 5. Checking (cheap) and rendering

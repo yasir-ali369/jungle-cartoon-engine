@@ -40,8 +40,10 @@ def spec(kind, **kw):
                      fur=(226, 170, 80), belly=(246, 214, 156), foot=(200, 146, 64)),
         'owl': dict(H=0.9, leg=0.16, bodyH=0.42, bw=0.46, headR=0.2, arm=0.3, limb=0.1,
                     fur=(150, 110, 76), belly=(232, 210, 170), foot=(230, 170, 60)),
-        'turtle': dict(H=1.0, leg=0.24, bodyH=0.38, bw=0.5, headR=0.16, neck=0.04, arm=0.3, limb=0.085,
-                       fur=(130, 190, 90), belly=(236, 214, 140), foot=(120, 176, 84)),
+        # v2 turtle (Oct 2026): bigger head + body, BIG brown shell visible from every side, segmented
+        # yellow belly plate -> reads as a turtle instantly.
+        'turtle': dict(H=1.22, leg=0.28, bodyH=0.46, bw=0.6, headR=0.21, neck=0.06, arm=0.34, limb=0.1,
+                       fur=(124, 192, 88), belly=(240, 216, 132), foot=(112, 176, 80)),
         'crocodile': dict(H=1.8, leg=0.5, bodyH=0.6, bw=0.52, headR=0.2, neck=0.04, arm=0.5, limb=0.11,
                           fur=(96, 150, 70), belly=(214, 220, 150), foot=(86, 136, 64)),
         'bear': dict(H=1.9, leg=0.5, bodyH=0.7, bw=0.78, headR=0.27, arm=0.6, limb=0.17,
@@ -536,7 +538,7 @@ def head_lion(cv, sp, p, hx, hy, R):
     for k in range(14):
         a = k * 2 * math.pi / 14 + 0.1
         cv.circ(hx + math.cos(a) * R * 1.05 + t * R * 0.1, hy + math.sin(a) * R * 1.0, R * 0.42, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
-    if sp.get('acc') == 'crown':
+    if sp.get('acc') == 'crown' and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
         cv.push(); cv.tr(hx, hy - R * 1.25); cv.sc(1.4); IT.draw_item(cv, 'crown'); cv.pop()
     cv.ell(hx, hy, R * 0.92, R * 0.9, sp['fur'], OL, 0.022)
     if back:
@@ -572,15 +574,47 @@ def head_owl(cv, sp, p, hx, hy, R):
         cv.line([(fx - R * 0.08, hy - R * 0.1), (fx + R * 0.08, hy - R * 0.1)], (60, 50, 40), R * 0.06)
 
 
+SHELL = (138, 96, 52)
+SCUTE = (178, 132, 70)
+
+
+def turtle_shell(cv, sp, x, y, rx, ry, pattern):
+    """big brown turtle shell (dome) with a lighter rim and hexagon scutes"""
+    cv.ell(x, y, rx * 1.06, ry * 1.04, shade(SHELL, 0.82), OL, 0.024)
+    cv.ell(x, y, rx * 0.9, ry * 0.9, SHELL, None, 0)
+    if pattern:
+        for (ox, oy, r) in ((0, 0, 0.26), (-0.42, -0.3, 0.2), (0.42, -0.3, 0.2), (-0.42, 0.32, 0.2), (0.42, 0.32, 0.2),
+                            (0, -0.56, 0.18), (0, 0.58, 0.18)):
+            pts = [(x + ox * rx + math.cos(a) * r * rx, y + oy * ry + math.sin(a) * r * ry * 0.95)
+                   for a in [j * math.pi / 3 + math.pi / 6 for j in range(6)]]
+            cv.poly(pts, SCUTE, shade(SHELL, 0.7), 0.012)
+    else:
+        # rim notches visible around the body
+        for j in range(12):
+            a = j * math.pi / 6
+            cv.line([(x + math.cos(a) * rx * 0.9, y + math.sin(a) * ry * 0.9),
+                     (x + math.cos(a) * rx * 1.04, y + math.sin(a) * ry * 1.02)], shade(SHELL, 0.62), 0.012)
+
+
 def head_turtle(cv, sp, p, hx, hy, R):
     t = p['turn']
     back = p['back'] > 0.5
-    cv.ell(hx, hy, R * 0.95, R * 0.85, sp['fur'], OL, 0.02)
+    cv.ell(hx, hy, R * 0.98, R * 0.88, sp['fur'], OL, 0.02)
+    if sp.get('acc') == 'headband':
+        cv.poly(ell_pts(hx, hy - R * 0.5, R * 0.93, R * 0.2, 0, 24), (220, 46, 52), OL, 0.012)
+        cv.line([(hx - R * 0.85, hy - R * 0.5), (hx + R * 0.85, hy - R * 0.5)], (250, 250, 250), R * 0.07)
+        if not back:
+            sx_ = -1 if t >= 0 else 1
+            for d_ in (-0.12, 0.12):
+                cv.poly([(hx + sx_ * R * 0.85, hy - R * 0.5), (hx + sx_ * R * 1.35, hy - R * (0.45 - d_ * 2)),
+                         (hx + sx_ * R * 1.3, hy - R * (0.3 - d_ * 2))], (220, 46, 52), OL, 0.01)
     if back:
         return
+    for s_ in (-1, 1):
+        cv.circ(hx + t * R * 0.4 + s_ * R * 0.18, hy + R * 0.12, R * 0.04, shade(sp['fur'], 0.6), None, 0, 6)
     fx = hx + t * R * 0.4
-    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.4, R * 0.22)
-    brows(cv, sp, p, hx, hy - R * 0.5, R * 0.4, R * 0.18)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.4, R * 0.25)
+    brows(cv, sp, p, hx, hy - R * 0.62 + (0.0 if sp.get('acc') != 'headband' else R * 0.02), R * 0.4, R * 0.18)
     mouth(cv, p, hx, hy + R * 0.4, R * 0.3)
     for s_ in (-1, 1):
         cv.circ(fx + s_ * R * 0.55, hy + R * 0.25, R * 0.12, (240, 160, 150), None, 0, 8)
@@ -735,7 +769,8 @@ def draw_char(cv, sp, p):
         elif k == 'crocodile':
             cv.poly([(cx - 0.15, hipY - 0.1), (cx + 0.15, hipY - 0.1), (cx + 0.55 + wag, hipY + 0.42), (cx + 0.3, hipY + 0.45)], fur, OL, 0.018)
         elif k == 'turtle' and not back:
-            cv.ell(cx, by_shell, bw * 0.62, bH * 0.66, (150, 110, 60), OL, 0.02)
+            turtle_shell(cv, sp, cx - (1 if t >= 0 else -1) * abs(t) * bw * 0.42, by_shell - bH * 0.04,
+                         bw * (0.7 - 0.12 * abs(t)), bH * 0.8, abs(t) > 0.25)
         elif k == 'bear':
             cv.circ(cx, hipY - 0.03, 0.07, fur, OL, 0.012)
 
@@ -797,8 +832,16 @@ def draw_char(cv, sp, p):
     if k == 'panda':
         tcol = (245, 245, 240)
     cv.poly(bpts, tcol, OL, 0.022)
-    if not back and sp['belly'] and k not in ('rabbit',):
+    if not back and sp['belly'] and k not in ('rabbit', 'turtle'):
         cv.ell(cx + t * bwx * 0.15, by + bH * 0.08, bwx * 0.32, bH * 0.4, sp['belly'], None, 0)
+    if k == 'turtle' and not back:
+        bx_ = cx + t * bwx * 0.15
+        cv.ell(bx_, by + bH * 0.04, bwx * 0.4, bH * 0.5, sp['belly'], OL, 0.014)
+        seg_c = shade(sp['belly'], 0.8)
+        cv.line([(bx_, by - bH * 0.42), (bx_, by + bH * 0.5)], seg_c, 0.014)
+        for f_ in (-0.18, 0.12, 0.38):
+            wdt = bwx * 0.4 * math.sqrt(max(0.0, 1 - ((f_ - 0.04) / 0.5) ** 2))
+            cv.line([(bx_ - wdt * 0.92, by + bH * f_), (bx_ + wdt * 0.92, by + bH * f_)], seg_c, 0.014)
     if k == 'panda':
         cv.poly(ell_pts(cx, topY + bH * 0.12, bwx * 0.52, bH * 0.18, 0, 20), (35, 35, 40), None, 0)
     if k == 'giraffe' or k == 'giraffe':
@@ -888,9 +931,7 @@ def draw_char(cv, sp, p):
     if back:
         tail()
         if k == 'turtle':
-            cv.ell(cx, by_shell, bw * 0.62, bH * 0.7, (150, 110, 60), OL, 0.022)
-            for (ox, oy) in [(0, 0), (-0.13, -0.1), (0.13, -0.1), (-0.13, 0.1), (0.13, 0.1), (0, -0.2), (0, 0.2)]:
-                cv.ell(cx + ox * bw * 2, by_shell + oy * bH * 1.4, bw * 0.13, bH * 0.13, (176, 136, 76), OL, 0.012)
+            turtle_shell(cv, sp, cx, by_shell - bH * 0.04, bw * 0.72, bH * 0.82, True)
     cv.pop()
 
 
