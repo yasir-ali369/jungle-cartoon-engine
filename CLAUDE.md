@@ -65,8 +65,8 @@ The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
   Formulas that work: question ("Why Did the Turtle Turn Back When He Was Winning? 🐢"), shock/twist
   ("The Lion Fell Into the River… and Only the Turtle Could Save Him!"), challenge ("Can a Slow Turtle Beat
   the Fastest Lion?"), unexpected ending ("He Was About to Win… Then He Did THIS"). Put the main search keyword
-  in too (character + "cartoon") — e.g. "… | Funny Lion Cartoon". Write 3 options in your head and pick the most
-  curious one. Use 1 emoji max. Do the same for the thumbnail text (short question/teaser, 2–4 words, e.g. "WHO WINS?!").
+  in too (character + "cartoon") — e.g. "… | Funny Lion Cartoon". **Always give the owner 3 title options**
+  (owner's wish, every video AND every story idea) — each in its own code block, best one first. Use 1 emoji max. Do the same for the thumbnail text (short question/teaser, 2–4 words, e.g. "WHO WINS?!").
 - **Keywords = what people actually type in YouTube search** (YouTube autocomplete style): main character +
   "cartoon" ("rabbit cartoon", "bunny cartoon", "funny rabbit"), story object ("carrot cartoon"),
   format ("funny cartoon", "cartoon video", "animated short film", "comedy animation", "2d animation",
