@@ -59,8 +59,14 @@ The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
 - **NEVER use these words anywhere in title, description, tags or hashtags:** kid, kids, kid's, children,
   child, toddler, baby, preschool, nursery, "for kids", "made for kids". Use general/family-neutral words instead
   (cartoon, funny cartoon, animation, animated short, cartoon story, comedy cartoon, family cartoon).
-- **Title** (≤ 70 chars, English): curiosity hook + main search keyword early, e.g.
-  "The Carrot That Wouldn't Stop Rolling! 🥕 Funny Rabbit Cartoon". Use 1 emoji max, no clickbait lies.
+- **Title** (≤ 70 chars, English): **NEVER generic** (owner's wish — "Lion vs Turtle: The Great Jungle Race" style
+  titles are too plain). The title must make people curious and NEED to click: a question, a mystery, a surprising
+  moment or an unfinished situation from the video — but never a lie (it must really happen in the video).
+  Formulas that work: question ("Why Did the Turtle Turn Back When He Was Winning? 🐢"), shock/twist
+  ("The Lion Fell Into the River… and Only the Turtle Could Save Him!"), challenge ("Can a Slow Turtle Beat
+  the Fastest Lion?"), unexpected ending ("He Was About to Win… Then He Did THIS"). Put the main search keyword
+  in too (character + "cartoon") — e.g. "… | Funny Lion Cartoon". Write 3 options in your head and pick the most
+  curious one. Use 1 emoji max. Do the same for the thumbnail text (short question/teaser, 2–4 words, e.g. "WHO WINS?!").
 - **Keywords = what people actually type in YouTube search** (YouTube autocomplete style): main character +
   "cartoon" ("rabbit cartoon", "bunny cartoon", "funny rabbit"), story object ("carrot cartoon"),
   format ("funny cartoon", "cartoon video", "animated short film", "comedy animation", "2d animation",
