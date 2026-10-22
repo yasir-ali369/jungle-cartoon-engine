@@ -7,7 +7,7 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
-              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled']
+              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -241,6 +241,34 @@ def draw_item(cv, kind, var=0):
         cv.poly([(-0.48, -0.1), (0.44, -0.1), (0.44, -0.15), (-0.48, -0.15)], (196, 140, 80), OL, 0.012)
         for x in (-0.3, -0.05, 0.2):
             cv.line([(x, -0.1), (x, -0.15)], (150, 100, 56), 0.01)
+    elif kind == 'big_egg':
+        # giant spotted egg, base at y=0, ~1.0 tall. var 0 whole, 1 small crack, 2 big cracks (wobbling), 3 top hatched off
+        egg = (250, 244, 226)
+        top = -1.0 if var != 3 else -0.62
+        pts = [(math.sin(a) * 0.36 * (1.0 - 0.15 * math.cos(a)), -0.5 - math.cos(a) * 0.5) for a in [k * math.pi / 20 for k in range(41)]]
+        if var == 3:
+            pts = [p_ for p_ in pts if p_[1] > -0.64]
+        cv.poly(pts, egg, OL, 0.014)
+        for (sx, sy, r) in ((-0.15, -0.6, 0.06), (0.14, -0.35, 0.05), (0.05, -0.8, 0.04), (-0.2, -0.25, 0.045), (0.2, -0.7, 0.04)):
+            if var != 3 or sy > -0.62:
+                cv.circ(sx, sy, r, (196, 150, 210), None, 0, 10)
+        # map arrow on the shell (points the way home)
+        cv.poly([(-0.12, -0.46), (0.06, -0.46), (0.06, -0.52), (0.16, -0.43), (0.06, -0.34), (0.06, -0.4), (-0.12, -0.4)], (90, 160, 90), None, 0)
+        cv.ell(-0.12, -0.78, 0.07, 0.12, (255, 255, 255), None, 0, -0.3)
+        if var in (1, 2):
+            cv.line([(-0.3, -0.62), (-0.18, -0.68), (-0.08, -0.6), (0.04, -0.7), (0.14, -0.62)], OL, 0.012)
+        if var == 2:
+            cv.line([(0.14, -0.62), (0.26, -0.7), (0.33, -0.6)], OL, 0.012)
+            cv.line([(-0.08, -0.6), (-0.04, -0.45), (0.06, -0.4)], OL, 0.01)
+        if var == 3:
+            for k in range(7):
+                x = -0.33 + k * 0.11
+                cv.poly([(x, -0.62), (x + 0.055, -0.72), (x + 0.11, -0.62)], egg, OL, 0.008)
+    elif kind == 'eggshell':
+        egg = (250, 244, 226)
+        pts = [(math.sin(a) * 0.3, -0.18 + math.cos(a) * 0.18) for a in [k * math.pi / 12 for k in range(-6, 7)]]
+        cv.poly(pts, egg, OL, 0.012)
+        cv.circ(0.05, -0.12, 0.035, (196, 150, 210), None, 0, 8)
     elif kind == 'snow_chunk':
         cv.circ(0, 0, 0.06, (252, 253, 255), OL, 0.008)
     elif kind == 'carrot_nose':

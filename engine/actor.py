@@ -501,6 +501,12 @@ class Actor:
         elif name == 'tremble':
             p['lean'] = math.sin(t * 50) * 0.02
             p.setdefault('eyes', 'wide')
+        elif name == 'upside':
+            # hanging upside down (feet stay at the actor's position, e.g. hooked on a bridge): body hangs below
+            p['lean'] = math.pi
+            p['liftfeet'] = 0.0
+            sw = math.sin(t * 2.2) * 0.12
+            p['lean'] += sw
         elif name == 'swim':
             # wading/swimming in water: body low, arms paddling, ripples come from story.prop('splash')
             p.update(liftfeet=1.0, armL=(1.9 + 0.5 * math.sin(t * 7), 0.4), armR=(1.9 - 0.5 * math.sin(t * 7), 0.4))
@@ -681,11 +687,14 @@ class Actor:
                 top = by - s * (wl - 0.12 * sp['H'])
                 k = math.sin(t * 6) * 0.03
                 bot = by + s * (0.12 * sp['H'] + 0.08)
-                pts = [(bx - rx * s * 1.25, bot)] + \
-                      [(bx + rx * s * 1.25 * math.cos(a), top + s * (0.05 + k) * math.sin(a * 3 + t * 4)) for a in
-                       [math.pi - j * math.pi / 12 for j in range(13)]] + [(bx + rx * s * 1.25, bot)]
-                cv.poly(pts, (86, 166, 212), None, 0)
-                cv.line(pts[1:-1], (214, 238, 252), max(1.0, s * 0.035))
+                W = rx * s * 1.25
+                wave = [(bx - W + 2 * W * j / 16, top + s * (0.04 + k) * math.sin(j * 1.3 + t * 4)) for j in range(17)]
+                arc = [(bx + W * math.cos(a), top + (bot - top) * math.sin(a)) for a in [j * math.pi / 16 for j in range(17)]]
+                cv.poly(wave + arc, (86, 166, 212), None, 0)
+                cv.line(wave, (214, 238, 252), max(1.0, s * 0.035))
+                rr = 0.5 + 0.5 * math.sin(t * 3)
+                cv.line(ell_pts(bx, top + s * 0.02, W * (1.05 + 0.15 * rr), s * (0.06 + 0.03 * rr), 0, 24, 0.0, math.pi),
+                        (190, 228, 248), max(1.0, s * 0.025))
             out.append((D - 0.04, water))
         if h < 3.0 and not swimming:
             r = sp['bw'] * 0.72 * (1 - clamp(h / 3.0) * 0.6)

@@ -69,6 +69,9 @@ def draw_background(cv, loc, t):
     if snowy:
         base = {'day': (244, 248, 255), 'sunset': (250, 226, 222), 'night': (150, 168, 210)}[loc.sky]
         gcols = [shade(base, 1.0 - 0.025 * i) for i in range(len(gcols))]
+    elif loc.ground == 'clouds':
+        base = {'day': (236, 244, 252), 'sunset': (252, 222, 210), 'night': (120, 136, 180)}[loc.sky]
+        gcols = [shade(base, 1.0 - 0.03 * i) for i in range(len(gcols))]
     elif loc.ground == 'sand':
         gcols = [mix(c, (236, 210, 150), 0.75) for c in gcols]
     elif loc.ground == 'jungle':
@@ -180,6 +183,13 @@ def far_palm(cv, loc, x, D, h, r, t):
 
 def grass_tuft(cv, x, D, r, loc):
     frame(cv, x, D)
+    if loc.ground == 'clouds':
+        c = (255, 255, 255) if loc.sky != 'night' else (150, 166, 206)
+        k = math.sin(r * 9 + D) * 0.2
+        for j, (ox, rr) in enumerate(((-0.35, 0.28), (0.0, 0.38), (0.35, 0.26))):
+            cv.circ(ox * (1.6 + r) + k, -0.06, rr * (0.9 + r * 0.6), c, None, 0, 14)
+        cv.pop()
+        return
     if loc.ground == 'snow':
         c = (226, 234, 248) if loc.sky != 'night' else (132, 150, 196)
         cv.ell(0, -0.02, 0.22 + r * 0.12, 0.06, c, None, 0)
@@ -1394,5 +1404,200 @@ def el_snow_sign(e, t):
         cv.poly([(-1.75, -2.3), (1.75, -2.3), (1.6, -2.42), (-1.6, -2.42)], SNOW_W, OL, 0.012)
         txt = e.get('text', 'SNOWMAN CONTEST')
         cv.text(0, -1.9, txt, min(0.3, 3.1 / max(1, len(txt))), (255, 250, 230))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+# ======================================================================= treetop jungle (EP006)
+WOOD = (166, 116, 70)
+WOOD_D = (120, 80, 46)
+
+
+@element('giant_trunk')
+def el_giant_trunk(e, t):
+    """huge tree trunk rising out of the clouds with a big leafy crown (background, D 14-30)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly([(-1.2, 0.5), (1.2, 0.5), (0.9, -9.0), (-0.9, -9.0)], (128, 92, 60), OL, 0.04)
+        for k in range(6):
+            cv.line([(-0.6 + 0.24 * k, 0.3), (-0.5 + 0.22 * k, -8.6)], (108, 76, 48), 0.05)
+        for (ox, oy, r) in ((-3.2, -9.4, 2.6), (3.0, -9.8, 2.8), (0, -11.4, 3.2), (-1.6, -8.2, 2.0), (1.8, -8.4, 2.0)):
+            cv.circ(ox, oy, r, LEAF[int(abs(ox * 3)) % 4], OL, 0.04, 24)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('deck')
+def el_deck(e, t):
+    """wooden treetop platform (walkable) x+-w, D+-d, with its posts going down into the clouds"""
+    x, D, w, d = e['x'], e['D'], e.get('w', 3.0), e.get('d', 1.2)
+
+    def under(cv, g):
+        for px in (x - w * 0.8, x + w * 0.8):
+            a = proj(px, D - d, 0)
+            b = proj(px, D - d, -2.5)
+            cv.line([a[:2], b[:2]], WOOD_D, a[2] * 0.22)
+        a, b = proj(x - w, D - d), proj(x + w, D - d)
+        c, dd = proj(x + w, D - d, -0.35), proj(x - w, D - d, -0.35)
+        cv.poly([a[:2], b[:2], c[:2], dd[:2]], WOOD_D, OL, max(1, a[2] * 0.02))
+
+    def top(cv, g):
+        ground_poly(cv, [(x - w, D - d), (x + w, D - d), (x + w, D + d), (x - w, D + d)], WOOD)
+        n = int(2 * w / 0.42)
+        for i in range(1, n):
+            xx = x - w + i * 2 * w / n
+            a, b = proj(xx, D - d), proj(xx, D + d)
+            cv.line([a[:2], b[:2]], WOOD_D, max(1, a[2] * 0.015), cap=False)
+    return [('decal', D + d + 0.01, top), ('stand', D - d - 0.05, under)]
+
+
+@element('rope_bridge')
+def el_rope_bridge(e, t):
+    """left-right rope bridge between two decks: x0..x1 at depth D (walkable); sway=[(t0,t1)] makes it wobble"""
+    x0, x1, D, w = e['x0'], e['x1'], e['D'], e.get('width', 0.9) / 2
+    sway = any(a <= t < b for a, b in e.get('sway', []))
+    sx = math.sin(t * 12) * 0.08 if sway else 0.0
+
+    def deck(cv, g):
+        n = int((x1 - x0) / 0.32)
+        for i in range(n + 1):
+            xx = x0 + i * (x1 - x0) / n
+            sag = math.sin(math.pi * i / n) * 0.0
+            a, b = proj(xx, D - w + sx), proj(xx + 0.18, D + w + sx)
+            c, d_ = proj(xx + 0.18, D - w + sx), proj(xx, D + w + sx)
+            cv.poly([a[:2], c[:2], b[:2], d_[:2]], WOOD if i % 2 else shade(WOOD, 0.9), OL, max(1, a[2] * 0.01))
+
+    def rail(side):
+        def fn(cv, g):
+            Dd = D + side * w + sx
+            pts = [proj(x0 + (x1 - x0) * k / 20, Dd, 0.9 - 0.35 * math.sin(math.pi * k / 20))[:2] for k in range(21)]
+            for k in range(0, 21, 4):
+                xx = x0 + (x1 - x0) * k / 20
+                a = proj(xx, Dd, 0)
+                b = proj(xx, Dd, 0.9 - 0.35 * math.sin(math.pi * k / 20))
+                cv.line([a[:2], b[:2]], (190, 160, 110), max(1, a[2] * 0.025))
+            cv.line(pts, (200, 170, 120), max(1, proj(x0, Dd)[2] * 0.035))
+        return fn
+    return [('decal', D + w + 0.02, deck), ('stand', D - w, rail(-1)), ('stand', D + w, rail(1))]
+
+
+@element('treehouse')
+def el_treehouse(e, t):
+    """wooden hut with a round window and a leafy roof; roof_hole=t -> a big broken hole from time t (solid)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        wall = e.get('wall', (190, 140, 88))
+        cv.poly([(-1.4, 0.02), (1.4, 0.02), (1.3, -2.0), (-1.3, -2.0)], wall, OL, 0.03)
+        for k in range(7):
+            cv.line([(-1.3, -0.25 - k * 0.27), (1.3, -0.25 - k * 0.27)], shade(wall, 0.85), 0.02)
+        cv.poly([(-0.4, 0.02), (0.4, 0.02), (0.4, -1.3), (-0.4, -1.3)], (110, 72, 42), OL, 0.025)
+        cv.circ(0.25, -0.65, 0.05, (230, 190, 70), None, 0, 8)
+        cv.circ(-0.9, -1.25, 0.28, (250, 230, 150) if e.get('lit') else (120, 170, 210), OL, 0.02)
+        cv.line([(-1.18, -1.25), (-0.62, -1.25)], OL, 0.02)
+        roof = e.get('roof', (70, 150, 70))
+        cv.poly([(-1.9, -1.9), (1.9, -1.9), (0, -3.5)], roof, OL, 0.03)
+        for k in range(5):
+            cv.line(qbez((-1.7 + k * 0.85, -1.9), (-1.2 + k * 0.6, -2.4), (0, -3.4), 6), shade(roof, 0.85), 0.025)
+        rh = e.get('roof_hole')
+        if rh is not None and t >= rh:
+            cv.poly([(-0.2, -2.05), (0.6, -2.1), (0.75, -2.5), (0.35, -2.95), (-0.1, -2.7), (-0.35, -2.35)], (60, 40, 30), OL, 0.02)
+            for (ax, ay, bx, by) in ((0.6, -2.1, 0.9, -1.95), (-0.35, -2.35, -0.6, -2.3), (0.35, -2.95, 0.45, -3.2)):
+                cv.line([(ax, ay), (bx, by)], shade(roof, 0.7), 0.04)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cloud_puff')
+def el_cloud_puff(e, t):
+    """big soft cloud drifting slowly at ground level (in the cloud sea around treetops)"""
+    def fn(cv, g):
+        dx = math.sin(t * 0.25 + e['seed']) * 0.6
+        frame(cv, e['x'] + dx, e['D'])
+        cv.sc(e.get('scale', 1.0))
+        c = (255, 255, 255)
+        for (ox, oy, r) in ((-1.2, -0.3, 0.8), (-0.3, -0.7, 1.0), (0.8, -0.5, 0.9), (1.6, -0.2, 0.6), (0.2, -0.1, 0.9)):
+            cv.circ(ox, oy, r, c, None, 0, 18)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('glow_mushroom')
+def el_glow_mushroom(e, t):
+    """giant glowing mushroom (bouncy cap). bounce=[(t0,t1)] squashes the cap"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        col = e.get('color', (90, 220, 255))
+        sq = 1.0
+        for (a, b) in e.get('bounce', []):
+            if a <= t < b:
+                u = (t - a) / (b - a)
+                sq = 1 - 0.3 * math.sin(math.pi * u)
+        cv.poly([(-0.22, 0.02), (0.22, 0.02), (0.16, -1.5), (-0.16, -1.5)], (236, 232, 214), OL, 0.025)
+        cv.push(); cv.tr(0, -1.5); cv.sc(1.0 + (1 - sq) * 0.5, sq)
+        cv.poly(ell_pts(0, 0, 1.15, 0.85, 0, 30, math.pi, 2 * math.pi) + [(1.15, 0.1), (-1.15, 0.1)], col, OL, 0.03)
+        for (ox, oy, r) in ((-0.5, -0.35, 0.16), (0.2, -0.6, 0.13), (0.6, -0.25, 0.12), (-0.1, -0.15, 0.1)):
+            cv.circ(ox, oy, r, mix(col, (255, 255, 255), 0.6), None, 0, 10)
+        cv.pop()
+        pul = 0.7 + 0.3 * math.sin(t * 1.8 + e['seed'])
+        glow_at(cv, g, 0, -1.8, 0.9 * pul * s ** 0.2, col)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('geyser')
+def el_geyser(e, t):
+    """steaming geyser vent; erupt=[(t0,t1)] shoots a tall steam/water column"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly(ell_pts(0, 0, 0.75, 0.22, 0, 20), (150, 140, 136), OL, 0.02)
+        cv.poly(ell_pts(0, -0.02, 0.4, 0.1, 0, 16), (70, 120, 150), None, 0)
+        for (a, b) in e.get('erupt', []):
+            if a <= t < b:
+                u = (t - a) / (b - a)
+                hgt = 5.5 * min(1.0, u * 5) * (1 if u < 0.8 else (1 - u) * 5)
+                for k in range(12):
+                    yy = -hgt * k / 11
+                    r = 0.3 + 0.25 * (k / 11) + 0.1 * math.sin(t * 20 + k)
+                    cv.circ(math.sin(t * 13 + k) * 0.1, yy, r, (236, 246, 255), None, 0, 14)
+                cv.poly([(-0.18, 0), (0.18, 0), (0.1, -hgt), (-0.1, -hgt)], (170, 220, 245), None, 0)
+        for k in range(3):
+            ph = (t * 0.5 + k / 3 + e['seed'] * 0.1) % 1.0
+            cv.circ(math.sin(ph * 6 + k) * 0.2, -0.3 - ph * 2.2, 0.18 + ph * 0.35, mix((240, 246, 250), (255, 255, 255), ph), None, 0, 12)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('steam')
+def el_steam(e, t):
+    """soft steam wisps rising from hot water at (x, D)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for k in range(4):
+            ph = (t * 0.35 + k / 4 + e['seed'] * 0.07) % 1.0
+            cv.circ(-0.8 + k * 0.5 + math.sin(ph * 5 + k) * 0.2, -ph * 2.0, 0.2 + ph * 0.4, (250, 252, 255), None, 0, 12)
+        cv.pop()
+    return [('stand', e['D'] - 0.2, fn)]
+
+
+@element('nest')
+def el_nest(e, t):
+    """big twig nest (ostrich size) on the ground"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly(ell_pts(0, -0.25, 1.5, 0.38, 0, 30), (150, 110, 64), OL, 0.03)
+        cv.poly(ell_pts(0, -0.42, 1.05, 0.18, 0, 24), (90, 64, 40), None, 0)
+        rng = random.Random(e['seed'])
+        for k in range(40):
+            a = rng.uniform(0, 2 * math.pi)
+            x0 = math.cos(a) * rng.uniform(0.9, 1.5)
+            y0 = -0.25 + math.sin(a) * 0.32
+            cv.line([(x0, y0), (x0 + rng.uniform(-0.4, 0.4), y0 + rng.uniform(-0.12, 0.12))], (120, 84, 46), 0.03)
         cv.pop()
     return [('stand', e['D'], fn)]

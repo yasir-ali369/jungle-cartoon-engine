@@ -49,6 +49,12 @@ CAST = {
                       legcol=(214, 220, 234), acc=(70, 150, 230)),
     # Wally Walrus: 1.75 m, brown, long white tusks, whiskers, BLUE+yellow knit cap. Grumpy fisherman.
     'walrus': dict(kind='walrus', acc='cap'),
+    # ---- treetop jungle (EP006) -----------------------------------------
+    # Mama Ostrich: 2.6 m, fluffy dark-brown feathers, white wing tips + tail plume, long pink neck/legs,
+    # big lashes, PINK flower hat. Warm, worried mum.
+    'ostrich': dict(kind='ostrich', female=True, acc='flowerhat'),
+    # Chick (Chooza): 0.72 m yellow fluff ball, orange beak/feet, hair curl, rosy cheeks. Copies everything.
+    'chick': dict(kind='chick'),
 }
 
 

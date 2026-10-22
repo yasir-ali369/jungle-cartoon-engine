@@ -239,6 +239,8 @@ class Story:
                 base = (110, 74, 42)
         if loc.ground == 'sand':
             base = mix(base, (200, 172, 116), 0.7)
+        if loc.ground == 'clouds':
+            base = (126, 86, 52)
         if loc.ground == 'snow':
             base = (190, 206, 230)
             for e in loc.elements:
@@ -498,9 +500,9 @@ class Story:
         return make_thumb(im, title, sub, color)
 
     # ---------------------------------------------------------------- logic checks
-    SOLID = {'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
+    SOLID = {'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5}
-    WET_OK = ('rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+    WET_OK = ('giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):
@@ -510,6 +512,16 @@ class Story:
                 gp = e.get('gap')
                 if not (gp and gp[0] < D < gp[1]):
                     return None
+        if loc.ground == 'clouds':
+            # treetop scenes: only decks and rope bridges are solid floor - everything else is open sky
+            on = False
+            for e in loc.elements:
+                if e['kind'] == 'deck' and abs(x - e['x']) < e.get('w', 3.0) + 0.1 and abs(D - e['D']) < e.get('d', 1.2) + 0.1:
+                    on = True
+                if e['kind'] == 'rope_bridge' and e['x0'] - 0.1 < x < e['x1'] + 0.1 and abs(D - e['D']) < e.get('width', 0.9) / 2 + 0.1:
+                    on = True
+            if not on:
+                return 'sky (off the platform)'
         for e in loc.elements:
             k = e['kind']
             if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:

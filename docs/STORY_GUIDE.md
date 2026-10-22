@@ -133,3 +133,13 @@ Costume: `actor.sp['costume'] = [(t0, t1)]` draws a polar bear (or anyone) as a 
 gestures, eyes still blink). Music moods `winter` (sleigh bells + glockenspiel) and `snowfight` (fast).
 Engine rule: world props (prop/drop/roll/spin_drop/float_item) are only drawn in the scene where they started - they never
 leak into the next location. `on_actor` props follow the character across scenes.
+
+## 7. Treetop jungle kit (EP006)
+Cast: `ostrich` (Mama Ostrich, pink flower hat), `chick` (yellow, hair curl).
+`s.location(..., ground='clouds')` = treetop world above the clouds: ONLY `deck(x, D, w, d)` platforms and
+`rope_bridge(x0, x1, D, sway=[(t0,t1)])` are floor - stepping anywhere else is reported like water ("sky").
+Elements: `giant_trunk` (background), `treehouse(roof_hole=t, roof=, wall=, lit=)`, `cloud_puff`, `glow_mushroom(scale, color,
+bounce=[(t0,t1)])`, `geyser(erupt=[(t0,t1)])`, `steam`, `nest`.
+Items: `big_egg` (var 0 whole, 1 crack, 2 big cracks, 3 top hatched off; base at ground, use scale 1.1), `eggshell`.
+Mode `upside`: hang upside down from where the feet are (e.g. from a bridge) - pair with `ok_water`.
+Swimmers now sit in a rounded water patch with a ripple ring.

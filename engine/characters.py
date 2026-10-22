@@ -58,6 +58,13 @@ def spec(kind, **kw):
         # Walrus: chunky brown body, whisker muzzle with two long white tusks.
         'walrus': dict(H=1.75, leg=0.32, bodyH=0.82, bw=0.98, headR=0.3, neck=0.0, arm=0.5, limb=0.17,
                        fur=(168, 116, 84), belly=(196, 148, 112), foot=(140, 94, 66)),
+        # ---- treetop jungle cast (EP006)
+        # Ostrich: tall, fluffy dark-brown feather body, long pink neck + legs, tiny head with huge lashes.
+        'ostrich': dict(H=2.6, leg=1.05, bodyH=0.72, bw=0.92, headR=0.19, neck=0.62, arm=0.5, limb=0.1,
+                        fur=(96, 70, 56), belly=(120, 92, 74), legcol=(236, 180, 170), foot=(226, 164, 156)),
+        # Chick: tiny round yellow fluff ball with a hair curl.
+        'chick': dict(H=0.72, leg=0.12, bodyH=0.3, bw=0.46, headR=0.2, neck=0.0, arm=0.2, limb=0.07,
+                      fur=(255, 222, 70), belly=(255, 238, 140), legcol=(250, 150, 40), foot=(250, 150, 40)),
         'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
                             fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
     }
@@ -755,6 +762,60 @@ def head_walrus(cv, sp, p, hx, hy, R):
     cv.ell(fx, hy + R * 0.12, R * 0.13, R * 0.08, (60, 40, 30), None, 0)
 
 
+def head_ostrich(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    skin = sp['legcol']
+    cv.ell(hx, hy, R * 1.05, R * 0.98, skin, OL, 0.018)
+    for k in range(4):
+        cv.ell(hx - R * 0.3 + k * R * 0.2, hy - R * 0.95, R * 0.12, R * 0.22, (90, 66, 54), None, 0, -0.5 + k * 0.33)
+    if sp.get('acc') == 'flowerhat':
+        cv.poly(ell_pts(hx, hy - R * 0.62, R * 0.95, R * 0.28, 0, 20), (250, 150, 190), OL, 0.012)
+        cv.poly(ell_pts(hx, hy - R * 0.85, R * 0.55, R * 0.42, 0, 20, math.pi, 2 * math.pi), (250, 170, 205), OL, 0.012)
+        fx_ = hx + R * 0.45
+        for a in range(5):
+            cv.circ(fx_ + math.cos(a * 1.256) * R * 0.18, hy - R * 0.85 + math.sin(a * 1.256) * R * 0.18, R * 0.12, (255, 255, 255), None, 0, 8)
+        cv.circ(fx_, hy - R * 0.85, R * 0.1, (255, 210, 60), None, 0, 8)
+    if back:
+        return
+    fx = hx + t * R * 0.5
+    p2 = dict(p)
+    eyes(cv, sp, p2, hx, hy - R * 0.08, R * 0.45, R * 0.3)
+    if sp.get('female') and p['eyes'] not in ('closed', 'happy'):
+        for s_ in (-1, 1):
+            ex = hx + s_ * R * 0.45 * (1 - 0.35 * abs(t)) + t * R * 0.27
+            for j in range(3):
+                a = -1.1 - j * 0.35
+                cv.line([(ex + s_ * R * 0.18, hy - R * 0.32), (ex + s_ * R * (0.18 + 0.2 * math.cos(-a)), hy - R * (0.32 + 0.22 * math.sin(-a)))], OL, R * 0.06)
+    brows(cv, sp, p, hx, hy - R * 0.5, R * 0.45, R * 0.16)
+    beak = (240, 170, 80)
+    op = p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk')
+    cv.poly([(fx - R * 0.42, hy + R * 0.3), (fx + R * 0.42, hy + R * 0.3), (fx + R * 0.1, hy + R * (0.62 if not op else 0.5))], beak, OL, 0.01)
+    if op:
+        cv.poly([(fx - R * 0.32, hy + R * 0.58), (fx + R * 0.32, hy + R * 0.58), (fx + R * 0.05, hy + R * 0.85)], shade(beak, 0.85), OL, 0.01)
+
+
+def head_chick(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    cv.line(qbez((hx + R * 0.05, hy - R * 0.9), (hx + R * 0.5, hy - R * 1.6), (hx + R * 0.05, hy - R * 1.45), 10), shade(f, 0.85), R * 0.12)
+    cv.line(qbez((hx - R * 0.1, hy - R * 0.9), (hx - R * 0.3, hy - R * 1.4), (hx - R * 0.45, hy - R * 1.2), 8), shade(f, 0.85), R * 0.1)
+    cv.ell(hx, hy, R * 1.05, R * 1.0, f, OL, 0.018)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    eyes(cv, sp, p, hx, hy - R * 0.08, R * 0.42, R * 0.3)
+    brows(cv, sp, p, hx, hy - R * 0.55, R * 0.42, R * 0.18)
+    op = p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk', 'chew')
+    beak = (250, 150, 40)
+    cv.poly([(fx - R * 0.22, hy + R * 0.3), (fx + R * 0.22, hy + R * 0.3), (fx, hy + R * (0.55 if not op else 0.45))], beak, OL, 0.01)
+    if op:
+        cv.poly([(fx - R * 0.18, hy + R * 0.5), (fx + R * 0.18, hy + R * 0.5), (fx, hy + R * 0.7)], shade(beak, 0.85), OL, 0.01)
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.62, hy + R * 0.28, R * 0.13, (255, 160, 150), None, 0, 8)
+
+
 def draw_snowman_costume(cv, sp, p, cx, hipY):
     """polar bear hiding inside a snowman: three snow balls, stick arms that follow the arm pose, peep eyes"""
     snow, edge = (252, 253, 255), (170, 190, 215)
@@ -800,7 +861,7 @@ def draw_snowman_costume(cv, sp, p, cx, hipY):
              (x + r * 0.42, y + r * 1.8)], (60, 150, 90), OL, 0.012)
 
 
-HEADS = dict(penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
+HEADS = dict(ostrich=head_ostrich, chick=head_chick, penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
              lion=head_lion, owl=head_owl, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
@@ -916,6 +977,12 @@ def draw_char(cv, sp, p):
             cv.circ(cx, hipY - 0.03, 0.07, fur, OL, 0.012)
         elif k == 'penguin':
             cv.poly([(cx - 0.1, hipY - 0.05), (cx + 0.1, hipY - 0.05), (cx + 0.16, hipY + 0.12)], fur, OL, 0.012)
+        elif k == 'ostrich':
+            for j in range(5):
+                a = -math.pi * (0.25 + 0.5 * j / 4)
+                cv.ell(cx + math.cos(a) * 0.32, hipY - bH * 0.55 + math.sin(a) * 0.32, 0.09, 0.2, (250, 248, 240), OL, 0.012, a + math.pi / 2)
+        elif k == 'chick':
+            cv.poly([(cx - 0.08, hipY - 0.05), (cx + 0.08, hipY - 0.05), (cx + 0.14, hipY + 0.06)], fur, OL, 0.01)
 
     by_shell = (hipY + topY) / 2
     if not back:
@@ -980,6 +1047,14 @@ def draw_char(cv, sp, p):
     if k == 'panda':
         tcol = (245, 245, 240)
     cv.poly(bpts, tcol, OL, 0.022)
+    if k == 'ostrich':
+        for j in range(10):
+            a = math.pi * (0.1 + 0.8 * j / 9)
+            cv.circ(cx + math.cos(a) * bwx * 0.48, by + bH * 0.1 + math.sin(a) * bH * 0.5, bwx * 0.11, fur, None, 0, 10)
+        for s_ in (-1, 1):
+            cv.ell(cx + s_ * bwx * 0.42, by - bH * 0.05, bwx * 0.16, bH * 0.3, (250, 248, 240), OL, 0.012, s_ * 0.3)
+    if k == 'chick' and not back:
+        cv.ell(cx + t * bwx * 0.12, by + bH * 0.05, bwx * 0.3, bH * 0.36, sp['belly'], None, 0)
     if k == 'penguin' and not back:
         cv.ell(cx + t * bwx * 0.12, by + bH * 0.06, bwx * 0.38, bH * 0.5, sp['belly'], None, 0)
         if sp.get('acc') == 'scarf':
@@ -1026,6 +1101,9 @@ def draw_char(cv, sp, p):
         if sp.get('acc') == 'bow' and not back:
             cv.poly([(cx, topY + 0.08), (cx - 0.12, topY + 0.0), (cx - 0.12, topY + 0.16)], (200, 40, 60), OL, 0.012)
             cv.poly([(cx, topY + 0.08), (cx + 0.12, topY + 0.0), (cx + 0.12, topY + 0.16)], (200, 40, 60), OL, 0.012)
+    elif k == 'ostrich':
+        cv.limb([(cx + bwx * 0.1, topY + 0.12), (hxh, hy + R * 0.6)], sp['legcol'], 0.13)
+        cv.limb([(cx + bwx * 0.1, topY + 0.15), (cx + bwx * 0.1, topY - 0.02)], fur, 0.2)
     elif k == 'zebra' or k == 'deer':
         cv.limb([(cx, topY + 0.05), (hxh, hy + R * 0.5)], fur, R * 0.9)
         if k == 'zebra':
@@ -1072,6 +1150,10 @@ def draw_char(cv, sp, p):
             hc = sp['belly']
         if k == 'parrot':
             hc = (40, 120, 200)
+        if k == 'ostrich':
+            hc = (250, 248, 240)
+        if k == 'chick':
+            hc = shade(fur, 0.95)
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
