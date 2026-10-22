@@ -82,6 +82,8 @@ def draw_background(cv, loc, t):
         gcols = [shade(c, 0.85) for c in gcols]
     elif loc.ground == 'canyon':
         gcols = [mix(c, (214, 134, 92) if loc.sky != 'night' else (92, 62, 78), 0.82) for c in gcols]
+    elif loc.ground == 'savanna':
+        gcols = [mix(c, (206, 176, 96) if loc.sky != 'night' else (70, 70, 60), 0.6) for c in gcols]
     elif loc.ground == 'tea':
         gcols = [mix(c, (120, 160, 70), 0.35) for c in gcols]
     depths = [40, 20, 12, 8, 5, 3, 1.0]
@@ -680,7 +682,7 @@ def el_lights(e, t):
             for k in range(5):
                 cv.ell(0.03, -0.5 - k * 0.65, 0.12, 0.06, LEAF[k % 4], OL, 0.01, 0.6)
             cv.circ(0, -3.65, 0.09, (255, 230, 120), OL, 0.012)
-            glow_at(cv, g, 0, -3.65, 0.5, (255, 220, 120))
+            glow_at(cv, g, 0, -3.65, 0.5 * e.get('glow', 1.0), (255, 220, 120))
             cv.pop()
         out.append(('stand', D, pole))
 
@@ -700,7 +702,7 @@ def el_lights(e, t):
                 tw = 0.75 + 0.25 * math.sin(t * 4 + j + i)
                 cv.circ(x, y + sz, sz, c, None, 0, 10)
                 P = cv.ap([(x, y + sz)])[0]
-                glow.append((P[0], P[1], sz * 4.5 * tw * cv.sf() * K, c))
+                glow.append((P[0], P[1], sz * 4.5 * e.get('glow', 1.0) * tw * cv.sf() * K, c))
     out.append(('stand', max(p[1] for p in pts) + 0.5, strings))
     return out
 
@@ -1958,3 +1960,243 @@ def el_shine(e, t):
         glow_at(cv, g, 0, 0, 0.25 * p * sc, (255, 220, 100))
         cv.pop()
     return [('stand', e['D'] - 0.3, fn)]
+
+
+# ======================================================================= savanna kit (EP008)
+@element('acacia')
+def el_acacia(e, t):
+    """African acacia: thin forked trunk with a wide flat umbrella canopy (solid trunk)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        tc = (110, 76, 52)
+        cv.limb([(0, 0.05), (0.05, -1.8), (-0.9, -3.4)], tc, 0.26, OL, 0.022)
+        cv.limb([(0.05, -1.8), (1.0, -3.5)], tc, 0.2, OL, 0.02)
+        cv.limb([(0.05, -1.4), (0.2, -3.6)], tc, 0.14, OL, 0.018)
+        night = e.get('night', False)
+        cs = [(96, 142, 62), (80, 126, 54), (110, 156, 70)]
+        if night:
+            cs = [shade(c, 0.5) for c in cs]
+        cv.poly(ell_pts(0.05, -3.75, 2.9, 0.62, 0, 32), cs[1], OL, 0.03)
+        for j, (ox, oy, rx) in enumerate([(-1.7, -3.9, 1.1), (0.0, -4.05, 1.4), (1.7, -3.9, 1.1), (-0.8, -3.55, 1.0), (1.0, -3.55, 1.0)]):
+            cv.ell(ox, oy, rx, 0.36, cs[j % 3], None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('tall_grass')
+def el_tall_grass(e, t):
+    """golden savanna grass clump (waves in the wind; wind=[(t0,t1)] = strong gust)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        gust = any(a <= t < b for (a, b) in e.get('wind', []))
+        rng = random.Random(e['seed'])
+        for k in range(14):
+            bx = rng.uniform(-0.7, 0.7)
+            hh = rng.uniform(0.7, 1.2)
+            sw = math.sin(t * 2 + k) * 0.06 + (0.35 if gust else 0.0) + 0.06 * math.sin(t * 9 + k) * (1 if gust else 0)
+            col = [(214, 182, 96), (196, 164, 80), (226, 200, 120)][k % 3]
+            cv.line(qbez((bx, 0.02), (bx + sw * 0.4, -hh * 0.5), (bx + sw, -hh), 6), col, 0.035)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('pride_rock')
+def el_pride_rock(e, t):
+    """big flat-topped sandstone rock jutting out (Lion's home; background, solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (176, 144, 110)
+        cv.poly([(-2.6, 0.05), (2.2, 0.05), (1.9, -1.8), (3.4, -2.5), (3.2, -2.9), (-0.6, -3.0), (-2.2, -2.2)], c, OL, 0.03)
+        cv.poly([(1.9, -1.8), (3.4, -2.5), (3.2, -2.9), (2.0, -2.9)], shade(c, 1.12), None, 0)
+        for (x0, y0, x1, y1) in ((-1.8, -1.0, -0.4, -1.3), (0.2, -0.6, 1.4, -0.9), (-0.8, -2.0, 0.6, -2.3)):
+            cv.line([(x0, y0), (x1, y1)], shade(c, 0.8), 0.05)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('sunflowers')
+def el_sunflowers(e, t):
+    """a row of TALL sunflowers (1.4-1.9 m) from x0 to x1 at depth D. shake=[(t0,t1,x0,x1)] = someone hiding inside"""
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        n = int((e['x1'] - e['x0']) / e.get('sp', 0.55))
+        night = e.get('night', False)
+        for i in range(n):
+            x = e['x0'] + i * e.get('sp', 0.55) + rng.uniform(-0.15, 0.15)
+            hh = rng.uniform(1.4, 1.9) * e.get('scale', 1.0)
+            sh = 0.0
+            for (a, b, sx0, sx1) in e.get('shake', []):
+                if a <= t < b and sx0 <= x <= sx1:
+                    sh = math.sin(t * 40 + i) * 0.06
+            sw = math.sin(t * 1.2 + i * 0.7) * 0.04 + sh
+            frame(cv, x, e['D'] + rng.uniform(-0.15, 0.15))
+            cv.line(qbez((0, 0.02), (sw * 0.5, -hh * 0.5), (sw, -hh), 8), (70, 130, 50), 0.05)
+            for sgn in (-1, 1):
+                cv.ell(sgn * 0.14 + sw * 0.4, -hh * 0.45, 0.16, 0.06, (80, 150, 60), OL, 0.008, sgn * -0.5)
+            for k in range(12):
+                a = k * math.pi / 6
+                cv.ell(sw + math.cos(a) * 0.18, -hh + math.sin(a) * 0.18, 0.1, 0.045, (252, 200, 40) if not night else (150, 120, 40), OL, 0.006, a)
+            cv.circ(sw, -hh, 0.13, (110, 70, 36), OL, 0.01)
+            cv.circ(sw - 0.03, -hh - 0.03, 0.04, (140, 96, 52), None, 0)
+            cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('windmill')
+def el_windmill(e, t):
+    """white wooden windmill tower with 4 turning sails; fast=[(t0,t1)] spins fast (gust)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly([(-0.8, 0.05), (0.8, 0.05), (0.45, -3.8), (-0.45, -3.8)], (240, 236, 226), OL, 0.025)
+        cv.poly(ell_pts(0, -3.8, 0.62, 0.5, 0, 20, math.pi, 2 * math.pi) + [(0.62, -3.8)], (200, 70, 60), OL, 0.02)
+        cv.poly([(-0.2, 0.05), (0.2, 0.05), (0.2, -0.6), (-0.2, -0.6)], (130, 88, 52), OL, 0.015)
+        cv.circ(0, -2.4, 0.16, (120, 170, 220), OL, 0.012)
+        sp = 0.8
+        for (a, b) in e.get('fast', []):
+            if a <= t < b:
+                sp = 6.0
+        ang = t * sp + e['seed']
+        for k in range(4):
+            a = ang + k * math.pi / 2
+            ca, sa = math.cos(a), math.sin(a)
+            hx, hy = 0, -3.75
+            tip = (hx + ca * 2.4, hy + sa * 2.4)
+            cv.line([(hx, hy), tip], (130, 88, 52), 0.06)
+            w = 0.32
+            px, py = -sa * w, ca * w
+            cv.poly([(hx + ca * 0.5, hy + sa * 0.5), tip, (tip[0] + px, tip[1] + py), (hx + ca * 0.5 + px, hy + sa * 0.5 + py)],
+                    (250, 246, 236), OL, 0.012)
+        cv.circ(0, -3.75, 0.12, (90, 60, 40), OL, 0.01)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hive_cliff')
+def el_hive_cliff(e, t):
+    """tall sandstone cliff with a beehive hanging from a ledge at height hh; gone=t -> hive taken (solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (186, 150, 110)
+        H = e.get('h', 5.2)
+        cv.poly([(-2.0, 0.05), (2.0, 0.05), (1.7, -H * 0.6), (2.1, -H * 0.62), (1.6, -H), (-1.6, -H), (-1.9, -H * 0.5)], c, OL, 0.03)
+        for k in range(5):
+            yy = -H * (0.15 + 0.17 * k)
+            cv.line([(-1.8, yy), (1.7, yy + 0.06)], shade(c, 0.85), 0.05)
+        hh = e.get('hh', 3.4)
+        cv.poly([(1.6, -hh - 0.05), (2.7, -hh - 0.05), (2.7, -hh + 0.2), (1.6, -hh + 0.25)], shade(c, 0.92), OL, 0.02)
+        if t < e.get('gone', 1e9):
+            hive_draw(cv, 2.35, -hh + 0.25, 1.0)
+            for k in range(5):
+                a = t * 3 + k * 1.3
+                bx, by = 2.35 + math.cos(a) * 0.5, -hh + 0.7 + math.sin(a * 1.3) * 0.3
+                cv.circ(bx, by, 0.05, (250, 200, 40), OL, 0.008, 8)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+def hive_draw(cv, x, y, s):
+    """beehive hanging DOWN from (x, y)"""
+    for k in range(5):
+        r = (0.32 - abs(k - 2) * 0.06) * s
+        cv.ell(x, y + (0.1 + k * 0.16) * s, r, 0.1 * s, (226, 170, 60) if k % 2 else (240, 190, 80), OL, 0.012)
+    cv.circ(x, y + 0.55 * s, 0.07 * s, (80, 50, 30), None, 0, 10)
+
+
+@element('stone_bridge')
+def el_stone_bridge(e, t):
+    """grey stone arch bridge from D0 to D1 at x (walkable like 'bridge')"""
+    x, D0, D1, w = e['x'], e['D0'], e['D1'], e.get('width', 1.6) / 2
+
+    def deck(cv, g):
+        ground_poly(cv, [(x - w, D0 - 0.4), (x + w, D0 - 0.4), (x + w, D1 + 0.4), (x - w, D1 + 0.4)], (160, 156, 150))
+        n = int((D1 - D0 + 0.8) / 0.4)
+        for i in range(n):
+            D = D0 - 0.4 + i * 0.4
+            a, b = proj(x - w, D), proj(x + w, D)
+            cv.line([a[:2], b[:2]], (130, 126, 122), max(1, a[2] * 0.02), cap=False)
+
+    def wall(side):
+        def fn(cv, g):
+            xs = x + side * w
+            top = [proj(xs, lerp(D0 - 0.4, D1 + 0.4, i / 8), 0.55)[:2] for i in range(9)]
+            bot = [proj(xs, lerp(D0 - 0.4, D1 + 0.4, i / 8), 0.0)[:2] for i in range(9)]
+            cv.poly(top + bot[::-1], (176, 172, 166), OL, 1.2)
+            for i in range(1, 8):
+                cv.line([top[i], bot[i]], (146, 142, 138), 1.2, cap=False)
+        return fn
+    return [('decal', D1 - 0.002, deck), ('stand', D0, wall(-1)), ('stand', D0, wall(1))]
+
+
+@element('poster')
+def el_poster(e, t):
+    """wooden notice board with a festival poster: a roaring lion head + text (solid post)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for sx in (-0.7, 0.7):
+            cv.poly([(sx - 0.06, 0.05), (sx + 0.06, 0.05), (sx + 0.06, -2.2), (sx - 0.06, -2.2)], (120, 82, 50), OL, 0.018)
+        cv.poly([(-0.95, -2.4), (0.95, -2.4), (0.95, -0.9), (-0.95, -0.9)], (250, 236, 200), OL, 0.025)
+        cv.poly([(-0.95, -2.4), (0.95, -2.4), (0.95, -2.15), (-0.95, -2.15)], (220, 70, 60), None, 0)
+        for k in range(12):
+            a = k * math.pi / 6
+            cv.circ(math.cos(a) * 0.3, -1.6 + math.sin(a) * 0.3, 0.13, (196, 112, 44), None, 0, 10)
+        cv.circ(0, -1.6, 0.26, (226, 170, 80), OL, 0.012)
+        cv.ell(0, -1.48, 0.12, 0.09, (120, 40, 40), None, 0)
+        for s_ in (-1, 1):
+            cv.circ(s_ * 0.1, -1.68, 0.035, (40, 30, 24), None, 0, 8)
+        cv.text(0, -1.06, e.get('text', 'ROAR CONTEST'), 0.13, (150, 40, 30))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('drums')
+def el_drums(e, t):
+    """two big festival drums on the ground (bounce when play=[(t0,t1)])"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        play = any(a <= t < b for (a, b) in e.get('play', []))
+        for k, ox in enumerate((-0.45, 0.45)):
+            b = abs(math.sin(t * 9 + k)) * 0.04 if play else 0.0
+            cv.poly([(ox - 0.32, 0.02), (ox + 0.32, 0.02), (ox + 0.36, -0.75 - b), (ox - 0.36, -0.75 - b)], (196, 70, 50), OL, 0.018)
+            for j in range(3):
+                cv.line([(ox - 0.33, -0.15 - j * 0.25), (ox + 0.34, -0.1 - j * 0.25)], (250, 210, 80), 0.025)
+            cv.ell(ox, -0.75 - b, 0.36, 0.09, (240, 226, 196), OL, 0.014)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('baobab')
+def el_baobab(e, t):
+    """huge fat baobab tree with stubby root-like branches and a round door (Doctor Owl's clinic; solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (168, 132, 108)
+        cv.poly(bez((-1.3, 0.05), (-1.6, -2.0), (-0.8, -3.6), (-0.7, -4.4), 14) + bez((0.7, -4.4), (0.8, -3.6), (1.6, -2.0), (1.3, 0.05), 14),
+                c, OL, 0.03)
+        for (x0, y0, x1, y1, w) in ((-0.6, -4.3, -1.6, -5.2, 0.22), (-0.2, -4.4, -0.4, -5.6, 0.2), (0.3, -4.4, 0.6, -5.5, 0.2),
+                                    (0.6, -4.3, 1.7, -5.0, 0.22)):
+            cv.limb([(x0, y0), (x1, y1)], c, w, OL, 0.02)
+            cv.circ(x1, y1 - 0.2, 0.55, LEAF[int(x1 * 10) % 4], OL, 0.02, 18)
+        for k in range(4):
+            cv.line([(-0.9 + k * 0.5, -0.4), (-0.8 + k * 0.5, -3.2)], shade(c, 0.86), 0.04)
+        if e.get('door', True):
+            cv.poly(ell_pts(0, -0.95, 0.5, 0.95, 0, 24, math.pi, 2 * math.pi) + [(0.5, 0.02), (-0.5, 0.02)], (110, 70, 40), OL, 0.02)
+            cv.circ(0.3, -0.5, 0.05, (250, 200, 60), None, 0, 8)
+            cv.poly([(-0.42, -2.4), (0.42, -2.4), (0.42, -1.9), (-0.42, -1.9)], (250, 250, 250), OL, 0.014)
+            cv.poly([(-0.06, -2.34), (0.06, -2.34), (0.06, -1.96), (-0.06, -1.96)], (220, 50, 50), None, 0)
+            cv.poly([(-0.18, -2.21), (0.18, -2.21), (0.18, -2.09), (-0.18, -2.09)], (220, 50, 50), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]

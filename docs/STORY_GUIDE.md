@@ -157,3 +157,16 @@ Items: `gold_pot` (var 0 closed with coins, 1 open full of rainbow seeds, 2 empt
 `pot_lid`, `seeds`, `boulder` (centred: `s.roll(..., radius=0.5)`), `plank`, `umbrella_flip` (inside-out umbrella), `rope`.
 Note: `ok_water` is a per-actor list - add to it (`a.ok_water = getattr(a, 'ok_water', []) + [...]`), don't overwrite it in later scenes.
 
+## 9. Savanna kit (EP008)
+Cast: `meerkat` (Meeko: sandy, eye patches, green scout cap, thin tail).
+Ground: `ground='savanna'` (golden grass). Sounds: `roar` (big 2.2 s lion roar), `small_roar`, `squeak` (tiny "chee-chee").
+Giraffe neck: `actor.sp['neckfx'] = [(t0, t1, extra_len, dx, sway)]` - stretch (+) / lower (-) the neck, move the head sideways (dx m)
+and wobble it (sway); eases in/out over 0.45 s. Items stuck to the head (crown, hive) don't follow the sway - avoid sway while one is on.
+Lion mane: `actor.sp['mane_puff'] = [(t0, t1)]` = puffed-up afro mane (wind, roar).
+Elements: `acacia(scale, night)` (solid trunk), `tall_grass(scale, wind=[(t0,t1)])`, `pride_rock` (solid), `sunflowers(x0,x1,D,scale,
+shake=[(t0,t1,x0,x1)])` (hide behind a row with a lower scale so the face shows), `windmill(scale, fast=[(t0,t1)])`, `hive_cliff(h, hh, gone=t)`,
+`stone_bridge(x, D0, D1)` (walkable like `bridge`), `poster(text)`, `drums(play=[(t0,t1)])`, `baobab(door=True)` (clinic, solid),
+`lights(..., glow=0.3)` (softer glow).
+Items: `mirror`, `butterfly` (animate with changing var), `beehive`, `bees` (swarm; var >= 100 = one bee), `lantern_balloon`
+(base = rope end; on_actor dh≈0.95 for a character holding it), `trophy`, `party_hat` (var = colour).
+

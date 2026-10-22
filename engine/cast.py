@@ -58,6 +58,10 @@ CAST = {
     # ---- rainbow trail (EP007) -------------------------------------------
     # Chamko Magpie: 1.3 m, glossy BLACK head/back/wings with a blue sheen, WHITE tummy + white wing tips,
     # long black tail, grey beak, golden BOTTLE-CAP crown. Greedy for shiny things, sneaky, learns to be kind.
+    # ---- savanna (EP008) --------------------------------------------------
+    # Meeko Meerkat: 1.0 m, slim sandy fur, cream tummy, big dark eye patches, tiny round ears, thin tail with
+    # a dark tip, little GREEN scout cap. Lion's biggest fan, laughs a lot, always stands guard on tiptoes.
+    'meerkat': dict(kind='meerkat', acc='cap'),
     'magpie': dict(kind='parrot', magpie=True, H=1.3, leg=0.3, bodyH=0.48, bw=0.46, headR=0.21, arm=0.4, limb=0.11,
                    fur=(40, 44, 58), belly=(250, 250, 252), foot=(80, 80, 92)),
 }

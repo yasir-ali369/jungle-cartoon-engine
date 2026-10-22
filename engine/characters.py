@@ -65,6 +65,9 @@ def spec(kind, **kw):
         # Chick: tiny round yellow fluff ball with a hair curl.
         'chick': dict(H=0.72, leg=0.12, bodyH=0.3, bw=0.46, headR=0.2, neck=0.0, arm=0.2, limb=0.07,
                       fur=(255, 222, 70), belly=(255, 238, 140), legcol=(250, 150, 40), foot=(250, 150, 40)),
+        # Meerkat (EP008): slim sandy body, pale belly, dark eye patches, tiny round ears, thin dark-tipped tail.
+        'meerkat': dict(H=1.0, leg=0.26, bodyH=0.4, bw=0.32, headR=0.17, neck=0.04, arm=0.32, limb=0.075,
+                        fur=(206, 170, 118), belly=(242, 226, 190), foot=(150, 116, 80), legcol=(196, 160, 110)),
         'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
                             fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
     }
@@ -584,9 +587,13 @@ def head_lion(cv, sp, p, hx, hy, R):
     t = p['turn']
     back = p['back'] > 0.5
     mane = (196, 112, 44)
+    puff = 1.0
+    for (a0, a1) in sp.get('mane_puff', ()):
+        if a0 <= p['t'] < a1:
+            puff = 1.0 + 0.45 * min(1.0, (p['t'] - a0) / 0.3, (a1 - p['t']) / 0.6)
     for k in range(14):
         a = k * 2 * math.pi / 14 + 0.1
-        cv.circ(hx + math.cos(a) * R * 1.05 + t * R * 0.1, hy + math.sin(a) * R * 1.0, R * 0.42, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
+        cv.circ(hx + math.cos(a) * R * 1.05 * puff + t * R * 0.1, hy + math.sin(a) * R * 1.0 * puff - R * 0.2 * (puff - 1), R * 0.42 * puff, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
     if sp.get('acc') == 'crown' and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
         cv.push(); cv.tr(hx, hy - R * 1.25); cv.sc(1.4); IT.draw_item(cv, 'crown'); cv.pop()
     cv.ell(hx, hy, R * 0.92, R * 0.9, sp['fur'], OL, 0.022)
@@ -893,10 +900,36 @@ def draw_snowman_costume(cv, sp, p, cx, hipY):
              (x + r * 0.42, y + r * 1.8)], (60, 150, 90), OL, 0.012)
 
 
+def head_meerkat(cv, sp, p, hx, hy, R):
+    """Meeko Meerkat: pointy sandy face, big dark eye patches, tiny ears, dark nose"""
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.78 + t * R * 0.15, hy - R * 0.35, R * 0.2, shade(f, 0.8), OL, 0.012)
+    cv.ell(hx, hy, R * 0.92, R, f, OL, 0.02)
+    cv.ell(hx, hy - R * 0.55, R * 0.4, R * 0.2, shade(f, 0.88), None, 0)
+    if sp.get('acc') == 'cap':
+        cv.poly(ell_pts(hx, hy - R * 0.62, R * 0.78, R * 0.5, 0, 20, math.pi, 2 * math.pi), (70, 140, 70), OL, 0.014)
+        cv.poly([(hx - R * 0.1 + t * R * 0.4, hy - R * 0.66), (hx + R * 0.95 + t * R * 0.4, hy - R * 0.62),
+                 (hx + R * 0.95 + t * R * 0.4, hy - R * 0.54), (hx - R * 0.1 + t * R * 0.4, hy - R * 0.56)], (50, 110, 54), OL, 0.012)
+        cv.circ(hx, hy - R * 1.12, R * 0.1, (250, 210, 60), OL, 0.01)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.poly([(fx - R * 0.7, hy + R * 0.05), (fx, hy + R * 0.95), (fx + R * 0.7, hy + R * 0.05)], sp['belly'], None, 0)
+    for s_ in (-1, 1):
+        cv.ell(hx + s_ * R * 0.4 + t * R * 0.3, hy - R * 0.05, R * 0.33, R * 0.3, (90, 64, 44), None, 0, s_ * 0.5)
+    eyes(cv, sp, p, hx, hy - R * 0.05, R * 0.4, R * 0.22)
+    brows(cv, sp, p, hx, hy - R * 0.45, R * 0.4, R * 0.18)
+    cv.ell(fx, hy + R * 0.72, R * 0.13, R * 0.09, (40, 28, 24), None, 0)
+    mouth(cv, p, hx, hy + R * 0.86, R * 0.18)
+
+
 HEADS = dict(ostrich=head_ostrich, chick=head_chick, penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
-             lion=head_lion, owl=head_owl, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
+             lion=head_lion, owl=head_owl, meerkat=head_meerkat, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
 
 # ---------------------------------------------------------------- props
 def draw_prop(cv, kind, x, y, ang, sz=1.0):
@@ -992,6 +1025,11 @@ def draw_char(cv, sp, p):
             cv.ell(cx + 0.25 + wag * 0.3, hipY + 0.5, 0.04, 0.09, (60, 40, 30), None, 0)
         elif k == 'panda':
             cv.circ(cx, hipY - 0.05, 0.07, (240, 240, 236), OL, 0.015)
+        elif k == 'meerkat':
+            sx = -1 if t > 0.2 else 1
+            pts = bez((cx, hipY), (cx + sx * 0.25, hipY + 0.2), (cx + sx * (0.45 + wag), hipY + 0.15), (cx + sx * 0.6, hipY - 0.05), 12)
+            cv.limb(pts, fur, 0.06)
+            cv.circ(pts[-1][0], pts[-1][1], 0.035, (70, 50, 36), None, 0)
         elif k == 'deer':
             cv.ell(cx, hipY - 0.04, 0.06, 0.08, (250, 250, 250), OL, 0.012)
         elif k == 'parrot' and sp.get('magpie'):
@@ -1123,8 +1161,14 @@ def draw_char(cv, sp, p):
 
     # ---- neck & head
     neck = sp['neck']
-    hy = topY - neck - R * 0.85
     hxh = cx + t * 0.04
+    for (a0, a1, ext, ndx, sway) in sp.get('neckfx', ()):
+        if a0 <= p['t'] < a1:
+            u = min(1.0, (p['t'] - a0) / 0.45, (a1 - p['t']) / 0.45)
+            u = u * u * (3 - 2 * u)
+            neck += ext * u
+            hxh += ndx * u + sway * u * math.sin(p['t'] * 7)
+    hy = topY - neck - R * 0.85
     if k == 'giraffe':
         nb = (cx, topY + 0.1)
         nt = (hxh, hy + R * 0.4)

@@ -506,6 +506,34 @@ def sfx_sound(name):
         if n == 'cheer':
             out += hp(noise(len(t)), 2000) * np.minimum(1, t * 10) * np.minimum(1, (d - t) * 2) * 0.05
         return out
+    if n == 'roar':
+        # big lion ROAR: growly saw-tooth with vibrato + noise breath, swells and fades (2.2 s)
+        d = 2.2
+        t = tt(d)
+        f = 92 + 30 * np.minimum(1, t * 2) - 18 * (t / d) + 6 * np.sin(2 * np.pi * 23 * t)
+        ph = np.cumsum(f) / SR
+        saw = 2 * (ph % 1.0) - 1
+        env = np.minimum(1, t * 5) * np.minimum(1, (d - t) * 1.4)
+        growl = (1 + 0.45 * np.sin(2 * np.pi * 31 * t))
+        body = bp(saw * growl, 70, 1400) * 0.55 + bp(noise(len(t)), 200, 1800) * 0.25 * growl
+        return lp(body, 2400) * env * 0.9
+    if n == 'small_roar':
+        t = tt(0.8)
+        f = 150 + 8 * np.sin(2 * np.pi * 20 * t)
+        ph = np.cumsum(f) / SR
+        saw = 2 * (ph % 1.0) - 1
+        env = np.minimum(1, t * 8) * np.minimum(1, (0.8 - t) * 4)
+        return bp(saw, 100, 1600) * env * 0.35
+    if n == 'squeak':
+        # tiny "chee-chee": two quick high chirps
+        out = np.zeros(int(SR * 0.42))
+        for k in range(2):
+            t = tt(0.14)
+            f = 1900 + 900 * np.sin(np.pi * t / 0.14)
+            sig = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.14) * 0.28
+            j = int(k * 0.2 * SR)
+            out[j:j + len(sig)] += sig[:len(out) - j]
+        return out
     if n in ('step', 'step_heavy', 'step_soft'):
         t = tt(0.12 if n != 'step_heavy' else 0.2)
         if n == 'step_heavy':

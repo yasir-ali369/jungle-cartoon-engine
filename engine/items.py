@@ -8,7 +8,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
               'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark',
-              'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope']
+              'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope',
+              'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -420,5 +421,51 @@ def draw_item(cv, kind, var=0):
         else:
             for k in range(3):
                 cv.ell(0, -0.12, 0.12 - k * 0.025, 0.1 - k * 0.02, None if False else (200, 160, 100), OL, 0.01)
+    elif kind == 'mirror':
+        cv.line([(0, 0.04), (0, -0.16)], (150, 96, 50), 0.035)
+        cv.ell(0, -0.32, 0.15, 0.18, (220, 170, 70), OL, 0.014)
+        cv.ell(0, -0.32, 0.12, 0.15, (190, 226, 244), None, 0)
+        cv.line([(-0.06, -0.4), (0.03, -0.24)], (250, 252, 255), 0.02)
+    elif kind == 'butterfly':
+        f = 0.5 + 0.5 * math.sin(var * 1.7)
+        for sx in (-1, 1):
+            cv.ell(sx * 0.07 * (0.4 + f * 0.6), -0.06, 0.07 * (0.4 + f * 0.6), 0.08, (250, 130, 60), OL, 0.008)
+            cv.ell(sx * 0.05 * (0.4 + f * 0.6), 0.02, 0.05 * (0.4 + f * 0.6), 0.05, (250, 200, 60), OL, 0.008)
+        cv.ell(0, -0.02, 0.015, 0.08, (60, 40, 30), None, 0)
+    elif kind == 'beehive':
+        for k in range(5):
+            r = 0.2 - abs(k - 2) * 0.04
+            cv.ell(0, -0.08 - k * 0.1, r, 0.065, (226, 170, 60) if k % 2 else (240, 190, 80), OL, 0.01)
+        cv.circ(0, -0.18, 0.04, (80, 50, 30), None, 0, 8)
+    elif kind == 'bees':
+        # a little angry swarm (var animates it); var >= 100 = ONE bee
+        for k in range(7 if var < 100 else 1):
+            a = var * 0.9 + k * 0.9
+            x, y = math.cos(a) * 0.35 * (0.6 + 0.4 * math.sin(k)), math.sin(a * 1.4) * 0.22
+            cv.circ(x, y, 0.045, (250, 200, 40), OL, 0.008, 8)
+            cv.line([(x - 0.02, y), (x + 0.02, y)], (40, 30, 20), 0.012)
+            cv.ell(x - 0.01, y - 0.05, 0.03, 0.02, (236, 246, 255), OL, 0.004)
+    elif kind == 'lantern_balloon':
+        # big paper lantern balloon (base = bottom of the hanging rope, ~3.2 m tall at scale 1)
+        cv.line([(0, 0.0), (0, -1.5)], (200, 160, 100), 0.03)
+        cv.ell(0, -2.4, 0.75, 0.95, (240, 96, 70), OL, 0.025)
+        for k in (-0.45, 0.0, 0.45):
+            cv.line(qbez((k, -1.55), (k * 1.6, -2.4), (k, -3.25), 10), (200, 60, 50), 0.02)
+        cv.poly([(-0.45, -1.55), (0.45, -1.55), (0.3, -1.4), (-0.3, -1.4)], (250, 210, 80), OL, 0.012)
+        cv.ell(-0.25, -2.7, 0.12, 0.22, (255, 190, 150), None, 0, 0.3)
+        cv.poly([(-0.25, -3.25), (0.25, -3.25), (0.18, -3.4), (-0.18, -3.4)], (250, 210, 80), OL, 0.012)
+    elif kind == 'trophy':
+        cv.poly([(-0.12, 0.02), (0.12, 0.02), (0.08, -0.06), (-0.08, -0.06)], (150, 96, 50), OL, 0.01)
+        cv.line([(0, -0.06), (0, -0.16)], (250, 200, 50), 0.03)
+        cv.poly(ell_pts(0, -0.26, 0.15, 0.13, 0, 16, 0, math.pi) + [(-0.15, -0.3), (0.15, -0.3)], (250, 200, 50), OL, 0.012)
+        for sx in (-1, 1):
+            cv.line(qbez((sx * 0.14, -0.28), (sx * 0.24, -0.26), (sx * 0.12, -0.18), 6), (250, 200, 50), 0.02)
+        cv.circ(-0.05, -0.28, 0.025, (255, 244, 180), None, 0, 8)
+    elif kind == 'party_hat':
+        col = [(240, 80, 80), (80, 160, 240), (250, 200, 60), (120, 210, 90)][var % 4]
+        cv.poly([(-0.13, 0.0), (0.13, 0.0), (0.0, -0.36)], col, OL, 0.012)
+        cv.circ(0, -0.37, 0.04, (255, 255, 255), OL, 0.008, 8)
+        for k in range(3):
+            cv.circ(-0.05 + k * 0.05, -0.08 - k * 0.08, 0.02, (255, 255, 255), None, 0, 6)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
