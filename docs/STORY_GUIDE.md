@@ -143,3 +143,17 @@ bounce=[(t0,t1)])`, `geyser(erupt=[(t0,t1)])`, `steam`, `nest`.
 Items: `big_egg` (var 0 whole, 1 crack, 2 big cracks, 3 top hatched off; base at ground, use scale 1.1), `eggshell`.
 Mode `upside`: hang upside down from where the feet are (e.g. from a bridge) - pair with `ok_water`.
 Swimmers now sit in a rounded water patch with a ripple ring.
+
+## 8. Rainbow trail kit (EP007)
+Cast: `magpie` (Chamko: black + white, blue sheen, long tail, golden bottle-cap crown; it is kind='parrot' with magpie=True).
+Skies/grounds: `sky='rainy'` (grey sky, use with rain=True), `ground='tea'`, `ground='canyon'` (red sand, darker at night).
+Elements: `rainbow(x, D=60, r, appear=t, glint=True, moves=[(t,x),...])` (far sky arc; moves = the rainbow slides away),
+`tea_rows(x0,x1,D0,D1,rows,lift)`, `paddy(x0,x1,D0,D1,flow)` (shallow WATER - checker treats it as water), `rice(x0,x1,D0,D1,rows)`,
+`petals(n)` (falling pink petals over the frame), `blossom_tree(scale)` (solid), `red_mesa(h,w,dark)` (solid), `rock_arch` (background),
+`coral(color)` (solid), `starfish`, `rainbow_flowers(x,D,w,n,scale,grow=(t0,t1))` (grows from nothing), `mural` (wall painting of the
+rainbow + pot, solid), `mirage(x,D,r,show=(t0,t1))` (fake desert pond, NOT water), `shine(x,D,h,show=)` (treasure glint).
+Sign: `sign(..., flips=[(t0,t1)], spin=[(t0,t1)])` = arrow turned the other way / spinning; `left=True` points left.
+Items: `gold_pot` (var 0 closed with coins, 1 open full of rainbow seeds, 2 empty, 3 upside-down helmet: on_actor dh≈head top),
+`pot_lid`, `seeds`, `boulder` (centred: `s.roll(..., radius=0.5)`), `plank`, `umbrella_flip` (inside-out umbrella), `rope`.
+Note: `ok_water` is a per-actor list - add to it (`a.ok_water = getattr(a, 'ok_water', []) + [...]`), don't overwrite it in later scenes.
+

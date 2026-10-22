@@ -7,7 +7,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'basket', 'book', 'map', 'umbrella', 'honey', 'fish', 'bucket', 'drum', 'ice_cream',
               'lollipop', 'wand', 'crown', 'letter', 'juice', 'watermelon', 'leaf', 'magnifier',
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
-              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark']
+              'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark',
+              'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -355,5 +356,69 @@ def draw_item(cv, kind, var=0):
         cv.ell(0, 0.0, 0.42, 0.1, (140, 96, 58), OL, 0.016)
         for (ox, r) in ((-0.3, 0.05), (0.25, 0.06), (0.05, 0.04)):
             cv.circ(ox, -0.02, r, (120, 82, 48), None, 0, 10)
+    elif kind == 'gold_pot' and var == 3:
+        # EMPTY pot worn UPSIDE DOWN like a helmet: origin = top of the pot, it hangs down 0.5 m over the head
+        body = (64, 58, 54)
+        cv.poly(bez((-0.26, 0.42), (-0.42, 0.2), (-0.32, 0.0), (0.0, 0.0), 10) +
+                bez((0.0, 0.0), (0.32, 0.0), (0.42, 0.2), (0.26, 0.42), 10), body, OL, 0.016)
+        cv.ell(0, 0.42, 0.29, 0.07, shade(body, 1.3), OL, 0.014)
+        cv.ell(-0.12, 0.16, 0.05, 0.1, shade(body, 1.6), None, 0, -0.3)
+        for sx in (-1, 1):
+            cv.ell(sx * 0.33, 0.3, 0.05, 0.07, shade(body, 1.2), OL, 0.012)
+    elif kind == 'gold_pot':
+        # EP007 treasure pot (base at ground, ~0.5 m tall at scale 1). var 0 closed + glowing coins peeking,
+        # var 1 lid off: full of shiny rainbow SEEDS, var 2 empty (hat gag: worn upside down, use rot)
+        body = (64, 58, 54)
+        cv.poly(bez((-0.26, -0.42), (-0.42, -0.2), (-0.32, 0.0), (0.0, 0.0), 10) +
+                bez((0.0, 0.0), (0.32, 0.0), (0.42, -0.2), (0.26, -0.42), 10), body, OL, 0.016)
+        cv.ell(0, -0.42, 0.29, 0.07, shade(body, 1.3), OL, 0.014)
+        cv.ell(-0.12, -0.22, 0.05, 0.1, shade(body, 1.6), None, 0, 0.3)
+        for sx in (-1, 1):
+            cv.ell(sx * 0.33, -0.3, 0.05, 0.07, shade(body, 1.2), OL, 0.012)
+        if var == 0:
+            for k in range(6):
+                cv.circ(-0.2 + k * 0.08, -0.46 - 0.04 * (k % 2), 0.055, (255, 206, 50), OL, 0.008, 10)
+            cv.ell(0, -0.5, 0.25, 0.06, (230, 180, 60), OL, 0.012)
+            cv.circ(0, -0.57, 0.04, (255, 214, 70), OL, 0.01, 10)
+        elif var == 1:
+            cv.ell(0, -0.43, 0.25, 0.055, (40, 34, 30), None, 0)
+            for k in range(14):
+                a = k * 2.4
+                cv.circ(math.cos(a) * 0.17 * (k % 3 + 1) / 3, -0.45 + math.sin(a) * 0.03 - 0.02 * (k % 2), 0.035,
+                        [(236, 64, 64), (250, 150, 50), (252, 222, 70), (96, 196, 90), (70, 150, 236), (90, 96, 210), (170, 100, 220)][k % 7], OL, 0.006, 8)
+    elif kind == 'pot_lid':
+        cv.ell(0, -0.04, 0.25, 0.06, (230, 180, 60), OL, 0.012)
+        cv.circ(0, -0.11, 0.04, (255, 214, 70), OL, 0.01, 10)
+    elif kind == 'seeds':
+        # a handful of rainbow seeds
+        for k in range(7):
+            a = k * 0.9
+            cv.circ(math.cos(a) * 0.05, -0.04 + math.sin(a) * 0.03, 0.03,
+                    [(236, 64, 64), (250, 150, 50), (252, 222, 70), (96, 196, 90), (70, 150, 236), (90, 96, 210), (170, 100, 220)][k], OL, 0.006, 8)
+    elif kind == 'boulder':
+        # big round red canyon boulder; centred (roll with radius 0.5 at scale 1)
+        cv.circ(0, 0, 0.5, (190, 104, 72), OL, 0.022, 28)
+        cv.ell(-0.16, -0.18, 0.16, 0.1, (214, 136, 100), None, 0, -0.4)
+        for (x, y) in ((0.18, 0.12), (-0.2, 0.2), (0.25, -0.2)):
+            cv.circ(x, y, 0.06, (160, 86, 60), None, 0, 10)
+    elif kind == 'plank':
+        cv.poly([(-0.45, -0.05), (0.45, -0.05), (0.45, 0.05), (-0.45, 0.05)], (170, 120, 70), OL, 0.012)
+        for x in (-0.3, 0.1, 0.32):
+            cv.line([(x, -0.03), (x + 0.1, -0.02)], (120, 82, 48), 0.008)
+    elif kind == 'umbrella_flip':
+        # umbrella blown INSIDE OUT by the wind
+        cv.line([(0, 0.05), (0, -0.8)], (100, 70, 40), 0.02)
+        cv.poly(ell_pts(0, -0.8, 0.42, 0.28, 0, 20, 0, math.pi) + [(-0.42, -0.8), (0.42, -0.8)], (90, 170, 70), OL, 0.016)
+        cv.poly([(-0.42, -0.8), (-0.52, -1.0), (-0.3, -0.86)], (90, 170, 70), OL, 0.012)
+        cv.poly([(0.42, -0.8), (0.52, -1.0), (0.3, -0.86)], (90, 170, 70), OL, 0.012)
+        for k in (-0.21, 0, 0.21):
+            cv.line([(0, -0.6), (k, -0.8)], (60, 130, 50), 0.01)
+    elif kind == 'rope':
+        # coiled rope (hold) ; var 1 = a long rope line thrown to the right (2 m)
+        if var == 1:
+            cv.line(qbez((0, -0.05), (1.0, -0.6), (2.0, 0.1), 16), (200, 160, 100), 0.03)
+        else:
+            for k in range(3):
+                cv.ell(0, -0.12, 0.12 - k * 0.025, 0.1 - k * 0.02, None if False else (200, 160, 100), OL, 0.01)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)

@@ -44,7 +44,7 @@ def draw_background(cv, loc, t):
         cv.circ(sx, sy, 60, (255, 240, 200) if loc.sky == 'day' else (255, 190, 120), None, 0)
         cv.circ(sx, sy, 44, (255, 252, 230) if loc.sky == 'day' else (255, 220, 150), None, 0)
     if loc.sky != 'night':
-        cc = (255, 250, 244) if loc.sky == 'day' else (255, 210, 190)
+        cc = {'day': (255, 250, 244), 'rainy': (206, 212, 222)}.get(loc.sky, (255, 210, 190))
         for i, (cx, ch) in enumerate([(-60, 55), (-20, 70), (25, 60), (70, 75)]):
             bx, by, s = proj(cx + t * 0.25, 160, ch)
             for (ox, oy, r) in [(-1.0, 0, 0.9), (0, -0.4, 1.2), (1.1, 0, 0.9), (0.4, 0.3, 0.8), (-0.5, 0.3, 0.8)]:
@@ -58,6 +58,10 @@ def draw_background(cv, loc, t):
     if snowy:
         hc = mix(hc, (230, 238, 250) if loc.sky != 'night' else (120, 140, 180), 0.75)
         cc = mix(cc, (210, 224, 242) if loc.sky != 'night' else (96, 116, 160), 0.7)
+    if loc.ground == 'canyon':
+        nt = 0.45 if loc.sky == 'night' else 1.0
+        hc = mix(hc, shade((196, 120, 90), nt), 0.7)
+        cc = mix(cc, shade((176, 100, 74), nt), 0.75)
     pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
     pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
     cv.poly(pts, hc, None, 0)
@@ -76,6 +80,10 @@ def draw_background(cv, loc, t):
         gcols = [mix(c, (236, 210, 150), 0.75) for c in gcols]
     elif loc.ground == 'jungle':
         gcols = [shade(c, 0.85) for c in gcols]
+    elif loc.ground == 'canyon':
+        gcols = [mix(c, (214, 134, 92) if loc.sky != 'night' else (92, 62, 78), 0.82) for c in gcols]
+    elif loc.ground == 'tea':
+        gcols = [mix(c, (120, 160, 70), 0.35) for c in gcols]
     depths = [40, 20, 12, 8, 5, 3, 1.0]
     prev = H0 - 4
     for D, c in zip(depths, gcols):
@@ -151,7 +159,7 @@ def far_pine(cv, loc, x, D, h, r):
 
 
 def far_tint(loc, c, k=0.35):
-    tgt = (120, 160, 130) if loc.sky == 'day' else ((170, 130, 120) if loc.sky == 'sunset' else (40, 60, 80))
+    tgt = (120, 160, 130) if loc.sky in ('day', 'rainy') else ((170, 130, 120) if loc.sky == 'sunset' else (40, 60, 80))
     return mix(c, tgt, k)
 
 
@@ -884,7 +892,12 @@ def el_sign(e, t):
         txt = e.get('text', 'HELLO')
         w = max(0.7, len(txt) * 0.11)
         cv.poly([(-0.06, 0), (0.06, 0), (0.06, -1.3), (-0.06, -1.3)], (120, 82, 50), OL, 0.02)
-        cv.poly([(-w / 2, -1.6), (w / 2, -1.6), (w / 2 + 0.12, -1.38), (w / 2, -1.15), (-w / 2, -1.15)], (214, 166, 100), OL, 0.022)
+        # flips=[(t0, t1)]: someone turned the arrow around (points LEFT during that window); spin=t -> spinning
+        fl = any(a <= t < b for (a, b) in e.get('flips', []))
+        d = -1 if (e.get('left', False) != fl) else 1
+        if any(a <= t < b for (a, b) in e.get('spin', [])):
+            d = math.cos(t * 14)
+        cv.poly([(-d * w / 2, -1.6), (d * w / 2, -1.6), (d * (w / 2 + 0.12), -1.38), (d * w / 2, -1.15), (-d * w / 2, -1.15)], (214, 166, 100), OL, 0.022)
         cv.text(0, -1.38, txt, 0.15, (92, 50, 24))
         cv.pop()
     return [('stand', e['D'], fn)]
@@ -1601,3 +1614,347 @@ def el_nest(e, t):
             cv.line([(x0, y0), (x0 + rng.uniform(-0.4, 0.4), y0 + rng.uniform(-0.12, 0.12))], (120, 84, 46), 0.03)
         cv.pop()
     return [('stand', e['D'], fn)]
+
+
+# ======================================================================= rainbow trail kit (EP007)
+RAINBOW = [(236, 64, 64), (250, 150, 50), (252, 222, 70), (96, 196, 90), (70, 150, 236), (90, 96, 210), (170, 100, 220)]
+
+
+def _keyed(ks, t, default):
+    """piecewise-smooth value from [(t, v), ...] keys (holds outside)"""
+    if not ks:
+        return default
+    if t <= ks[0][0]:
+        return ks[0][1]
+    for (a, va), (b, vb) in zip(ks, ks[1:]):
+        if a <= t < b:
+            return lerp(va, vb, sstep((t - a) / max(1e-6, b - a)))
+    return ks[-1][1]
+
+
+@element('rainbow')
+def el_rainbow(e, t):
+    """big rainbow arc far away. x/D = centre foot point, r = radius (m). moves=[(t, x)] slides it sideways
+    (the 'rainbow keeps moving away' gag), appear=t draws it in over 1.6 s, glint=True sparkles at the right foot."""
+    def fn(cv, g):
+        ap = e.get('appear', -1e9)
+        if t < ap:
+            return
+        grow = min(1.0, (t - ap) / 1.6)
+        x = _keyed(e.get('moves', []), t, e['x'])
+        D, r = e['D'], e.get('r', 14.0)
+        frame(cv, x, D)
+        bw = r * 0.045
+        a1 = math.pi * grow
+        night = False
+        for k, col in enumerate(RAINBOW):
+            ro, ri = r - k * bw, r - (k + 1) * bw
+            c = mix(col, (220, 236, 246), 0.28)
+            n = 40
+            outer = [(-math.cos(a1 * i / n) * ro, -math.sin(a1 * i / n) * ro) for i in range(n + 1)]
+            inner = [(-math.cos(a1 * i / n) * ri, -math.sin(a1 * i / n) * ri) for i in range(n + 1)]
+            cv.poly(outer + inner[::-1], c, None, 0)
+        if e.get('glint') and grow >= 1.0:
+            fx = r - bw * 3.5
+            for k in range(3):
+                ph = (t * 1.3 + k / 3) % 1.0
+                cv.circ(fx + (k - 1) * bw * 2.2, -ph * bw * 6, bw * (0.9 - ph * 0.6), (255, 240, 150), None, 0, 10)
+            glow_at(cv, g, fx, -bw, bw * 1.6 * (0.8 + 0.2 * math.sin(t * 6)), (255, 220, 90))
+        cv.pop()
+    return [('decal', 999.0 + e['D'], fn)]
+
+
+@element('tea_rows')
+def el_tea_rows(e, t):
+    """rows of round-topped tea hedges climbing a hill (x0..x1, rows from D0 to D1)"""
+    out = []
+    n = e.get('rows', 4)
+    for i in range(n):
+        D = lerp(e['D0'], e['D1'], i / max(1, n - 1))
+        lift = e.get('lift', 0.0) * i
+
+        def fn(cv, g, D=D, i=i, lift=lift):
+            x0, x1 = e['x0'], e['x1']
+            pts_top = []
+            for j in range(61):
+                xx = lerp(x0, x1, j / 60)
+                hh = lift + 0.75 + 0.08 * math.sin(xx * 3.1 + i)
+                pts_top.append(proj(xx, D, hh)[:2])
+            base = [proj(x1, D, lift)[:2], proj(x0, D, lift)[:2]]
+            col = LEAF[(i + 2) % 4] if i % 2 == 0 else shade(LEAF[2], 1.12)
+            if lift > 0:
+                cv.poly([proj(x0, D, 0)[:2], proj(x1, D, 0)[:2], proj(x1, D, lift)[:2], proj(x0, D, lift)[:2]], (150, 116, 76), None, 0)
+            cv.poly(pts_top + base, col, OL, 1.2)
+            rng = random.Random(e['seed'] + i)
+            for k in range(40):
+                xx = rng.uniform(x0, x1)
+                bx, by, s = proj(xx, D, lift + rng.uniform(0.25, 0.7))
+                cv.circ(bx, by, s * 0.05, shade(col, 1.22), None, 0, 8)
+        out.append(('stand', D, fn))
+    return out
+
+
+@element('paddy')
+def el_paddy(e, t):
+    """flooded rice field: shallow water rectangle (x0..x1, D0..D1) with mud banks, rice tufts and ripples (water!)"""
+    def fn(cv, g):
+        x0, x1, D0, D1 = e['x0'], e['x1'], e['D0'], e['D1']
+        ground_poly(cv, [(x0 - 0.35, D0 - 0.3), (x1 + 0.35, D0 - 0.3), (x1 + 0.35, D1 + 0.3), (x0 - 0.35, D1 + 0.3)], (140, 108, 70))
+        ground_poly(cv, [(x0, D0), (x1, D0), (x1, D1), (x0, D1)], (96, 168, 190))
+        ground_poly(cv, [(x0 + 0.3, D0 + 0.25), (x1 - 0.3, D0 + 0.25), (x1 - 0.3, D1 - 0.3), (x0 + 0.3, D1 - 0.3)], (122, 190, 212))
+        flow = e.get('flow', 0.7)
+        rng = random.Random(e['seed'])
+        for i in range(70):
+            D = rng.uniform(D0 + 0.2, D1 - 0.2)
+            x = x0 + ((rng.uniform(0, 1) * (x1 - x0) + t * flow * rng.uniform(0.6, 1.1)) % (x1 - x0))
+            a, b = proj(x, D), proj(min(x1, x + 0.6), D)
+            cv.line([a[:2], b[:2]], (210, 236, 248), max(1.0, a[2] * 0.025), cap=False)
+        # sky reflection streaks
+        for k in range(3):
+            Dk = lerp(D0, D1, 0.25 + 0.25 * k)
+            pts = [(xx, Dk + 0.06 * math.sin(xx * 1.2 - t * 1.4 + k)) for xx in [lerp(x0, x1, j / 30) for j in range(31)]]
+            cv.line([proj(a, b)[:2] for a, b in pts], (176, 222, 240), max(1.0, proj(0, Dk)[2] * 0.02), cap=False)
+    return [('decal', e['D1'] + 0.3, fn)]
+
+
+@element('rice')
+def el_rice(e, t):
+    """rice seedling tufts in rows inside a paddy (stand; purely decorative, nobody walks there)"""
+    out = []
+    x0, x1, D0, D1 = e['x0'], e['x1'], e['D0'], e['D1']
+    rows = e.get('rows', 4)
+    for i in range(rows):
+        D = lerp(D0, D1, (i + 0.5) / rows)
+
+        def fn(cv, g, D=D, i=i):
+            n = int((x1 - x0) / 0.7)
+            for j in range(n):
+                xx = x0 + 0.35 + j * 0.7 + (0.2 if i % 2 else 0)
+                if e.get('gap') and e['gap'][0] < xx < e['gap'][1]:
+                    continue
+                frame(cv, xx, D)
+                sw = math.sin(t * 1.8 + xx * 0.7) * 0.05
+                for k in range(5):
+                    a = -0.5 + k * 0.25
+                    cv.line(qbez((0, 0.02), (a * 0.2, -0.25), (a * 0.45 + sw, -0.5 - 0.05 * (k % 2)), 6),
+                            LEAF[(k + i) % 4] if k % 2 else (120, 186, 80), 0.035)
+                cv.pop()
+        out.append(('stand', D, fn))
+    return out
+
+
+@element('petals')
+def el_petals(e, t):
+    """pink blossom petals drifting down through the whole frame (in front of everything)"""
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        x0, y0, x1, y1 = -300, CAM.cy - 420 / CAM.Z, 1580, CAM.cy + 420 / CAM.Z
+        for i in range(e.get('n', 70)):
+            sp = rng.uniform(35, 70)
+            ph = rng.uniform(0, 1)
+            x = x0 + ((rng.uniform(0, 1) * (x1 - x0) + t * 30 + math.sin(t * 1.1 + i) * 30) % (x1 - x0))
+            y = y0 + ((ph * (y1 - y0) + t * sp) % (y1 - y0))
+            a = t * 2 + i
+            cv.ell(x, y, 5.0, 2.6, (250, 186, 210) if i % 3 else (255, 220, 232), None, 0, a)
+    return [('stand', 0.5, fn)]
+
+
+@element('blossom_tree')
+def el_blossom_tree(e, t):
+    """cherry blossom tree: dark curvy trunk, big PINK cloud canopy (solid trunk)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        tc = (96, 64, 56)
+        cv.limb(bez((0, 0.05), (-0.2, -1.4), (0.3, -2.4), (0.1, -3.6), 12), tc, 0.36, OL, 0.025)
+        cv.limb(qbez((0.15, -2.5), (0.9, -2.9), (1.4, -3.6), 8), tc, 0.16, OL, 0.02)
+        cv.limb(qbez((0.1, -2.9), (-0.7, -3.2), (-1.2, -3.9), 8), tc, 0.14, OL, 0.02)
+        pinks = [(250, 170, 200), (246, 150, 186), (252, 196, 216), (238, 136, 176)]
+        k = e['seed']
+        for j, (ox, oy, r) in enumerate([(-1.3, -4.0, 1.1), (1.3, -4.0, 1.1), (0, -4.9, 1.4), (-0.4, -3.7, 0.9),
+                                         (0.8, -5.2, 0.9), (-1.0, -5.0, 0.8), (1.9, -3.4, 0.7)]):
+            cv.circ(ox, oy, r, pinks[(j + k) % 4], OL, 0.03, 22)
+            cv.circ(ox - r * 0.3, oy - r * 0.3, r * 0.35, (255, 226, 236), None, 0, 12)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('red_mesa')
+def el_red_mesa(e, t):
+    """tall flat-topped red rock pillar of a canyon (background, solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        h, w = e.get('h', 5.0), e.get('w', 1.6)
+        c = (200, 104, 70) if not e.get('dark') else (176, 88, 62)
+        cv.poly([(-w, 0.05), (w, 0.05), (w * 0.85, -h * 0.55), (w * 0.95, -h * 0.7), (w * 0.7, -h), (-w * 0.75, -h),
+                 (-w * 0.9, -h * 0.6), (-w * 0.82, -h * 0.4)], c, OL, 0.03)
+        for k in range(4):
+            yy = -h * (0.2 + 0.2 * k)
+            cv.line([(-w * 0.82, yy), (w * 0.85, yy + 0.08)], shade(c, 0.82), 0.06)
+        cv.poly([(w * 0.2, 0.05), (w, 0.05), (w * 0.85, -h * 0.55), (w * 0.95, -h * 0.7), (w * 0.7, -h), (w * 0.35, -h)],
+                shade(c, 0.86), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('rock_arch')
+def el_rock_arch(e, t):
+    """huge red sandstone arch (background D 14-20); characters walk under it in front"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (206, 112, 74)
+        W, H = 5.0, 5.4
+        outer = [(-W, 0.05)] + [(-math.cos(a) * W, -math.sin(a) * H) for a in [math.pi * i / 30 for i in range(31)]] + [(W, 0.05)]
+        inner = [(math.cos(a) * (W - 1.3), -math.sin(a) * (H - 1.4)) for a in [math.pi * i / 30 for i in range(31)]]
+        cv.poly(outer + [(W - 1.3, 0.05)] + inner + [(-(W - 1.3), 0.05)], c, OL, 0.035)
+        for k in range(5):
+            a = math.pi * (0.15 + 0.17 * k)
+            cv.line([(-math.cos(a) * (W - 0.2), -math.sin(a) * (H - 0.2)), (-math.cos(a) * (W - 1.1), -math.sin(a) * (H - 1.2))],
+                    shade(c, 0.8), 0.07)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('coral')
+def el_coral(e, t):
+    """pink / orange coral rocks on the beach"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        col = e.get('color', (250, 130, 120))
+        cv.poly(bez((-0.6, 0.02), (-0.7, -0.5), (0.3, -0.7), (0.65, 0.02), 14), (196, 170, 150), OL, 0.02)
+        for k in range(5):
+            bx = -0.4 + k * 0.2
+            cv.limb(qbez((bx, -0.3), (bx + 0.15 * math.sin(k), -0.7), (bx + 0.1 * (k - 2), -0.95 - 0.1 * (k % 2)), 6),
+                    col, 0.09, OL, 0.012)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('starfish')
+def el_starfish(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            r = 0.2 if k % 2 == 0 else 0.08
+            pts.append((math.cos(a) * r, math.sin(a) * r * 0.45 - 0.01))
+        cv.poly(pts, e.get('color', (250, 150, 60)), OL, 0.01)
+        cv.pop()
+    return [('decal', e['D'], fn)]
+
+
+@element('rainbow_flowers')
+def el_rainbow_flowers(e, t):
+    """a garden bed of tall flowers in all 7 rainbow colours. grow=(t0,t1): sprouts grow from nothing"""
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        g0, g1 = e.get('grow', (-2, -1))
+        u = clamp((t - g0) / max(0.01, g1 - g0))
+        if u <= 0:
+            return
+        for i in range(e.get('n', 14)):
+            fx = e['x'] + rng.uniform(-1, 1) * e.get('w', 1.6)
+            fD = e['D'] + rng.uniform(-0.4, 0.4)
+            col = RAINBOW[i % 7]
+            hh = rng.uniform(0.55, 0.85) * e.get('scale', 1.0)
+            frame(cv, fx, fD)
+            sw = math.sin(t * 1.5 + i) * 0.03
+            top = -hh * u
+            cv.line([(0, 0), (sw, top)], (70, 140, 60), 0.035)
+            cv.ell(0.08, top * 0.5, 0.09, 0.035, (90, 170, 60), None, 0, -0.5)
+            if u > 0.6:
+                q = (u - 0.6) / 0.4
+                for k in range(6):
+                    a = k * 1.047 + i
+                    cv.circ(sw + math.cos(a) * 0.085 * q, top + math.sin(a) * 0.085 * q, 0.07 * q, col, OL, 0.008, 10)
+                cv.circ(sw, top, 0.05 * q, (255, 230, 90), None, 0, 10)
+            cv.pop()
+    return [('stand', e['D'] + 0.4, fn)]
+
+
+@element('mural')
+def el_mural(e, t):
+    """old stone wall with a painted picture: a rainbow ending at a golden pot (solid)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        W, H = 1.9, 2.1
+        cv.poly([(-W, 0.05), (W, 0.05), (W, -H), (-W, -H)], (176, 168, 156), OL, 0.03)
+        rng = random.Random(e['seed'])
+        for row in range(6):
+            yy = -H + row * 0.36
+            cv.line([(-W, yy), (W, yy)], (150, 142, 132), 0.02)
+            for k in range(6):
+                xx = -W + (k + 0.5 * (row % 2)) * 0.75
+                if -W < xx < W:
+                    cv.line([(xx, yy), (xx, yy + 0.36)], (150, 142, 132), 0.02)
+        cv.poly([(-W * 0.8, -0.3), (W * 0.8, -0.3), (W * 0.8, -H + 0.25), (-W * 0.8, -H + 0.25)], (226, 236, 240), OL, 0.02)
+        r = 1.15
+        for k, col in enumerate(RAINBOW):
+            ro, ri = r - k * 0.085, r - (k + 1) * 0.085
+            outer = [(-0.5 - math.cos(a) * ro, -0.45 - math.sin(a) * ro * 0.9) for a in [math.pi * i / 24 for i in range(25)]]
+            inner = [(-0.5 - math.cos(a) * ri, -0.45 - math.sin(a) * ri * 0.9) for a in [math.pi * i / 24 for i in range(25)]]
+            cv.poly(outer + inner[::-1], col, None, 0)
+        # the golden pot at the right foot
+        px = -0.5 + r - 0.3
+        cv.poly([(px - 0.28, -0.75), (px + 0.28, -0.75), (px + 0.22, -0.4), (px - 0.22, -0.4)], (80, 70, 60), OL, 0.012)
+        for k in range(5):
+            cv.circ(px - 0.2 + k * 0.1, -0.78 - (k % 2) * 0.05, 0.06, (255, 206, 50), OL, 0.008, 10)
+        sp = 0.6 + 0.4 * math.sin(t * 5)
+        for k in range(4):
+            a = k * math.pi / 2 + t
+            cv.line([(px, -1.0), (px + math.cos(a) * 0.18 * sp, -1.0 + math.sin(a) * 0.18 * sp)], (255, 230, 120), 0.03)
+        glow_at(cv, g, px, -0.8, 0.12 * sp, (255, 220, 100))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('mirage')
+def el_mirage(e, t):
+    """shimmering fake pond in the hot desert (NOT water - it vanishes). show=(t0, t1) visible window"""
+    def fn(cv, g):
+        a, b = e.get('show', (-1e9, 1e9))
+        if not (a <= t < b):
+            return
+        fade = clamp(min(t - a, b - t) / 0.6)
+        x, D, r = e['x'], e['D'], e.get('r', 1.8)
+        rd = r * 0.3
+        for k in range(3):
+            q = 1 - k * 0.28
+            wob = 0.06 * math.sin(t * 7 + k)
+            pts = [(x + r * q * math.cos(u) + wob, D + rd * q * math.sin(u)) for u in [2 * math.pi * i / 40 for i in range(40)]]
+            cv.poly([proj(aa, bb)[:2] for aa, bb in pts], mix((214, 134, 92), [(120, 190, 230), (150, 210, 240), (190, 230, 250)][k], fade), None, 0)
+        for k in range(4):
+            yy = 0.2 + k * 0.25
+            pts = [proj(x - r + i * (2 * r / 20), D, yy + 0.05 * math.sin(i + t * 9 + k))[:2] for i in range(21)]
+            cv.line(pts, mix((214, 134, 92), (236, 220, 200), fade * 0.6), 1.4, cap=False)
+    return [('decal', e['D'] + 0.5, fn)]
+
+
+@element('shine')
+def el_shine(e, t):
+    """twinkling golden shine at (x, D, h) during show=(t0, t1) (treasure glint)"""
+    def fn(cv, g):
+        a, b = e.get('show', (-1e9, 1e9))
+        if not (a <= t < b):
+            return
+        frame(cv, e['x'], e['D'], e.get('h', 0.5))
+        sc = e.get('scale', 1.0)
+        p = 0.6 + 0.4 * math.sin(t * 6)
+        for k in range(4):
+            ang = k * math.pi / 4 + t * 0.8
+            L = (0.5 if k % 2 == 0 else 0.3) * p * sc
+            cv.line([(-math.cos(ang) * L, -math.sin(ang) * L), (math.cos(ang) * L, math.sin(ang) * L)], (255, 240, 160), 0.05 * sc)
+        cv.circ(0, 0, 0.08 * sc, (255, 252, 220), None, 0, 10)
+        glow_at(cv, g, 0, 0, 0.25 * p * sc, (255, 220, 100))
+        cv.pop()
+    return [('stand', e['D'] - 0.3, fn)]

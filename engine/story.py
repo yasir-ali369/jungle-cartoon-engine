@@ -501,7 +501,8 @@ class Story:
 
     # ---------------------------------------------------------------- logic checks
     SOLID = {'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
-             'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5}
+             'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5,
+             'blossom_tree': 0.4, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8}
     WET_OK = ('giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
@@ -526,6 +527,8 @@ class Story:
             k = e['kind']
             if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:
                 return 'river'
+            if k == 'paddy' and e['x0'] + 0.1 < x < e['x1'] - 0.1 and e['D0'] + 0.1 < D < e['D1'] - 0.1:
+                return 'paddy'
             if k == 'ice_hole' and math.hypot(x - e['x'], (D - e['D']) * 2.2) < e.get('r', 0.45):
                 return 'pond'
             if k == 'pond':

@@ -528,7 +528,39 @@ def head_hippo(cv, sp, p, hx, hy, R):
     mouth(cv, p, hx, hy + R * 0.68, R * 0.38)
 
 
+def head_magpie(cv, sp, p, hx, hy, R):
+    """Chamko Magpie (EP007): glossy black head with a blue sheen, white cheek spot, grey hooked beak,
+    golden bottle-cap crown (loves shiny things)"""
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    cv.ell(hx, hy, R * 0.98, R, f, OL, 0.02)
+    cv.ell(hx - R * 0.35, hy - R * 0.45, R * 0.35, R * 0.18, (70, 96, 170), None, 0, -0.5)
+    # bottle-cap crown
+    cx, cy = hx + t * R * 0.1, hy - R * 0.86
+    pts = []
+    for k in range(13):
+        a = math.pi + k * math.pi / 12
+        rr = R * (0.62 if k % 2 == 0 else 0.48)
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.75 + R * 0.12))
+    cv.poly(pts, (250, 200, 50), OL, 0.012)
+    cv.ell(cx - R * 0.12, cy - R * 0.02, R * 0.08, R * 0.04, (255, 244, 180), None, 0)
+    if back:
+        return
+    fx = hx + t * R * 0.5
+    for s_ in (-1, 1):
+        cv.ell(hx + s_ * R * 0.55 + t * R * 0.3, hy + R * 0.3, R * 0.2, R * 0.16, (250, 250, 252), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.42, R * 0.24)
+    brows(cv, sp, p, hx, hy - R * 0.5, R * 0.42, R * 0.2, (250, 250, 252))
+    cv.poly([(fx - R * 0.24, hy + R * 0.12), (fx + R * 0.24, hy + R * 0.12), (fx + R * 0.12 + t * R * 0.25, hy + R * 0.7),
+             (fx + t * R * 0.3, hy + R * 0.82)], (150, 150, 162), OL, 0.012)
+    if p['mouth'] in ('o', 'grin', 'laugh', 'wow'):
+        cv.poly([(fx - R * 0.17, hy + R * 0.32), (fx + R * 0.17, hy + R * 0.32), (fx, hy + R * 0.5)], (150, 40, 50), None, 0)
+
+
 def head_parrot(cv, sp, p, hx, hy, R):
+    if sp.get('magpie'):
+        return head_magpie(cv, sp, p, hx, hy, R)
     t = p['turn']
     back = p['back'] > 0.5
     f = sp['fur']
@@ -962,6 +994,12 @@ def draw_char(cv, sp, p):
             cv.circ(cx, hipY - 0.05, 0.07, (240, 240, 236), OL, 0.015)
         elif k == 'deer':
             cv.ell(cx, hipY - 0.04, 0.06, 0.08, (250, 250, 250), OL, 0.012)
+        elif k == 'parrot' and sp.get('magpie'):
+            # long black tail with a teal sheen, sticking out to the side behind the body (wags)
+            sx = -1 if t > 0.2 else 1
+            cv.poly([(cx, hipY - 0.12), (cx + sx * 0.12, hipY + 0.02), (cx + sx * (0.7 + wag * 0.3), hipY + 0.2),
+                     (cx + sx * (0.72 + wag * 0.3), hipY + 0.02)], (40, 44, 58), OL, 0.014)
+            cv.line([(cx + sx * 0.15, hipY - 0.03), (cx + sx * (0.66 + wag * 0.3), hipY + 0.1)], (50, 130, 150), 0.05)
         elif k == 'parrot':
             cv.poly([(cx - 0.1, hipY), (cx + 0.1, hipY), (cx + 0.04, hipY + 0.25), (cx - 0.04, hipY + 0.25)], (40, 90, 200), OL, 0.012)
         elif k == 'lion':
@@ -1149,7 +1187,7 @@ def draw_char(cv, sp, p):
         if k == 'rabbit':
             hc = sp['belly']
         if k == 'parrot':
-            hc = (40, 120, 200)
+            hc = (40, 120, 200) if not sp.get('magpie') else (250, 250, 252)
         if k == 'ostrich':
             hc = (250, 248, 240)
         if k == 'chick':
