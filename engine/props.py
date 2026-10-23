@@ -2200,3 +2200,331 @@ def el_baobab(e, t):
             cv.poly([(-0.18, -2.21), (0.18, -2.21), (0.18, -2.09), (-0.18, -2.09)], (220, 50, 50), None, 0)
         cv.pop()
     return [('stand', e['D'], fn)]
+
+
+# ======================================================================= football jungle kit (EP009)
+@element('goal')
+def el_goal(e, t):
+    """white football goal (3.2 m wide, 1.6 m high) facing the camera at (x, D); net behind. side view not needed.
+    shake=[(t0,t1)] makes the net bulge (a goal / a save)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        W, H = 1.6, 1.6
+        bulge = 0.0
+        for (a, b) in e.get('shake', []):
+            if a <= t < b:
+                bulge = 0.12 * math.sin((t - a) * 20) * (1 - (t - a) / (b - a))
+        # net (behind the posts)
+        nc = (230, 236, 240)
+        for k in range(13):
+            x = -W + k * 2 * W / 12
+            cv.line([(x, 0.0), (x * 0.92, -H + 0.05 + bulge)], nc, 0.012)
+        for k in range(9):
+            y = -k * H / 8
+            cv.line([(-W * 0.95, y + bulge * k / 8), (W * 0.95, y + bulge * k / 8)], nc, 0.012)
+        for sx in (-1, 1):
+            cv.poly([(sx * W - 0.06, 0.02), (sx * W + 0.06, 0.02), (sx * W + 0.06, -H), (sx * W - 0.06, -H)], (252, 252, 252), OL, 0.014)
+        cv.poly([(-W - 0.06, -H - 0.1), (W + 0.06, -H - 0.1), (W + 0.06, -H + 0.02), (-W - 0.06, -H + 0.02)], (252, 252, 252), OL, 0.014)
+        cv.pop()
+    return [('stand', e['D'] + 0.3, fn)]
+
+
+@element('pitch')
+def el_pitch(e, t):
+    """mowed football pitch stripes + white lines centred at (x, D), half-size w x d"""
+    def fn(cv, g):
+        x, D, w, d = e['x'], e['D'], e.get('w', 9.0), e.get('d', 3.0)
+        n = 8
+        for k in range(n):
+            x0 = x - w + k * 2 * w / n
+            ground_poly(cv, [(x0, D - d), (x0 + 2 * w / n, D - d), (x0 + 2 * w / n, D + d), (x0, D + d)],
+                        (104, 170, 70) if k % 2 else (92, 156, 62))
+        lc = (246, 248, 240)
+        lw = max(1.0, proj(x, D)[2] * 0.03)
+        cv.line([proj(a, b)[:2] for a, b in [(x - w, D - d), (x + w, D - d), (x + w, D + d), (x - w, D + d), (x - w, D - d)]], lc, lw, cap=False)
+        cv.line([proj(x, D - d)[:2], proj(x, D + d)[:2]], lc, lw, cap=False)
+        cv.line([proj(x + 1.4 * math.cos(a), D + 0.9 * math.sin(a))[:2] for a in [2 * math.pi * i / 40 for i in range(41)]], lc, lw, cap=False)
+    return [('decal', e['D'] + e.get('d', 3.0), fn)]
+
+
+@element('stands')
+def el_stands(e, t):
+    """bamboo bleachers (3 rows) from x0 to x1 at depth D (background)"""
+    def fn(cv, g):
+        x0, x1, D = e['x0'], e['x1'], e['D']
+        night = e.get('night', False)
+        for r in range(3):
+            h = 0.5 + r * 0.55
+            DD = D + r * 0.5
+            col = (196, 170, 96) if r % 2 == 0 else (176, 150, 80)
+            if night:
+                col = shade(col, 0.6)
+            a, b = proj(x0, DD, h), proj(x1, DD, h)
+            c_, d_ = proj(x1, DD, h - 0.18), proj(x0, DD, h - 0.18)
+            cv.poly([a[:2], b[:2], c_[:2], d_[:2]], col, OL, 1.2)
+            for k in range(int((x1 - x0) / 1.5) + 1):
+                xx = x0 + k * 1.5
+                p0, p1 = proj(xx, DD, h - 0.18), proj(xx, DD, 0)
+                cv.line([p0[:2], p1[:2]], shade(col, 0.75), max(1.0, p0[2] * 0.05), cap=False)
+        # bunting
+        pts = [proj(x0 + (x1 - x0) * i / 20, D + 1.0, 2.4 + 0.15 * math.sin(i * 0.8))[:2] for i in range(21)]
+        cv.line(pts, (90, 70, 50), 1.2, cap=False)
+        for i in range(20):
+            p0 = pts[i]
+            cols = [(240, 80, 80), (250, 200, 60), (80, 160, 240), (120, 210, 90)]
+            cv.poly([p0, (p0[0] + 8, p0[1]), (p0[0] + 4, p0[1] + 9)], cols[i % 4], None, 0)
+    return [('stand', e['D'] + 1.2, fn)]
+
+
+@element('scoreboard')
+def el_scoreboard(e, t):
+    """wooden scoreboard: score=[(t, 'a', 'b')] changes over time"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        sc = ('0', '0')
+        for (tt_, a, b) in e.get('score', []):
+            if t >= tt_:
+                sc = (a, b)
+        for sx in (-0.8, 0.8):
+            cv.poly([(sx - 0.07, 0.05), (sx + 0.07, 0.05), (sx + 0.07, -2.0), (sx - 0.07, -2.0)], (120, 82, 50), OL, 0.018)
+        cv.poly([(-1.2, -3.1), (1.2, -3.1), (1.2, -1.9), (-1.2, -1.9)], (60, 90, 60), OL, 0.025)
+        cv.text(-0.55, -2.5, sc[0], 0.45, (255, 230, 90))
+        cv.text(0.0, -2.5, '-', 0.4, (255, 255, 255))
+        cv.text(0.55, -2.5, sc[1], 0.45, (255, 230, 90))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('autumn_tree')
+def el_autumn_tree(e, t):
+    """tree with ORANGE / red / yellow autumn leaves (solid trunk)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cv.poly([(-0.3, 0.05), (0.3, 0.05), (0.18, -4.2), (-0.18, -4.2)], (110, 74, 50), OL, 0.03)
+        cv.limb([(0.05, -2.6), (1.0, -3.6)], (110, 74, 50), 0.14, OL, 0.02)
+        cv.limb([(-0.05, -2.9), (-0.9, -3.8)], (110, 74, 50), 0.12, OL, 0.02)
+        cols = [(236, 120, 40), (220, 70, 40), (250, 180, 50), (200, 90, 50)]
+        k = e['seed']
+        for j, (ox, oy, r) in enumerate([(-1.0, -4.4, 1.2), (1.0, -4.5, 1.2), (0, -5.3, 1.4), (-0.4, -4.0, 0.9), (0.8, -5.8, 0.9), (1.4, -3.8, 0.7)]):
+            cv.circ(ox, oy, r, cols[(j + k) % 4], OL, 0.03, 22)
+            cv.circ(ox - r * 0.3, oy - r * 0.3, r * 0.35, shade(cols[(j + k) % 4], 1.15), None, 0, 12)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('leaf_pile')
+def el_leaf_pile(e, t):
+    """big heap of autumn leaves; burst=t -> leaves fly up at t"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        cols = [(236, 120, 40), (220, 70, 40), (250, 180, 50), (200, 90, 50)]
+        rng = random.Random(e['seed'])
+        cv.poly(ell_pts(0, -0.05, 1.0, 0.55, 0, 24, math.pi, 2 * math.pi) + [(1.0, 0.03), (-1.0, 0.03)], (210, 110, 50), OL, 0.02)
+        for k in range(40):
+            a = rng.uniform(math.pi, 2 * math.pi)
+            r = rng.uniform(0.1, 0.9)
+            cv.ell(math.cos(a) * r, -0.05 + math.sin(a) * r * 0.5, 0.09, 0.05, cols[k % 4], None, 0, rng.uniform(0, 3))
+        b = e.get('burst')
+        if b is not None and b <= t < b + 1.6:
+            u = (t - b) / 1.6
+            for k in range(24):
+                a = rng.uniform(-2.6, -0.5)
+                v = rng.uniform(1.5, 3.0)
+                x = math.cos(a) * v * u * 1.2
+                y = math.sin(a) * v * u * 1.6 + 3.5 * u * u
+                cv.ell(x, y - 0.4, 0.09, 0.05, cols[k % 4], None, 0, t * 6 + k)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('falling_leaves')
+def el_falling_leaves(e, t):
+    """orange autumn leaves drifting down through the frame (in front)"""
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        x0, y0, x1, y1 = -300, CAM.cy - 420 / CAM.Z, 1580, CAM.cy + 420 / CAM.Z
+        cols = [(236, 120, 40), (220, 70, 40), (250, 180, 50)]
+        for i in range(e.get('n', 40)):
+            sp = rng.uniform(25, 50)
+            ph = rng.uniform(0, 1)
+            x = x0 + ((rng.uniform(0, 1) * (x1 - x0) + t * 15 + math.sin(t * 1.3 + i) * 40) % (x1 - x0))
+            y = y0 + ((ph * (y1 - y0) + t * sp) % (y1 - y0))
+            cv.ell(x, y, 7.0, 3.6, cols[i % 3], None, 0, t * 2 + i)
+    return [('stand', 0.5, fn)]
+
+
+@element('hollow_log')
+def el_hollow_log(e, t):
+    """big fallen hollow log lying left-right with a dark opening facing the camera on the right end (solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        L, r = e.get('length', 2.6), 0.42
+        cv.poly([(-L / 2, -r * 2), (L / 2, -r * 2), (L / 2, 0.02), (-L / 2, 0.02)], (140, 96, 60), OL, 0.025)
+        for k in range(4):
+            cv.line([(-L / 2 + 0.2, -r * 0.4 - k * 0.35), (L / 2 - 0.3, -r * 0.5 - k * 0.33)], (110, 74, 46), 0.03)
+        cv.ell(-L / 2, -r, r * 0.4, r, (150, 106, 66), OL, 0.02)
+        cv.ell(L / 2, -r, r * 0.45, r, (170, 120, 76), OL, 0.022)
+        cv.ell(L / 2, -r, r * 0.3, r * 0.75, (50, 34, 24), None, 0)
+        cv.ell(0.3, -r * 2, 0.4, 0.08, (90, 150, 70), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('lotus_pond')
+def el_lotus_pond(e, t):
+    """big lotus lake (water!) with pink lotus flowers; stones=[(x,D),...] = round stepping stones (safe to stand)"""
+    def fn(cv, g):
+        x, D, r = e['x'], e['D'], e.get('r', 5.0)
+        rd = e.get('rd', r * 0.4)
+        edge = [(x + r * 1.06 * math.cos(a), D + rd * 1.1 * math.sin(a)) for a in [2 * math.pi * i / 60 for i in range(60)]]
+        cv.poly([proj(a, b)[:2] for a, b in edge], (120, 110, 80), None, 0)
+        for k, col in enumerate([(60, 140, 170), (76, 160, 190), (96, 180, 206)]):
+            q = 1 - k * 0.22
+            pts = [(x + r * q * math.cos(a), D + rd * q * math.sin(a)) for a in [2 * math.pi * i / 60 for i in range(60)]]
+            cv.poly([proj(a, b)[:2] for a, b in pts], col, None, 0)
+        for k in range(4):
+            ph = (t * 0.3 + k / 4) % 1
+            pts = [(x - r * 0.8 + ((ph + j / 30) % 1) * r * 1.6, D - rd * 0.5 + k * rd * 0.3) for j in range(4)]
+            for (a, b) in pts:
+                p0, p1 = proj(a, b), proj(a + 0.5, b)
+                cv.line([p0[:2], p1[:2]], (190, 226, 240), max(1.0, p0[2] * 0.02), cap=False)
+        rng = random.Random(e['seed'])
+        for i in range(e.get('lotus', 9)):
+            a = rng.uniform(0, 2 * math.pi)
+            q = rng.uniform(0.35, 0.85)
+            bx, by, s = proj(x + r * q * math.cos(a), D + rd * q * math.sin(a))
+            cv.ell(bx, by, s * 0.3, s * 0.1, (70, 150, 66), (40, 100, 44), 0.01)
+            if i % 2 == 0:
+                for k in range(5):
+                    aa = math.pi * (0.15 + 0.7 * k / 4)
+                    cv.ell(bx - math.cos(aa) * s * 0.07, by - s * 0.05 - math.sin(aa) * s * 0.06, s * 0.035, s * 0.07,
+                           (250, 160, 200), None, 0, -math.cos(aa))
+        for (px_, pD_) in e.get('stones', []):
+            bx, by, s = proj(px_, pD_)
+            cv.ell(bx, by + s * 0.03, s * 0.42, s * 0.16, (110, 110, 116), OL, 0.012)
+            cv.ell(bx, by, s * 0.4, s * 0.13, (170, 170, 176), None, 0)
+            cv.ell(bx - s * 0.1, by - s * 0.03, s * 0.12, s * 0.04, (200, 200, 206), None, 0)
+    return [('decal', e['D'] + e.get('rd', e.get('r', 5.0) * 0.4), fn)]
+
+
+@element('ruin_wall')
+def el_ruin_wall(e, t):
+    """old stone temple wall with green vines and a high LEDGE at height hh on the right (solid; background D 12+)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        W, H = e.get('w', 3.0), e.get('h', 4.0)
+        c = (150, 148, 130)
+        cv.poly([(-W, 0.05), (W, 0.05), (W, -H), (W * 0.4, -H), (W * 0.3, -H - 0.4), (-W * 0.2, -H - 0.4), (-W * 0.3, -H), (-W, -H + 0.3)],
+                c, OL, 0.03)
+        for row in range(int(H / 0.5)):
+            yy = -row * 0.5
+            cv.line([(-W, yy), (W, yy)], shade(c, 0.82), 0.02)
+            for k in range(int(W * 2 / 0.8) + 1):
+                xx = -W + (k + 0.5 * (row % 2)) * 0.8
+                if -W < xx < W:
+                    cv.line([(xx, yy), (xx, yy - 0.5)], shade(c, 0.82), 0.02)
+        # carved round face in the middle
+        cv.circ(0, -H * 0.55, 0.55, shade(c, 0.9), OL, 0.02)
+        for sx in (-1, 1):
+            cv.circ(sx * 0.2, -H * 0.58, 0.08, shade(c, 0.6), None, 0, 10)
+        cv.line(qbez((-0.2, -H * 0.45), (0, -H * 0.38), (0.2, -H * 0.45), 8), shade(c, 0.6), 0.04)
+        hh = e.get('hh', 2.8)
+        cv.poly([(W - 0.1, -hh), (W + 0.9, -hh), (W + 0.9, -hh + 0.22), (W - 0.1, -hh + 0.22)], shade(c, 1.05), OL, 0.02)
+        rng = random.Random(e['seed'])
+        for k in range(6):
+            vx = rng.uniform(-W + 0.2, W - 0.2)
+            pts = [(vx + 0.12 * math.sin(j * 0.9 + k), -H + 0.1 + j * 0.3) for j in range(int(rng.uniform(4, 10)))]
+            cv.line(pts, (60, 130, 60), 0.05)
+            for (px_, py_) in pts[1::2]:
+                cv.ell(px_ + 0.08, py_, 0.09, 0.05, LEAF[k % 4], None, 0, 0.5)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('statue')
+def el_statue(e, t):
+    """mossy stone MONKEY statue on a block (solid) - looks a lot like a monkey from far away"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (156, 156, 146)
+        cv.poly([(-0.45, 0.05), (0.45, 0.05), (0.45, -0.5), (-0.45, -0.5)], shade(c, 0.9), OL, 0.02)
+        cv.ell(0, -0.85, 0.28, 0.36, c, OL, 0.02)
+        cv.circ(0, -1.35, 0.25, c, OL, 0.02)
+        for sx in (-1, 1):
+            cv.circ(sx * 0.27, -1.38, 0.09, c, OL, 0.015)
+            cv.circ(sx * 0.08, -1.4, 0.035, shade(c, 0.6), None, 0, 8)
+            cv.limb([(sx * 0.22, -1.0), (sx * 0.34, -0.7)], c, 0.09, OL, 0.015)
+        cv.ell(0, -1.27, 0.14, 0.09, shade(c, 1.1), None, 0)
+        cv.line(qbez((-0.07, -1.25), (0, -1.21), (0.07, -1.25), 6), shade(c, 0.6), 0.02)
+        cv.ell(-0.1, -0.52, 0.2, 0.06, (90, 150, 70), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('pillar')
+def el_pillar(e, t):
+    """broken stone pillar (solid)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        h = e.get('h', 2.4)
+        c = (160, 156, 140)
+        cv.poly([(-0.32, 0.05), (0.32, 0.05), (0.32, -h), (0.1, -h - 0.2), (-0.15, -h + 0.05), (-0.32, -h)], c, OL, 0.02)
+        for k in (-0.16, 0.0, 0.16):
+            cv.line([(k, -0.1), (k, -h + 0.1)], shade(c, 0.85), 0.02)
+        cv.line([(-0.3, -h * 0.4), (-0.1, -h * 0.55)], (60, 130, 60), 0.04)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cactus')
+def el_cactus(e, t):
+    """tall green saguaro cactus with spines and a pink flower (solid, prickly!)"""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s)
+        c = (80, 160, 90)
+        h = e.get('h', 2.6)
+        cv.poly(ell_pts(0, -h / 2, 0.26, h / 2, 0, 24), c, OL, 0.02)
+        for sx, y0, hh in ((-1, -1.0, 0.7), (1, -1.4, 0.6)):
+            cv.limb([(sx * 0.2, y0), (sx * 0.55, y0), (sx * 0.55, y0 - hh)], c, 0.2, OL, 0.02)
+        for k in (-0.1, 0.1):
+            cv.line([(k, -0.1), (k, -h + 0.1)], shade(c, 0.8), 0.02)
+        for k in range(12):
+            yy = -0.2 - k * (h - 0.4) / 12
+            for sx in (-1, 1):
+                cv.line([(sx * 0.25, yy), (sx * 0.34, yy - 0.04)], (250, 250, 220), 0.012)
+        cv.circ(0, -h - 0.02, 0.08, (250, 120, 160), OL, 0.01, 10)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('dunes')
+def el_dunes(e, t):
+    """soft sand dunes in the background (decal-like hills between D 14 and 30)"""
+    def fn(cv, g):
+        rng = random.Random(e['seed'])
+        for k in range(4):
+            D = 30 - k * 4
+            col = mix((236, 186, 120), (250, 214, 150), k / 3)
+            if e.get('sunset'):
+                col = mix(col, (240, 150, 110), 0.35)
+            xs = [(-40 + i * 2.0) for i in range(41)]
+            pts = [proj(x, D, 1.2 + 0.9 * math.sin(x * 0.18 + k * 1.7 + rng.uniform(0, 0.2)))[:2] for x in xs]
+            cv.poly(pts + [proj(40, D, -0.5)[:2], proj(-40, D, -0.5)[:2]], col, None, 0)
+    return [('decal', 31.0, fn)]

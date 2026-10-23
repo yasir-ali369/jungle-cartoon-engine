@@ -170,3 +170,15 @@ shake=[(t0,t1,x0,x1)])` (hide behind a row with a lower scale so the face shows)
 Items: `mirror`, `butterfly` (animate with changing var), `beehive`, `bees` (swarm; var >= 100 = one bee), `lantern_balloon`
 (base = rope end; on_actor dh≈0.95 for a character holding it), `trophy`, `party_hat` (var = colour).
 
+## 10. Football jungle kit (EP009)
+Cast: `snake` (Silku: stands on a 3-ring coil, red bow tie; the TAIL TIP is his hand - it follows the right-arm gestures and holds
+`hold(..., 'R')` items; he has no feet, so walking makes a slither sound instead of steps).
+Snake extras: `actor.sp['flat'] = [(t0, t1, length, dir)]` lies stretched flat (bridge), `actor.sp['tailfx'] = [(t0, t1, mult)]`
+makes the tail longer (lasso / long reach).
+Sounds: `whistle` (referee), `tweet` (short), `kick`, `hiss`, `slither`, `crowd_scream`.
+Elements: `pitch(x, D, w, d)`, `goal(x, D, shake=[(t0,t1)])` (front-facing goal + net), `stands(x0, x1, D, night)`, `scoreboard(score=[(t,'a','b')])`,
+`autumn_tree`, `leaf_pile(burst=t)`, `falling_leaves`, `hollow_log(length)` (solid), `lotus_pond(x, D, r, rd, stones=[(x,D)])` (water; stones are safe),
+`ruin_wall(w, h, hh)` (ledge at height hh on the right, x+w..x+w+0.9), `statue` (stone monkey), `pillar(h)`, `cactus(h)`, `dunes(sunset)`.
+Items: `football` (centred: roll radius 0.13), `whistle`, `ycard`, `rcard`, `lotus`, `frog` (var 1 tongue out, 2 holding a lotus), `goal_gloves`,
+`autumn_leaf` (var = colour).
+

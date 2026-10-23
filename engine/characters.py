@@ -65,6 +65,9 @@ def spec(kind, **kw):
         # Chick: tiny round yellow fluff ball with a hair curl.
         'chick': dict(H=0.72, leg=0.12, bodyH=0.3, bw=0.46, headR=0.2, neck=0.0, arm=0.2, limb=0.07,
                       fur=(255, 222, 70), belly=(255, 238, 140), legcol=(250, 150, 40), foot=(250, 150, 40)),
+        # Snake (EP009): stands on its coil, H = top of head
+        'snake': dict(H=1.7, leg=0.4, bodyH=0.4, bw=0.5, headR=0.3, neck=0.0, arm=0.8, limb=0.1,
+                      fur=(96, 190, 80), belly=(250, 226, 110), foot=(96, 190, 80)),
         # Meerkat (EP008): slim sandy body, pale belly, dark eye patches, tiny round ears, thin dark-tipped tail.
         'meerkat': dict(H=1.0, leg=0.26, bodyH=0.4, bw=0.32, headR=0.17, neck=0.04, arm=0.32, limb=0.075,
                         fur=(206, 170, 118), belly=(242, 226, 190), foot=(150, 116, 80), legcol=(196, 160, 110)),
@@ -929,7 +932,7 @@ def head_meerkat(cv, sp, p, hx, hy, R):
 HEADS = dict(ostrich=head_ostrich, chick=head_chick, penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
-             lion=head_lion, owl=head_owl, meerkat=head_meerkat, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
+             lion=head_lion, owl=head_owl, meerkat=head_meerkat, snake=None, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
 
 # ---------------------------------------------------------------- props
 def draw_prop(cv, kind, x, y, ang, sz=1.0):
@@ -976,6 +979,119 @@ def draw_prop(cv, kind, x, y, ang, sz=1.0):
 
 
 # ---------------------------------------------------------------- body
+def draw_snake(cv, sp, p):
+    """Silku Snake (EP009): stands upright on a 3-ring coil; S-curved body, yellow belly strip, dark-green diamond
+    spots, big round head with huge eyes, forked tongue flick, red bow tie. The TAIL TIP is his 'hand' and follows
+    the right-arm pose (point, hold_up, carry, reach ...) and holds items (hold(..., 'R')).
+    sp['flat'] = [(t0, t1, length, dir)] lies stretched flat on the ground (bridge gag), head at the `dir` end.
+    sp['tailfx'] = [(t0, t1, mult)] makes the tail-hand longer (lasso gag)."""
+    t = p['turn']
+    back = p['back'] > 0.5
+    T = p['t']
+    fur, belly = sp['fur'], sp['belly']
+    dark = shade(fur, 0.7)
+    R = sp['headR']
+    H = sp['H']
+    for (a0, a1, L, dr) in sp.get('flat', ()):
+        if a0 <= T < a1:
+            n = 26
+            pts = []
+            for i in range(n + 1):
+                u = i / n
+                pts.append((-dr * L / 2 + dr * L * u, -0.13 + 0.03 * math.sin(u * 9 + T * 3)))
+            cv.limb(pts, fur, 0.26, OL, 0.022)
+            cv.line([(x, y + 0.05) for x, y in pts], belly, 0.06)
+            for i in range(2, n - 1, 3):
+                cv.poly([(pts[i][0] - 0.06, pts[i][1] - 0.02), (pts[i][0], pts[i][1] - 0.08), (pts[i][0] + 0.06, pts[i][1] - 0.02),
+                         (pts[i][0], pts[i][1] + 0.04)], dark, None, 0)
+            hx, hy = pts[-1][0] + dr * 0.15, -0.32
+            snake_head(cv, sp, p, hx, hy, R, dr * 0.5, back)
+            return
+    sw = p['wamt'] * 0.06 * math.sin(p['walk'] * 1.0) + 0.02 * math.sin(T * 1.7)
+    # coil rings (bottom first)
+    rings = [(0.0, 0.5, 0.15), (-0.23, 0.43, 0.14), (-0.43, 0.34, 0.13)]
+    for i, (y, w, h) in enumerate(rings):
+        cv.ell(sw * i * 0.5, y - h * 0.6, w, h, fur, OL, 0.02)
+        if not back:
+            cv.ell(sw * i * 0.5, y - h * 0.35, w * 0.7, h * 0.4, belly, None, 0)
+        for j in range(4):
+            a = j * 1.4 + i
+            cv.poly([(sw * i * 0.5 + math.cos(a) * w * 0.8 - 0.04, y - h * 0.8), (sw * i * 0.5 + math.cos(a) * w * 0.8, y - h * 1.15),
+                     (sw * i * 0.5 + math.cos(a) * w * 0.8 + 0.04, y - h * 0.8)], dark, None, 0)
+    # tail-hand: comes out of the bottom coil on the right side and follows armR
+    a1, a2 = p['armR']
+    mult = 1.0
+    for (b0, b1, mm) in sp.get('tailfx', ()):
+        if b0 <= T < b1:
+            mult = 1.0 + (mm - 1.0) * min(1.0, (T - b0) / 0.3, (b1 - T) / 0.3)
+    al = sp['arm'] * mult
+    base = (0.44, -0.12)
+    e = (base[0] + math.sin(a1) * al * 0.5, base[1] - 0.25 + math.cos(a1) * al * 0.5)
+    hnd = (e[0] + math.sin(a1 + a2) * al * 0.5, e[1] + math.cos(a1 + a2) * al * 0.5)
+    e = (e[0], min(e[1], -0.12))
+    hnd = (hnd[0] + max(0.0, hnd[1] + 0.06) * 0.8, min(hnd[1], -0.06))
+    tpts = qbez(base, (base[0] + 0.25, base[1] - 0.05), e, 8) + qbez(e, ((e[0] + hnd[0]) / 2 + 0.03, (e[1] + hnd[1]) / 2), hnd, 8)[1:]
+    n_ = len(tpts) - 1
+    for pas in (0, 1):
+        for i in range(n_):
+            w = 0.12 * (1 - i / n_) + 0.035
+            cv.line([tpts[i], tpts[i + 1]], OL if pas == 0 else fur, w + (0.03 if pas == 0 else 0.0))
+    for i in range(2, n_, 3):
+        cv.circ(tpts[i][0], tpts[i][1], 0.02, shade(fur, 0.7), None, 0, 8)
+    cv.circ(hnd[0], hnd[1], 0.03, fur, None, 0, 10)
+    if p['hold'].get('R'):
+        draw_prop(cv, p['hold']['R'], hnd[0] + 0.03, hnd[1] - 0.03, -0.3, 1.0)
+    # upright S-curved body
+    top = -(H - R * 1.6)
+    by0 = -0.5
+    pts = bez((sw, by0), (sw - 0.22, lerp(by0, top, 0.35)), (sw + 0.22 + t * 0.05, lerp(by0, top, 0.7)), (sw * 1.5 + t * 0.08, top), 18)
+    cv.limb(pts, fur, 0.34, OL, 0.022)
+    if not back:
+        cv.limb([(x + t * 0.03, y) for x, y in pts], belly, 0.16, None, 0)
+        for i in range(2, len(pts) - 2, 2):
+            cv.line([(pts[i][0] - 0.06 + t * 0.03, pts[i][1]), (pts[i][0] + 0.06 + t * 0.03, pts[i][1])], shade(belly, 0.82), 0.012)
+    for i in range(1, len(pts) - 1, 3):
+        sx_ = -1 if (i // 3) % 2 else 1
+        if back or True:
+            cx_, cy_ = pts[i][0] + sx_ * 0.1, pts[i][1]
+            cv.poly([(cx_ - 0.045, cy_), (cx_, cy_ - 0.05), (cx_ + 0.045, cy_), (cx_, cy_ + 0.05)], dark, None, 0)
+    hx, hy = pts[-1][0], pts[-1][1] - R * 0.55
+    if p['tilt']:
+        cv.push(); cv.tr(hx, hy); cv.rot(p['tilt']); snake_head(cv, sp, p, 0, 0, R, t, back); cv.pop()
+    else:
+        snake_head(cv, sp, p, hx, hy, R, t, back)
+
+
+def snake_head(cv, sp, p, hx, hy, R, t, back):
+    fur, belly = sp['fur'], sp['belly']
+    if not back and sp.get('acc') == 'bowtie':
+        by_ = hy + R * 0.95
+        cv.poly([(hx, by_), (hx - R * 0.42, by_ - R * 0.22), (hx - R * 0.42, by_ + R * 0.22)], (220, 50, 60), OL, 0.012)
+        cv.poly([(hx, by_), (hx + R * 0.42, by_ - R * 0.22), (hx + R * 0.42, by_ + R * 0.22)], (220, 50, 60), OL, 0.012)
+        cv.circ(hx, by_, R * 0.1, (240, 80, 90), OL, 0.01, 10)
+    cv.ell(hx, hy, R * 1.15, R * 0.92, fur, OL, 0.02)
+    cv.ell(hx - R * 0.35, hy - R * 0.5, R * 0.35, R * 0.16, shade(fur, 1.18), None, 0, -0.2)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.45, R * 0.75, R * 0.38, belly, None, 0)
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.18, hy + R * 0.28, R * 0.05, shade(fur, 0.55), None, 0, 8)
+    eyes(cv, sp, p, hx, hy - R * 0.22, R * 0.48, R * 0.3)
+    brows(cv, sp, p, hx, hy - R * 0.66, R * 0.48, R * 0.22)
+    m = p['mouth']
+    flick = (p['t'] * 0.7) % 3.0 < 0.35 or m == 'tongue'
+    if flick and m not in ('wow', 'o', 'laugh', 'grin', 'cry', 'wavy'):
+        x0, y0 = fx, hy + R * 0.62
+        cv.line([(x0, y0), (x0, y0 + R * 0.45)], (220, 50, 70), R * 0.08)
+        cv.line([(x0, y0 + R * 0.45), (x0 - R * 0.12, y0 + R * 0.62)], (220, 50, 70), R * 0.07)
+        cv.line([(x0, y0 + R * 0.45), (x0 + R * 0.12, y0 + R * 0.62)], (220, 50, 70), R * 0.07)
+    q = dict(p)
+    if m == 'tongue':
+        q['mouth'] = 'smile'
+    mouth(cv, q, hx, hy + R * 0.5, R * 0.45)
+
+
 def draw_char(cv, sp, p):
     k = sp['kind']
     Hh = sp['H']
@@ -993,6 +1109,10 @@ def draw_char(cv, sp, p):
     cv.tr(0, -p['bob'] + lift)
     if p['lean']:
         cv.rot(p['lean'])
+    if k == 'snake':
+        draw_snake(cv, sp, p)
+        cv.pop()
+        return
 
     hipY = -leg
     topY = -(leg + bH)

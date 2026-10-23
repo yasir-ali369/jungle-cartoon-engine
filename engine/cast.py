@@ -58,6 +58,11 @@ CAST = {
     # ---- rainbow trail (EP007) -------------------------------------------
     # Chamko Magpie: 1.3 m, glossy BLACK head/back/wings with a blue sheen, WHITE tummy + white wing tips,
     # long black tail, grey beak, golden BOTTLE-CAP crown. Greedy for shiny things, sneaky, learns to be kind.
+    # ---- football jungle (EP009) -------------------------------------------
+    # Silku Snake: 1.35 m standing upright on a 3-ring coil, bright GREEN with dark-green diamond spots, YELLOW belly,
+    # big round head with huge eyes, flicking forked red tongue, RED bow tie. The tail tip is his hand.
+    # Kind, shy, lonely - everybody is scared of him at first.
+    'snake': dict(kind='snake', acc='bowtie'),
     # ---- savanna (EP008) --------------------------------------------------
     # Meeko Meerkat: 1.0 m, slim sandy fur, cream tummy, big dark eye patches, tiny round ears, thin tail with
     # a dark tip, little GREEN scout cap. Lion's biggest fan, laughs a lot, always stands guard on tiptoes.

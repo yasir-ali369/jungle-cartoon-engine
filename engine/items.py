@@ -9,7 +9,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'trumpet', 'kite', 'banana', 'card', 'clipboard', 'stamp', 'basket_fruit', 'shell', 'egg', 'carrot', 'big_carrot', 'carrot_top', 'carrot_half', 'splash',
               'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark',
               'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope',
-              'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat']
+              'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat',
+              'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -467,5 +468,53 @@ def draw_item(cv, kind, var=0):
         cv.circ(0, -0.37, 0.04, (255, 255, 255), OL, 0.008, 8)
         for k in range(3):
             cv.circ(-0.05 + k * 0.05, -0.08 - k * 0.08, 0.02, (255, 255, 255), None, 0, 6)
+    elif kind == 'autumn_leaf':
+        col = [(236, 120, 40), (220, 70, 40), (250, 180, 50), (200, 90, 50)][var % 4]
+        cv.poly([(0, 0.02), (-0.08, -0.06), (-0.1, -0.14), (-0.04, -0.12), (0, -0.2), (0.04, -0.12), (0.1, -0.14), (0.08, -0.06)], col, OL, 0.008)
+        cv.line([(0, 0.04), (0, -0.16)], shade(col, 0.7), 0.008)
+    elif kind == 'football':
+        # classic black & white football, CENTRED (roll with radius=0.13)
+        cv.circ(0, 0, 0.13, (252, 252, 252), OL, 0.014, 24)
+        a0 = var * 0.0
+        cv.poly([(math.cos(a0 + k * 1.2566 - 1.57) * 0.05, math.sin(a0 + k * 1.2566 - 1.57) * 0.05) for k in range(5)], (30, 30, 34), None, 0)
+        for k in range(5):
+            a = a0 + k * 1.2566 - 1.57
+            cx_, cy_ = math.cos(a) * 0.11, math.sin(a) * 0.11
+            cv.poly([(cx_ + math.cos(a + j * 1.2566) * 0.03, cy_ + math.sin(a + j * 1.2566) * 0.03) for j in range(5)], (30, 30, 34), None, 0)
+            cv.line([(math.cos(a) * 0.05, math.sin(a) * 0.05), (cx_ * 0.75, cy_ * 0.75)], (120, 120, 126), 0.006)
+        cv.circ(-0.045, -0.06, 0.025, (255, 255, 255), None, 0, 8)
+    elif kind == 'whistle':
+        cv.ell(0, -0.04, 0.06, 0.045, (250, 200, 50), OL, 0.01)
+        cv.poly([(0.03, -0.07), (0.12, -0.07), (0.12, -0.04), (0.03, -0.04)], (250, 200, 50), OL, 0.008)
+        cv.circ(-0.01, -0.04, 0.018, (90, 70, 30), None, 0, 8)
+    elif kind in ('ycard', 'rcard'):
+        col = (252, 216, 40) if kind == 'ycard' else (230, 50, 50)
+        cv.poly([(-0.07, -0.26), (0.07, -0.26), (0.07, -0.04), (-0.07, -0.04)], col, OL, 0.012)
+        cv.line([(-0.04, -0.22), (0.02, -0.24)], shade(col, 1.25), 0.012)
+    elif kind == 'lotus':
+        cv.ell(0, 0, 0.2, 0.06, (80, 160, 70), OL, 0.01)
+        for k in range(7):
+            a = math.pi * (0.1 + 0.8 * k / 6)
+            cv.ell(-math.cos(a) * 0.1, -0.04 - math.sin(a) * 0.08, 0.04, 0.09, (250, 160, 200), OL, 0.006, -math.cos(a) * 0.9)
+        cv.circ(0, -0.06, 0.03, (252, 220, 80), None, 0, 8)
+    elif kind == 'frog':
+        # cartoon frog sitting (base at bottom, ~0.4 m tall at scale 1); var 1 = tongue out, var 2 = happy with lotus
+        g = (110, 200, 80)
+        cv.ell(0, -0.14, 0.2, 0.15, g, OL, 0.014)
+        cv.ell(0, -0.1, 0.12, 0.09, (230, 240, 160), None, 0)
+        for sx in (-1, 1):
+            cv.ell(sx * 0.17, -0.03, 0.09, 0.04, g, OL, 0.01)
+            cv.circ(sx * 0.09, -0.32, 0.065, g, OL, 0.012, 14)
+            cv.circ(sx * 0.09, -0.32, 0.045, (255, 255, 255), None, 0, 12)
+            cv.circ(sx * 0.09 + 0.01, -0.315, 0.025, (30, 24, 20), None, 0, 10)
+        if var == 1:
+            cv.line(qbez((0, -0.2), (0.08, -0.12), (0.03, -0.04), 6), (230, 90, 110), 0.035)
+        else:
+            cv.line(qbez((-0.09, -0.22), (0, -0.17), (0.09, -0.22), 6), OL, 0.012)
+        if var == 2:
+            cv.push(); cv.tr(0.0, -0.42); cv.sc(0.8); draw_item(cv, 'lotus'); cv.pop()
+    elif kind == 'goal_gloves':
+        for sx in (-1, 1):
+            cv.ell(sx * 0.08, -0.05, 0.07, 0.08, (250, 140, 40), OL, 0.01)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)

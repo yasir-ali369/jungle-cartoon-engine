@@ -534,6 +534,38 @@ def sfx_sound(name):
             j = int(k * 0.2 * SR)
             out[j:j + len(sig)] += sig[:len(out) - j]
         return out
+    if n == 'slither':
+        t = tt(3.0)
+        env = 0.5 + 0.5 * np.sin(2 * np.pi * 2.2 * t) ** 2
+        return bp(noise(len(t)), 2500, 7000) * env * np.minimum(1, t * 6) * np.minimum(1, (3.0 - t) * 4) * 0.12
+    if n == 'whistle':
+        # referee whistle: shrill trill (0.7 s)
+        t = tt(0.7)
+        f = 2900 + 140 * np.sign(np.sin(2 * np.pi * 28 * t))
+        env = np.minimum(1, t * 40) * np.minimum(1, (0.7 - t) * 12)
+        sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * bp(noise(len(t)), 2500, 4000)
+        return sig * env * 0.22
+    if n == 'tweet':
+        t = tt(0.25)
+        f = 3000 + 120 * np.sign(np.sin(2 * np.pi * 30 * t))
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t * 40) * np.minimum(1, (0.25 - t) * 20) * 0.2
+    if n == 'kick':
+        t = tt(0.25)
+        return (np.sin(2 * np.pi * (140 - 200 * t) * t) * np.exp(-t * 22) * 0.8 + bp(noise(len(t)), 800, 3000) * np.exp(-t * 60) * 0.3)
+    if n == 'hiss':
+        t = tt(0.8)
+        return bp(noise(len(t)), 3000, 8000) * np.minimum(1, t * 10) * np.minimum(1, (0.8 - t) * 5) * 0.2
+    if n == 'crowd_scream':
+        out = np.zeros(int(SR * 1.4))
+        r = random.Random(5)
+        for v in range(8):
+            t = tt(1.2)
+            f0 = r.uniform(400, 800)
+            f = f0 * (1.25 - 0.2 * t) + 30 * np.sin(2 * np.pi * 9 * t + v)
+            sig = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.4 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.minimum(1, t * 12) * np.minimum(1, (1.2 - t) * 3)
+            j = int(r.uniform(0, 0.15) * SR)
+            out[j:j + len(sig)] += sig[:len(out) - j]
+        return bp(out, 300, 3000) * 0.05
     if n in ('step', 'step_heavy', 'step_soft'):
         t = tt(0.12 if n != 'step_heavy' else 0.2)
         if n == 'step_heavy':
@@ -563,6 +595,9 @@ def build_audio(story, path):
         tr = a.track
         for (t0, t1, pts, st) in tr.mv:
             if st in ('slide', 'leap') or t1 - t0 < 0.2:
+                continue
+            if a.kind == 'snake':          # no feet: a soft slither hiss instead of steps
+                mx.add(sfx_sound('slither')[:int(SR * min(t1 - t0, 3.0))], t0, 0.5, 0.0)
                 continue
             prev = tr.phase(t0)
             t = t0
