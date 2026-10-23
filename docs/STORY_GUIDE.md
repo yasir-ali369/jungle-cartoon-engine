@@ -182,3 +182,15 @@ Elements: `pitch(x, D, w, d)`, `goal(x, D, shake=[(t0,t1)])` (front-facing goal 
 Items: `football` (centred: roll radius 0.13), `whistle`, `ycard`, `rcard`, `lotus`, `frog` (var 1 tongue out, 2 holding a lotus), `goal_gloves`,
 `autumn_leaf` (var = colour).
 
+
+## 11. Bell hill kit (EP010)
+Cast: `gappu` (Gappu Elephant: blue-grey, big eyes + pink cheeks, RED cap, yellow bandana; elephant spec options `bigeyes=True`, `cap=(r,g,b)`),
+`chhupa` (purple monkey, ORANGE vest - monkey spec options `vestc=`, `shortc=` recolour the vest/shorts), `chhupi` (tiny purple baby monkey
+with a yellow bow - smallmonkey option `bow=(r,g,b)`). The parrot (`parrot`) is "Tolu" here.
+Elements: `bell_tower(x, D, bell=[(t0,t1)], ring=[(t0,t1)], soft=t)` (stone pillars, red roof, bell hanging at h≈2.7-3.3, rope to ≈1.0 m;
+bell windows = when it hangs there, ring = swinging, soft = flower pad on the clapper from t; solid r 1.3),
+`hammock(x, D, swing=[(t0,t1)])` (leafy hammock between bamboo poles; sleeper at D-0.06 with `rise(...,0.75,0.75)` + `sleep`).
+Items: `bell` (base = rim at y 0, ~0.62 m at scale 1, var 1 = flower pad), `bell_soft` (same with the flower pad, for `hold`), `fur_tuft`
+(purple fur clue), `cane_stalk` (piece of sugarcane). Sounds: `bell_big` (TANNNG, 3 s), `bell_soft` (gentle ting), `trumpet` (elephant), `squawk` (parrot).
+Tip: riding on someone: `carried_by(t0, t1, carrier, dx, dD, h)`; when it ends the rider jumps back to its own track position, so
+`teleport` it first (see `hop_off` in ep010) and use `rise` for the jump down.

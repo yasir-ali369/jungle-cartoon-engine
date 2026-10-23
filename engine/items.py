@@ -10,7 +10,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'big_magnifier', 'banana_basket', 'peel', 'corn', 'banana_bunch', 'banana_cake', 'cream', 'dust', 'snowman', 'snowball', 'carrot_nose', 'snow_chunk', 'red_hat', 'sled', 'big_egg', 'eggshell', 'arrow_mark',
               'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope',
               'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat',
-              'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves']
+              'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves',
+              'bell', 'bell_soft', 'fur_tuft', 'cane_stalk']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -516,5 +517,46 @@ def draw_item(cv, kind, var=0):
     elif kind == 'goal_gloves':
         for sx in (-1, 1):
             cv.ell(sx * 0.08, -0.05, 0.07, 0.08, (250, 140, 40), OL, 0.01)
+    elif kind == 'bell':
+        draw_bell(cv, var)
+    elif kind == 'bell_soft':
+        draw_bell(cv, 1)
+    elif kind == 'cane_stalk':
+        # piece of sugarcane (gannah) held upright, ~0.7 m
+        c = (150, 176, 72)
+        cv.line([(0, 0.05), (0.02, -0.7)], OL, 0.075)
+        cv.line([(0, 0.05), (0.02, -0.7)], c, 0.05)
+        for j in range(1, 5):
+            y = -0.15 * j
+            cv.line([(-0.03, y), (0.04, y)], shade(c, 0.65), 0.015)
+        cv.poly(qbez((0.02, -0.68), (0.2, -0.85), (0.32, -0.7), 6) + [(0.04, -0.64)], (80, 160, 60), OL, 0.006)
+        cv.poly(qbez((0.02, -0.66), (-0.16, -0.86), (-0.3, -0.76), 6) + [(0.0, -0.62)], (100, 170, 60), OL, 0.006)
+    elif kind == 'fur_tuft':
+        # tuft of PURPLE fur caught on something (clue)
+        for k in range(5):
+            a = -0.9 + k * 0.45
+            cv.limb(qbez((0, 0), (math.sin(a) * 0.05, -0.05), (math.sin(a) * 0.1, -0.12), 6), (124, 74, 168), 0.035, OL, 0.008)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
+
+
+def draw_bell(cv, var=0, swing=0.0):
+    """big brass bell, base (rim) at y=0, ~0.62 m tall at scale 1 with the hanging loop on top.
+    var 0 = shiny bell, 1 = bell with a soft FLOWER pad on the clapper (gentle ring), 2 = dented/upside down look not used."""
+    gold = (236, 184, 52)
+    cv.circ(0, -0.6, 0.06, None if False else gold, OL, 0.014, 14)
+    cv.circ(0, -0.6, 0.03, (120, 90, 40), None, 0, 10)
+    pts = [(-0.3, 0.0), (-0.26, -0.08), (-0.2, -0.3), (-0.16, -0.48), (-0.06, -0.55), (0.06, -0.55), (0.16, -0.48), (0.2, -0.3), (0.26, -0.08), (0.3, 0.0)]
+    cv.poly(pts + [(0.3, 0.03), (-0.3, 0.03)], gold, OL, 0.016)
+    cv.line([(-0.27, -0.05), (0.27, -0.05)], shade(gold, 0.75), 0.03)
+    cv.line([(-0.19, -0.32), (0.19, -0.32)], shade(gold, 0.8), 0.02)
+    cv.ell(-0.1, -0.36, 0.04, 0.12, (255, 236, 150), None, 0, 0.2)
+    # clapper
+    cx = math.sin(swing) * 0.06
+    if var == 1:
+        for k in range(6):
+            a = k * math.pi / 3
+            cv.circ(cx + math.cos(a) * 0.06, 0.09 + math.sin(a) * 0.05, 0.05, (250, 130, 180) if k % 2 else (252, 230, 90), OL, 0.008, 10)
+        cv.circ(cx, 0.09, 0.04, (255, 255, 255), OL, 0.008, 10)
+    else:
+        cv.circ(cx, 0.08, 0.055, shade(gold, 0.7), OL, 0.012, 12)

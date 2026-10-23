@@ -571,13 +571,43 @@ def sfx_sound(name):
         if n == 'step_heavy':
             return lp(noise(len(t)), 300) * np.exp(-t * 30) * 0.9 + np.sin(2 * np.pi * 60 * t) * np.exp(-t * 25) * 0.35
         return bp(noise(len(t)), 300, 2200) * np.exp(-t * 45) * (0.22 if n == 'step' else 0.1)
+    if n == 'bell_big':
+        # big tower bell: TANNNG (low inharmonic partials, long ring, 3 s)
+        t = tt(3.0)
+        f = 196.0
+        sig = (np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t * 1.2) +
+               0.5 * np.sin(2 * np.pi * f * 2.4 * t) * np.exp(-t * 1.8) + 0.35 * np.sin(2 * np.pi * f * 3.0 * t) * np.exp(-t * 2.5) +
+               0.25 * np.sin(2 * np.pi * f * 4.2 * t) * np.exp(-t * 4) + 0.4 * bp(noise(len(t)), 1500, 5000) * np.exp(-t * 40))
+        return sig * np.exp(-t * 1.1) * (1 + 0.15 * np.sin(2 * np.pi * 3 * t)) * np.minimum(1, t * 800) * 0.32
+    if n == 'bell_soft':
+        # bell with a flower pad on the clapper: soft, sweet "ting"
+        t = tt(1.6)
+        f = 392.0
+        sig = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t * 3)
+        return lp(sig, 1800) * np.exp(-t * 2.2) * np.minimum(1, t * 60) * 0.22
+    if n == 'trumpet':
+        # elephant trunk trumpet: brassy rising blare with a wobble (1.1 s)
+        t = tt(1.1)
+        f = (300 + 420 * np.minimum(1, t * 3) - 120 * np.maximum(0, t - 0.7)) * (1 + 0.04 * np.sin(2 * np.pi * 11 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+        sig = lp(saw, 2600) + 0.3 * np.sin(2 * ph)
+        env = np.minimum(1, t * 18) * np.minimum(1, (1.1 - t) * 6)
+        return sig * env * 0.35
+    if n == 'squawk':
+        # parrot squawk "RAAK!" (0.35 s)
+        t = tt(0.35)
+        f = 900 + 500 * np.sin(np.pi * t / 0.35) + 80 * np.sign(np.sin(2 * np.pi * 60 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        sig = bp(2 * ((ph / (2 * np.pi)) % 1) - 1 + 0.4 * noise(len(t)), 600, 4000)
+        return sig * np.minimum(1, t * 50) * np.minimum(1, (0.35 - t) * 14) * 0.3
     raise ValueError('unknown sfx ' + name)
 
 
 SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'crunch', 'thump', 'bonk', 'stamp', 'rustle',
              'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
-             'aww', 'giggle', 'step', 'step_heavy']
+             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk']
 
 
 def build_audio(story, path):

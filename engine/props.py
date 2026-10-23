@@ -2528,3 +2528,94 @@ def el_dunes(e, t):
             pts = [proj(x, D, 1.2 + 0.9 * math.sin(x * 0.18 + k * 1.7 + rng.uniform(0, 0.2)))[:2] for x in xs]
             cv.poly(pts + [proj(40, D, -0.5)[:2], proj(-40, D, -0.5)[:2]], col, None, 0)
     return [('decal', 31.0, fn)]
+
+
+# ======================================================================= bell hill kit (EP010)
+def _in(t, ws):
+    return any(a <= t < b for a, b in ws)
+
+
+@element('bell_tower')
+def el_bell_tower(e, t):
+    """stone bell tower on the hill: two stone pillars, a red tiled roof, the big bell hanging at h~2.7-3.3 with a rope
+    down to ~1.0 m. bell=[(t0,t1),...] = when the bell hangs there (default always); ring=[(t0,t1)] = bell swings;
+    soft=t = from t the bell has the flower pad. Solid (r 1.3)."""
+    def fn(cv, g):
+        s_ = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s_)
+        st = (176, 168, 150)
+        H = 4.0
+        # base platform
+        cv.poly([(-1.5, 0.05), (1.5, 0.05), (1.4, -0.35), (-1.4, -0.35)], shade(st, 0.9), OL, 0.025)
+        for sx in (-1, 1):
+            cv.poly([(sx * 1.25, -0.35), (sx * 0.85, -0.35), (sx * 0.85, -H), (sx * 1.25, -H)], st, OL, 0.025)
+            for j in range(6):
+                y = -0.6 - j * 0.58
+                cv.line([(sx * 1.25, y), (sx * 0.85, y)], shade(st, 0.8), 0.02)
+            cv.line([(sx * 1.05, -1.0), (sx * 1.15, -1.6)], (80, 150, 70), 0.05)
+        # beam + roof
+        cv.poly([(-1.35, -H), (1.35, -H), (1.35, -H - 0.3), (-1.35, -H - 0.3)], (130, 88, 56), OL, 0.022)
+        roof = (200, 70, 56)
+        cv.poly([(-1.75, -H - 0.25), (1.75, -H - 0.25), (0.0, -H - 1.25)], roof, OL, 0.03)
+        for k in range(1, 4):
+            y = -H - 0.25 - k * 0.25
+            w = 1.75 * (1 - k * 0.25)
+            cv.line([(-w, y), (w, y)], shade(roof, 0.8), 0.025)
+        cv.circ(0, -H - 1.3, 0.09, (250, 210, 60), OL, 0.012, 10)
+        ws = e.get('bell')
+        here = True if ws is None else _in(t, ws)
+        if here:
+            sw = 0.0
+            for (a, b) in e.get('ring', []):
+                if a <= t < b:
+                    u = (t - a) / max(0.01, b - a)
+                    sw = math.sin((t - a) * 9.0) * 0.45 * (1 - u * 0.6)
+            soft = e.get('soft')
+            var = 1 if (soft is not None and t >= soft) else 0
+            hang = H - 0.62 * 1.3 - 0.05
+            cv.push()
+            cv.tr(0, -H + 0.02)
+            cv.rot(sw)
+            cv.line([(0, 0), (0, 0.07)], (90, 70, 50), 0.05)
+            cv.tr(0, 0.62 * 1.3 + 0.07)
+            cv.sc(1.3)
+            IT.draw_bell(cv, var, sw * 2)
+            cv.pop()
+            # rope from the clapper down
+            rx = math.sin(sw) * (H - hang) * 0.9
+            cv.line(qbez((rx, -hang + 0.2), (rx * 0.6 + 0.05, -1.8), (rx * 0.3, -1.0), 10), (176, 140, 90), 0.04)
+            cv.circ(rx * 0.3, -0.98, 0.06, (176, 140, 90), OL, 0.01, 10)
+        else:
+            cv.line([(0, -H + 0.02), (0, -H + 0.12)], (90, 70, 50), 0.05)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hammock')
+def el_hammock(e, t):
+    """leafy hammock between two bamboo poles at height ~0.9 (baby bed). Put the sleeper at D-0.05 with rise(...,0.75).
+    swing=[(t0,t1)] rocks it."""
+    def back(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for sx in (-1, 1):
+            cv.line([(sx * 0.9, 0.0), (sx * 0.9, -1.5)], OL, 0.12)
+            cv.line([(sx * 0.9, 0.0), (sx * 0.9, -1.5)], (120, 170, 80), 0.08)
+            for j in (1, 2):
+                cv.line([(sx * 0.9 - 0.05, -j * 0.5), (sx * 0.9 + 0.05, -j * 0.5)], (80, 120, 60), 0.025)
+        cv.pop()
+
+    def front(cv, g):
+        frame(cv, e['x'], e['D'] - 0.12)
+        cv.sc(e.get('scale', 1.0))
+        sw = math.sin(t * 2.0) * 0.06 if _in(t, e.get('swing', [])) else 0.0
+        pts = qbez((-0.9, -1.2), (sw, -0.45), (0.9, -1.2), 16)
+        cv.limb(pts, (96, 170, 80), 0.16, OL, 0.02)
+        for k in range(5):
+            u = 0.15 + k * 0.17
+            x = -0.9 + 1.8 * u
+            y = -1.2 + (0.75) * 4 * u * (1 - u) * 0.98
+            cv.ell(x + sw * 0.5, y + 0.06, 0.14, 0.06, (120, 200, 90), OL, 0.008, (u - 0.5) * 1.2)
+        cv.pop()
+    return [('stand', e['D'] + 0.02, back), ('stand', e['D'] - 0.12, front)]

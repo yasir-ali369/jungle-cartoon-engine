@@ -444,10 +444,24 @@ def head_elephant(cv, sp, p, hx, hy, R):
         eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.36, R * 0.24)
         brows(cv, sp, p, hx, hy - R * 0.52, R * 0.38, R * 0.18)
         mouth(cv, p, hx - R * 0.32, hy + R * 0.5, R * 0.2)
+    elif sp.get('bigeyes'):
+        # Gappu (EP010): big expressive eyes, pink cheeks, wide mouth beside the trunk
+        for s_ in (-1, 1):
+            cv.ell(fx + s_ * R * 0.6, hy + R * 0.3, R * 0.14, R * 0.09, (246, 160, 180), None, 0)
+        eyes(cv, sp, p, hx, hy - R * 0.14, R * 0.38, R * 0.22)
+        brows(cv, sp, p, hx, hy - R * 0.55, R * 0.4, R * 0.2)
+        mouth(cv, p, hx - R * 0.34, hy + R * 0.55, R * 0.22)
     else:
         eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.36, R * 0.15)
         brows(cv, sp, p, hx, hy - R * 0.42, R * 0.38, R * 0.16)
         mouth(cv, p, hx - R * 0.3, hy + R * 0.55, R * 0.18)
+    if sp.get('cap'):
+        # Gappu's red cap with a little yellow button on top and a brim to the front
+        cc = sp['cap']
+        cv.poly(ell_pts(hx, hy - R * 0.55, R * 0.8, R * 0.62, 0, 24, math.pi, 2 * math.pi), cc, OL, 0.022)
+        cv.line([(hx - R * 0.1, hy - R * 1.12), (hx - R * 0.28, hy - R * 0.6)], shade(cc, 1.25), R * 0.08)
+        cv.ell(hx + t * R * 0.4, hy - R * 0.55, R * 0.88, R * 0.14, shade(cc, 0.8), OL, 0.018)
+        cv.circ(hx, hy - R * 1.17, R * 0.12, (250, 210, 60), OL, 0.012, 10)
 
 
 def head_zebra(cv, sp, p, hx, hy, R):
@@ -584,6 +598,13 @@ def head_parrot(cv, sp, p, hx, hy, R):
 
 def head_smallmonkey(cv, sp, p, hx, hy, R):
     head_monkey(cv, sp, p, hx, hy, R)
+    if sp.get('bow') and p['back'] < 0.5:
+        # little bow on the head (EP010 baby Chhupi)
+        bc = sp['bow']
+        bx_, by_ = hx + R * 0.5, hy - R * 0.95
+        cv.poly([(bx_, by_), (bx_ - R * 0.7, by_ - R * 0.45), (bx_ - R * 0.7, by_ + R * 0.42)], bc, OL, 0.012)
+        cv.poly([(bx_, by_), (bx_ + R * 0.7, by_ - R * 0.45), (bx_ + R * 0.7, by_ + R * 0.42)], bc, OL, 0.012)
+        cv.circ(bx_, by_, R * 0.14, shade(bc, 0.85), OL, 0.008, 10)
 
 
 def head_lion(cv, sp, p, hx, hy, R):
@@ -1411,8 +1432,8 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
         for s in (-1, 1):
             cv.line([(cx + s * bw * 0.3 + t * 0.02, topY + 0.02), (cx + s * bw * 0.17 + t * bw * 0.12, topY + bH * 0.46)], shade(oc, 0.8), 0.04)
     elif k == 'monkey':
-        vc = (112, 150, 92)
-        cv.poly([(cx - bw * 0.48, hipY - 0.0), (cx + bw * 0.48, hipY - 0.0), (cx + bw * 0.44, hipY + 0.12), (cx - bw * 0.44, hipY + 0.12)], (78, 50, 30), OL, 0.015)
+        vc = sp.get('vestc') or (112, 150, 92)
+        cv.poly([(cx - bw * 0.48, hipY - 0.0), (cx + bw * 0.48, hipY - 0.0), (cx + bw * 0.44, hipY + 0.12), (cx - bw * 0.44, hipY + 0.12)], sp.get('shortc') or (78, 50, 30), OL, 0.015)
         if not back:
             for s in (-1, 1):
                 pts = [(cx + s * bw * 0.16 + t * 0.04, topY + bH * 0.02), (cx + s * bw * 0.5, topY + bH * 0.2),

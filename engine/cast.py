@@ -67,6 +67,16 @@ CAST = {
     # Meeko Meerkat: 1.0 m, slim sandy fur, cream tummy, big dark eye patches, tiny round ears, thin tail with
     # a dark tip, little GREEN scout cap. Lion's biggest fan, laughs a lot, always stands guard on tiptoes.
     'meerkat': dict(kind='meerkat', acc='cap'),
+    # ---- bell hill (EP010) ---------------------------------------------------
+    # Gappu Elephant: 2.4 m, soft blue-grey, BIG eyes + pink cheeks, RED cap with a yellow button, YELLOW neck
+    # bandana. Big, kind, a little forgetful; his trunk is his trumpet and his water hose.
+    'gappu': dict(kind='elephant', bigeyes=True, cap=(214, 44, 44), acc=(250, 196, 40),
+                  fur=(138, 158, 196), belly=(162, 178, 210), foot=(118, 136, 172)),
+    # Chhupa Monkey: PURPLE monkey (lavender face/tummy), ORANGE vest, dark shorts. Sneaky but a caring big brother.
+    'chhupa': dict(kind='monkey', fur=(124, 74, 168), belly=(214, 186, 236), legcol=(76, 44, 108), foot=(124, 74, 168),
+                   vestc=(246, 150, 40), shortc=(60, 40, 80)),
+    # Chhupi: Chhupa's tiny baby sister - small purple monkey with a big YELLOW bow. Sleeps a lot.
+    'chhupi': dict(kind='smallmonkey', H=0.8, fur=(150, 104, 190), belly=(226, 204, 244), foot=(150, 104, 190), bow=(250, 210, 50)),
     'magpie': dict(kind='parrot', magpie=True, H=1.3, leg=0.3, bodyH=0.48, bw=0.46, headR=0.21, arm=0.4, limb=0.11,
                    fur=(40, 44, 58), belly=(250, 250, 252), foot=(80, 80, 92)),
 }
