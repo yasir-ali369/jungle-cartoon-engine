@@ -23,6 +23,10 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   full-quality video to the repo's `videos` branch (≤ 95 MB per file, re-encoded automatically if bigger) and prints
   a **DOWNLOAD LINK**; give that link to the owner (he downloads it himself; he must be logged in to GitHub).
   GitHub Releases can NOT be created from Claude sessions (403) — don't try.
+  **Storage check after every publish (owner's wish):** list `origin/videos` sizes (`git ls-tree -r -l origin/videos`) and tell the
+  owner how much is used. Keep the videos branch under ~1 GB (GitHub's recommended repo size; hard limit 5 GB). When it gets close,
+  the owner allows deleting the OLDEST episode videos (ep001-ep005 first). Deleting a file in a new commit does NOT free space -
+  rebuild the branch as a fresh orphan commit with only the videos to keep and force-push `videos` (never touch `main`).
 
 ## Owner's standing wishes (apply to EVERY episode)
 - **New environment every episode** (new place and/or sky; vary props, colours, time of day). Never reuse a
