@@ -46,11 +46,14 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   ARE welcome (any species — add them in characters.py/cast.py, then they're locked too). Every character must
   be BIG on screen, instantly recognisable as its animal, and very expressive (big eyes, clear mouth shapes,
   gestures + emotes + sound together).
+- **Rotate the supporting cast (owner's rule, monetisation):** do NOT put the same sidekicks in every episode. Check the
+  "Main plot"/cast of the last 2 episodes in docs/EPISODES.md: if e.g. Rabbit/Monkey supported last time, pick OTHER characters
+  (existing cast or new ones) this time; they may come back in a later episode. Every video must feel unique, not template content.
 - **Environments must be unique in EVERY video** — never repeat a location layout. Mix and invent:
   jungle with log cabins in the background, mountains (snowy/green/rocky) with pine forests, river valleys with
   bridges, waterfalls, sugarcane (gannah) fields, bamboo groves, lily ponds, mud clearings, beaches, villages,
   carrot/vegetable gardens, campfires at night, sunset/night/day skies… Change sky, ground, props, colours and
-  time of day. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
+  time of day. MIX several kinds of places in one episode and never reuse an earlier episode's mix. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
 
 ## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
 **How to paste it in the chat (owner's wish):** every part in its OWN code block so it can be copied with one
