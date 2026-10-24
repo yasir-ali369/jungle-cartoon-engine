@@ -71,6 +71,14 @@ def spec(kind, **kw):
         # Meerkat (EP008): slim sandy body, pale belly, dark eye patches, tiny round ears, thin dark-tipped tail.
         'meerkat': dict(H=1.0, leg=0.26, bodyH=0.4, bw=0.32, headR=0.17, neck=0.04, arm=0.32, limb=0.075,
                         fur=(206, 170, 118), belly=(242, 226, 190), foot=(150, 116, 80), legcol=(196, 160, 110)),
+        # ---- city kit (EP011)
+        # Dog: round head, long floppy ears, light muzzle, big black nose, wagging curly tail.
+        'dog': dict(H=1.0, leg=0.26, bodyH=0.36, bw=0.42, headR=0.22, neck=0.0, arm=0.3, limb=0.09,
+                    fur=(176, 120, 72), belly=(240, 216, 176), foot=(240, 216, 176), legcol=(176, 120, 72)),
+        # Human (background walkers only): skin = fur, shirt, trousers (legcol), shoes (foot), hair.
+        'human': dict(H=1.75, leg=0.8, bodyH=0.55, bw=0.4, headR=0.14, neck=0.05, arm=0.62, limb=0.075,
+                      fur=(232, 190, 150), belly=None, legcol=(60, 70, 110), foot=(50, 40, 36), sleeve=(220, 80, 70),
+                      shirt=(220, 80, 70), hair=(50, 34, 24)),
         'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
                             fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
     }
@@ -615,10 +623,29 @@ def head_lion(cv, sp, p, hx, hy, R):
     for (a0, a1) in sp.get('mane_puff', ()):
         if a0 <= p['t'] < a1:
             puff = 1.0 + 0.45 * min(1.0, (p['t'] - a0) / 0.3, (a1 - p['t']) / 0.6)
-    for k in range(14):
-        a = k * 2 * math.pi / 14 + 0.1
-        cv.circ(hx + math.cos(a) * R * 1.05 * puff + t * R * 0.1, hy + math.sin(a) * R * 1.0 * puff - R * 0.2 * (puff - 1), R * 0.42 * puff, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
-    if sp.get('acc') == 'crown' and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
+    tt_ = p['t']
+    dis = any(a0 <= tt_ < a1 for (a0, a1) in sp.get('disguise', ()))
+    wet = any(a0 <= tt_ < a1 for (a0, a1) in sp.get('mane_wet', ()))
+    cap = any(a0 <= tt_ < a1 for (a0, a1) in sp.get('traffic_cap', ()))
+    if dis:
+        # squeezed under the hat... until it POPS out
+        puff = 0.62
+        for (a0, a1) in sp.get('mane_pop', ()):
+            if a0 <= tt_ < a1:
+                u = min(1.0, (tt_ - a0) / 0.15, (a1 - tt_) / 0.4)
+                puff = 0.62 + 0.8 * u
+    if wet:
+        # soaked mane: hangs down flat and thin, dripping
+        wc = shade(mane, 0.7)
+        for k in range(9):
+            a = math.pi * (0.05 + 0.9 * k / 8)
+            x0 = hx + math.cos(math.pi + a) * R * 0.95
+            cv.ell(x0 + t * R * 0.1, hy + R * 0.25 - math.sin(a) * R * 0.55, R * 0.16, R * 0.62, wc, OL, 0.014)
+    else:
+        for k in range(14):
+            a = k * 2 * math.pi / 14 + 0.1
+            cv.circ(hx + math.cos(a) * R * 1.05 * puff + t * R * 0.1, hy + math.sin(a) * R * 1.0 * puff - R * 0.2 * (puff - 1), R * 0.42 * puff, shade(mane, 0.92 + 0.08 * (k % 2)), OL, 0.018, 14)
+    if sp.get('acc') == 'crown' and not dis and not cap and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
         cv.push(); cv.tr(hx, hy - R * 1.25); cv.sc(1.4); IT.draw_item(cv, 'crown'); cv.pop()
     cv.ell(hx, hy, R * 0.92, R * 0.9, sp['fur'], OL, 0.022)
     if back:
@@ -628,9 +655,88 @@ def head_lion(cv, sp, p, hx, hy, R):
     fx = hx + t * R * 0.4
     cv.ell(fx, hy + R * 0.42, R * 0.5, R * 0.36, sp['belly'], None, 0)
     cv.poly([(fx - R * 0.17, hy + R * 0.18), (fx + R * 0.17, hy + R * 0.18), (fx, hy + R * 0.34)], (120, 70, 50), OL, 0.01)
-    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.38, R * 0.17)
+    if dis and p['eyes'] not in ('wide', 'dizzy'):
+        # big black sunglasses
+        for s_ in (-1, 1):
+            ex = hx + s_ * R * 0.38 * (1 - 0.35 * abs(t)) + t * R * 0.23
+            cv.ell(ex, hy - R * 0.12, R * 0.3, R * 0.22, (24, 24, 30), OL, 0.012)
+            cv.ell(ex - R * 0.1, hy - R * 0.2, R * 0.08, R * 0.05, (120, 130, 150), None, 0)
+        cv.line([(hx - R * 0.1 + t * R * 0.23, hy - R * 0.14), (hx + R * 0.1 + t * R * 0.23, hy - R * 0.14)], (24, 24, 30), R * 0.06)
+    else:
+        eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.38, R * 0.17)
     brows(cv, sp, p, hx, hy - R * 0.42, R * 0.4, R * 0.18, (150, 80, 30))
     mouth(cv, p, hx, hy + R * 0.5, R * 0.25)
+    if wet:
+        for k in range(3):
+            ph = (tt_ * 1.7 + k * 0.33) % 1
+            cv.circ(hx + (k - 1) * R * 0.7, hy + R * (0.6 + ph * 1.2), R * 0.06, (130, 190, 240), None, 0, 8)
+    if dis:
+        # brown detective hat (it lifts when the mane pops)
+        lift = (puff - 0.62) * R * 1.4
+        hc = (110, 80, 54)
+        cv.ell(hx, hy - R * 0.68 - lift, R * 1.05, R * 0.17, hc, OL, 0.016)
+        cv.poly([(hx - R * 0.6, hy - R * 0.7 - lift), (hx - R * 0.5, hy - R * 1.3 - lift), (hx + R * 0.5, hy - R * 1.3 - lift),
+                 (hx + R * 0.6, hy - R * 0.7 - lift)], hc, OL, 0.016)
+        cv.line([(hx - R * 0.58, hy - R * 0.82 - lift), (hx + R * 0.58, hy - R * 0.82 - lift)], (40, 30, 24), R * 0.12)
+    if cap:
+        cc = (40, 70, 160)
+        cv.poly(ell_pts(hx, hy - R * 0.72, R * 0.62, R * 0.45, 0, 20, math.pi, 2 * math.pi), cc, OL, 0.016)
+        cv.ell(hx + t * R * 0.3, hy - R * 0.72, R * 0.7, R * 0.12, (24, 30, 60), OL, 0.014)
+        cv.circ(hx, hy - R * 0.95, R * 0.12, (250, 210, 60), OL, 0.01, 10)
+
+
+def head_dog(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    ear = sp.get('ear', shade(f, 0.62))
+    flop = math.sin(p['t'] * 3.0) * 0.06
+    for s_ in (-1, 1):
+        ex = hx + s_ * R * 0.82 + t * R * 0.15
+        cv.ell(ex, hy + R * 0.18, R * 0.3, R * 0.62, ear, OL, 0.02, s_ * (0.25 + flop))
+    cv.ell(hx, hy, R * 0.95, R * 0.9, f, OL, 0.022)
+    if sp.get('patch') and not back:
+        cv.ell(hx - R * 0.42 + t * R * 0.3, hy - R * 0.2, R * 0.3, R * 0.28, sp['patch'], None, 0)
+    if sp.get('female') and not back:
+        cv.circ(hx + R * 0.55, hy - R * 0.78, R * 0.2, (240, 80, 120), OL, 0.012, 12)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.4, R * 0.55, R * 0.4, sp['belly'], OL, 0.016)
+    cv.ell(fx, hy + R * 0.16, R * 0.2, R * 0.14, (40, 30, 30), OL, 0.012)
+    cv.circ(fx - R * 0.06, hy + R * 0.12, R * 0.05, (120, 110, 110), None, 0, 8)
+    eyes(cv, sp, p, hx, hy - R * 0.2, R * 0.36, R * 0.2)
+    brows(cv, sp, p, hx, hy - R * 0.55, R * 0.38, R * 0.18)
+    m = p['mouth']
+    mouth(cv, p, fx - t * R * 0.25, hy + R * 0.5, R * 0.2)
+    if m in ('grin', 'laugh', 'smile', 'tongue') and sp.get('tongue', True):
+        cv.ell(fx + R * 0.08, hy + R * 0.66, R * 0.1, R * 0.14, (240, 110, 130), OL, 0.01)
+
+
+def head_human(cv, sp, p, hx, hy, R):
+    """simple friendly cartoon person (background extras)"""
+    t = p['turn']
+    back = p['back'] > 0.5
+    hair = sp.get('hair', (50, 34, 24))
+    hs = sp.get('hairstyle', 0)
+    if hs == 2 or sp.get('female'):
+        # long hair behind the head / pony tail
+        cv.ell(hx - t * R * 0.2, hy + R * 0.25, R * 1.0, R * 1.1, hair, OL, 0.015)
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.95 + t * R * 0.1, hy + R * 0.05, R * 0.2, sp['fur'], OL, 0.012, 10)
+    cv.ell(hx, hy, R * 0.9, R, sp['fur'], OL, 0.018)
+    # hair cap on top
+    cv.poly(ell_pts(hx, hy - R * 0.1, R * 0.95, R * 0.95, 0, 20, math.pi * 1.0, math.pi * 2.0), hair, OL, 0.015)
+    if hs == 1:
+        cv.poly([(hx - R * 0.9, hy - R * 0.4), (hx + R * 0.9, hy - R * 0.4), (hx + R * 1.2, hy - R * 0.3), (hx - R * 0.9, hy - R * 0.3)],
+                sp.get('capc', (40, 90, 200)), OL, 0.012)
+        cv.poly(ell_pts(hx, hy - R * 0.4, R * 0.92, R * 0.75, 0, 18, math.pi, 2 * math.pi), sp.get('capc', (40, 90, 200)), OL, 0.015)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    eyes(cv, sp, p, fx, hy, R * 0.32, R * 0.13)
+    cv.line([(fx + R * 0.04, hy + R * 0.12), (fx + R * 0.1, hy + R * 0.32)], shade(sp['fur'], 0.75), R * 0.1)
+    mouth(cv, p, fx, hy + R * 0.55, R * 0.25)
 
 
 def head_owl(cv, sp, p, hx, hy, R):
@@ -953,7 +1059,7 @@ def head_meerkat(cv, sp, p, hx, hy, R):
 HEADS = dict(ostrich=head_ostrich, chick=head_chick, penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
-             lion=head_lion, owl=head_owl, meerkat=head_meerkat, snake=None, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
+             lion=head_lion, owl=head_owl, dog=head_dog, human=head_human, meerkat=head_meerkat, snake=None, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
 
 # ---------------------------------------------------------------- props
 def draw_prop(cv, kind, x, y, ang, sz=1.0):
@@ -1181,6 +1287,12 @@ def draw_char(cv, sp, p):
             cv.line([(cx + sx * 0.15, hipY - 0.03), (cx + sx * (0.66 + wag * 0.3), hipY + 0.1)], (50, 130, 150), 0.05)
         elif k == 'parrot':
             cv.poly([(cx - 0.1, hipY), (cx + 0.1, hipY), (cx + 0.04, hipY + 0.25), (cx - 0.04, hipY + 0.25)], (40, 90, 200), OL, 0.012)
+        elif k == 'dog':
+            sx = -1 if t > 0.2 else 1
+            w2 = math.sin(p['t'] * (14 if sp.get('wag', True) else 3)) * 0.12
+            pts = bez((cx + sx * 0.05, hipY - 0.02), (cx + sx * 0.25, hipY - 0.05), (cx + sx * (0.32 + w2), hipY - 0.3), (cx + sx * (0.2 + w2), hipY - 0.42), 10)
+            cv.limb(pts, fur, 0.07)
+            cv.circ(pts[-1][0], pts[-1][1], 0.04, sp['belly'], None, 0, 8)
         elif k == 'lion':
             pts = bez((cx + 0.15, hipY), (cx + 0.5, hipY + 0.2), (cx + 0.6 + wag, hipY - 0.2), (cx + 0.45, hipY - 0.45), 12)
             cv.limb(pts, fur, 0.05)
@@ -1361,8 +1473,11 @@ def draw_char(cv, sp, p):
         sleeve = sp['sleeve'] or fur
         if k == 'monkey' or k == 'smallmonkey':
             sleeve = fur
+        lion_dis = k == 'lion' and any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('disguise', ()))
+        if lion_dis:
+            sleeve = (206, 176, 120)
         cv.limb([(sx, shY), e], sleeve, aw)
-        fore = sleeve if k in ('rabbit',) else (sp['sleeve'] if k == 'panda' else fur)
+        fore = sleeve if (k in ('rabbit',) or lion_dis) else (sp['sleeve'] if k == 'panda' else fur)
         cv.limb([e, h], fore, aw * 0.92)
         # armband
         if sp.get('band'):
@@ -1454,6 +1569,32 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
         else:
             cv.poly(ell_pts(cx, by + 0.0, bw * 0.52, bH * 0.5), vc, OL, 0.02)
             cv.text(cx, by - 0.05, 'SECURITY', 0.13, (230, 230, 230))
+    elif k == 'dog':
+        if sp.get('collar') and not back:
+            cc = sp['collar']
+            cv.poly([(cx - bw * 0.36, topY + 0.0), (cx + bw * 0.36, topY + 0.0), (cx + bw * 0.34, topY + 0.07), (cx - bw * 0.34, topY + 0.07)], cc, OL, 0.01)
+            cv.circ(cx + t * 0.05, topY + 0.12, 0.05, (250, 206, 60), OL, 0.01, 12)
+        if sp.get('scarf') and not back:
+            sc = sp['scarf']
+            cv.poly([(cx - bw * 0.42, topY - 0.02), (cx + bw * 0.42, topY - 0.02), (cx + bw * 0.38, topY + 0.1), (cx - bw * 0.38, topY + 0.1)], sc, OL, 0.012)
+            cv.poly([(cx + bw * 0.1, topY + 0.06), (cx + bw * 0.3, topY + 0.06), (cx + bw * 0.24, topY + 0.3), (cx + bw * 0.08, topY + 0.28)], sc, OL, 0.012)
+    elif k == 'human':
+        sh = sp.get('shirt', (220, 80, 70))
+        cv.poly(ell_pts(cx, by - bH * 0.02, bw * 0.5, bH * 0.6), sh, OL, 0.018)
+        if sp.get('female'):
+            cv.poly([(cx - bw * 0.45, hipY - bH * 0.25), (cx + bw * 0.45, hipY - bH * 0.25), (cx + bw * 0.62, hipY + 0.3), (cx - bw * 0.62, hipY + 0.3)],
+                    sp.get('skirt', shade(sh, 0.8)), OL, 0.016)
+        elif not back:
+            cv.line([(cx, topY + bH * 0.1), (cx, hipY - bH * 0.1)], shade(sh, 0.8), 0.02)
+    elif k == 'lion' and any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('disguise', ())):
+        # long beige trench coat with a belt
+        coat = (206, 176, 120)
+        cv.poly([(cx - bw * 0.55, topY + 0.02), (cx + bw * 0.55, topY + 0.02), (cx + bw * 0.62, hipY + 0.42), (cx - bw * 0.62, hipY + 0.42)], coat, OL, 0.02)
+        if not back:
+            cv.poly([(cx - bw * 0.2, topY + 0.02), (cx, topY + bH * 0.45), (cx + bw * 0.2, topY + 0.02)], shade(coat, 0.85), OL, 0.012)
+            for j in range(3):
+                cv.circ(cx + bw * 0.08, topY + bH * (0.55 + j * 0.2), 0.03, (90, 60, 40), None, 0, 8)
+        cv.line([(cx - bw * 0.58, hipY - bH * 0.12), (cx + bw * 0.58, hipY - bH * 0.12)], (110, 80, 54), 0.06)
     elif k == 'elephant' and sp.get('acc'):
         cv.poly([(cx - bw * 0.4, topY + 0.05), (cx + bw * 0.4, topY + 0.05), (cx, topY + 0.25)], sp['acc'], OL, 0.015)
     elif k in ('fox', 'hippo', 'zebra', 'deer', 'smallmonkey', 'panda') and sp.get('acc'):

@@ -11,7 +11,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'gold_pot', 'pot_lid', 'seeds', 'boulder', 'plank', 'umbrella_flip', 'rope',
               'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat',
               'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves',
-              'bell', 'bell_soft', 'fur_tuft', 'cane_stalk']
+              'bell', 'bell_soft', 'fur_tuft', 'cane_stalk',
+              'car', 'truck', 'pumpkin', 'orange', 'bone', 'photo', 'hat', 'sunglasses', 'police_cap', 'pigeon', 'shopping_bag', 'newspaper', 'cone']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -531,6 +532,68 @@ def draw_item(cv, kind, var=0):
             cv.line([(-0.03, y), (0.04, y)], shade(c, 0.65), 0.015)
         cv.poly(qbez((0.02, -0.68), (0.2, -0.85), (0.32, -0.7), 6) + [(0.04, -0.64)], (80, 160, 60), OL, 0.006)
         cv.poly(qbez((0.02, -0.66), (-0.16, -0.86), (-0.3, -0.76), 6) + [(0.0, -0.62)], (100, 170, 60), OL, 0.006)
+    elif kind in ('car', 'truck'):
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+        (draw_car if kind == 'car' else draw_truck)(cv, var % 10)
+        cv.pop()
+    elif kind == 'pumpkin':
+        c = (240, 130, 30)
+        for dx_ in (-0.09, 0.09, 0.0):
+            cv.ell(dx_, -0.15, 0.13, 0.15, c if dx_ else shade(c, 1.08), OL, 0.012)
+        cv.line([(0, -0.29), (0.03, -0.36)], (90, 120, 50), 0.035)
+    elif kind == 'orange':
+        cv.circ(0, -0.07, 0.07, (250, 150, 40), OL, 0.01, 14)
+        cv.ell(0.02, -0.14, 0.03, 0.015, (90, 170, 60), None, 0)
+    elif kind == 'bone':
+        c = (250, 246, 230)
+        cv.limb([(-0.28, -0.1), (0.28, -0.1)], c, 0.09, OL, 0.012)
+        for sx in (-1, 1):
+            for dy in (-0.05, 0.05):
+                cv.circ(sx * 0.3, -0.1 + dy, 0.07, c, OL, 0.012, 12)
+    elif kind == 'photo':
+        # Golu's collar tag picture: a clock tower and a house with a BLUE door, red roof
+        cv.poly([(-0.22, -0.02), (0.22, -0.02), (0.22, -0.34), (-0.22, -0.34)], (250, 250, 244), OL, 0.012)
+        cv.poly([(-0.19, -0.05), (0.19, -0.05), (0.19, -0.31), (-0.19, -0.31)], (170, 214, 236), None, 0)
+        cv.poly([(-0.16, -0.05), (-0.08, -0.05), (-0.09, -0.26), (-0.15, -0.26)], (206, 190, 160), OL, 0.006)
+        cv.poly([(-0.16, -0.26), (-0.08, -0.26), (-0.12, -0.31)], (70, 110, 150), None, 0)
+        cv.circ(-0.12, -0.21, 0.025, (250, 250, 240), OL, 0.004, 8)
+        cv.poly([(0.0, -0.05), (0.16, -0.05), (0.16, -0.16), (0.0, -0.16)], (240, 220, 180), OL, 0.006)
+        cv.poly([(-0.02, -0.16), (0.18, -0.16), (0.08, -0.23)], (196, 80, 64), OL, 0.006)
+        cv.poly([(0.05, -0.05), (0.11, -0.05), (0.11, -0.13), (0.05, -0.13)], (50, 110, 220), None, 0)
+    elif kind == 'hat':
+        hc = (110, 80, 54)
+        cv.ell(0, -0.03, 0.26, 0.05, hc, OL, 0.012)
+        cv.poly([(-0.15, -0.03), (-0.12, -0.2), (0.12, -0.2), (0.15, -0.03)], hc, OL, 0.012)
+        cv.line([(-0.145, -0.07), (0.145, -0.07)], (40, 30, 24), 0.03)
+    elif kind == 'sunglasses':
+        for sx in (-1, 1):
+            cv.ell(sx * 0.08, -0.05, 0.07, 0.05, (24, 24, 30), OL, 0.008)
+        cv.line([(-0.02, -0.06), (0.02, -0.06)], (24, 24, 30), 0.015)
+    elif kind == 'police_cap':
+        cc = (40, 70, 160)
+        cv.poly(ell_pts(0, -0.04, 0.17, 0.13, 0, 16, math.pi, 2 * math.pi), cc, OL, 0.012)
+        cv.ell(0.03, -0.04, 0.19, 0.035, (24, 30, 60), OL, 0.01)
+        cv.circ(0, -0.11, 0.03, (250, 210, 60), None, 0, 8)
+    elif kind == 'pigeon':
+        cv.ell(0, -0.16, 0.17, 0.1, (150, 156, 170), OL, 0.01)
+        cv.circ(0.15, -0.28, 0.07, (120, 126, 140), OL, 0.01, 10)
+        cv.poly([(0.21, -0.29), (0.28, -0.27), (0.21, -0.26)], (230, 160, 60), None, 0)
+        fw = 1 if var % 2 else -1
+        cv.poly([(-0.05, -0.2), (0.08, -0.2), (0.0, -0.2 - 0.25 * fw)], (180, 186, 200), OL, 0.008)
+    elif kind == 'shopping_bag':
+        c = [(240, 90, 90), (90, 160, 230), (250, 200, 60), (120, 200, 120)][var % 4]
+        cv.poly([(-0.12, 0.25), (0.12, 0.25), (0.13, 0.02), (-0.13, 0.02)], c, OL, 0.01)
+        cv.line(qbez((-0.06, 0.03), (0, -0.06), (0.06, 0.03), 6), OL, 0.012)
+    elif kind == 'newspaper':
+        cv.poly([(-0.18, -0.05), (0.18, -0.05), (0.18, -0.32), (-0.18, -0.32)], (236, 232, 220), OL, 0.01)
+        for j in range(4):
+            cv.line([(-0.14, -0.1 - j * 0.05), (0.14, -0.1 - j * 0.05)], (150, 150, 150), 0.012)
+    elif kind == 'cone':
+        cv.poly([(-0.2, 0), (0.2, 0), (0.2, -0.05), (-0.2, -0.05)], (240, 110, 30), OL, 0.01)
+        cv.poly([(-0.14, -0.05), (0.14, -0.05), (0.02, -0.6), (-0.02, -0.6)], (250, 120, 30), OL, 0.012)
+        cv.poly([(-0.1, -0.2), (0.1, -0.2), (0.08, -0.3), (-0.08, -0.3)], (250, 250, 246), None, 0)
     elif kind == 'fur_tuft':
         # tuft of PURPLE fur caught on something (clue)
         for k in range(5):
@@ -560,3 +623,53 @@ def draw_bell(cv, var=0, swing=0.0):
         cv.circ(cx, 0.09, 0.04, (255, 255, 255), OL, 0.008, 10)
     else:
         cv.circ(cx, 0.08, 0.055, shade(gold, 0.7), OL, 0.012, 12)
+
+
+CAR_COLS = [(230, 60, 60), (60, 120, 220), (250, 196, 40), (90, 190, 110), (240, 240, 236), (160, 90, 200)]
+
+
+def draw_car(cv, var=0):
+    """small cartoon car seen from the side, facing RIGHT, ~3.4 m long, base on the ground"""
+    c = CAR_COLS[var % len(CAR_COLS)]
+    cv.poly([(-1.7, -0.3), (1.7, -0.3), (1.75, -0.85), (1.2, -0.95), (0.7, -1.45), (-0.9, -1.45), (-1.4, -0.95), (-1.75, -0.85)], c, OL, 0.03)
+    cv.poly([(0.55, -0.98), (0.95, -0.98), (0.6, -1.36), (0.05, -1.36), (0.05, -0.98)], (170, 214, 236), OL, 0.015)
+    cv.poly([(-0.85, -0.98), (-0.08, -0.98), (-0.08, -1.36), (-0.75, -1.36)], (170, 214, 236), OL, 0.015)
+    _driver(cv, 0.42, -1.0)
+    cv.circ(1.66, -0.72, 0.09, (255, 236, 150), OL, 0.01, 10)
+    cv.poly([(-1.75, -0.6), (-1.6, -0.6), (-1.6, -0.75), (-1.75, -0.75)], (230, 40, 40), None, 0)
+    cv.line([(-0.1, -0.8), (0.15, -0.8)], shade(c, 0.6), 0.04)
+    for wx in (-1.05, 1.05):
+        cv.circ(wx, -0.3, 0.3, (40, 40, 46), OL, 0.02, 16)
+        cv.circ(wx, -0.3, 0.13, (190, 190, 196), None, 0, 10)
+
+
+def draw_truck(cv, var=0):
+    """vegetable truck facing RIGHT (~5.2 m): cab on the right, open bed (floor at 0.9 m, sides up to 1.45 m) full of
+    pumpkins (var 0) or empty (var 1). Riders sit IN the bed (draw the truck in front of them)."""
+    cab = (60, 150, 90)
+    cv.poly([(1.1, -0.45), (2.6, -0.45), (2.6, -1.3), (2.2, -2.1), (1.1, -2.1)], cab, OL, 0.03)
+    cv.poly([(1.35, -1.35), (2.25, -1.35), (2.0, -1.9), (1.35, -1.9)], (170, 214, 236), OL, 0.015)
+    _driver(cv, 1.75, -1.38)
+    cv.circ(2.55, -0.85, 0.1, (255, 236, 150), OL, 0.01, 10)
+    cv.poly([(-2.6, -0.45), (1.1, -0.45), (1.1, -0.9), (-2.6, -0.9)], (90, 90, 96), OL, 0.02)
+    if var == 0:
+        for j in range(9):
+            x = -2.3 + j * 0.42
+            cv.push(); cv.tr(x, -1.3 - 0.1 * (j % 2)); cv.sc(1.3); draw_item(cv, 'pumpkin'); cv.pop()
+    wood = (190, 140, 80)
+    cv.poly([(-2.6, -0.85), (1.1, -0.85), (1.1, -1.45), (-2.6, -1.45)], wood, OL, 0.025)
+    for j in range(5):
+        x = -2.6 + j * 0.92
+        cv.line([(x, -0.85), (x, -1.45)], shade(wood, 0.75), 0.03)
+    cv.line([(-2.6, -1.15), (1.1, -1.15)], shade(wood, 0.8), 0.02)
+    for wx in (-1.7, 1.8):
+        cv.circ(wx, -0.38, 0.38, (40, 40, 46), OL, 0.02, 16)
+        cv.circ(wx, -0.38, 0.16, (190, 190, 196), None, 0, 10)
+
+
+def _driver(cv, x, y):
+    """head + shoulders of a driver seen through a side window (bottom of the window at y)"""
+    cv.poly([(x - 0.17, y), (x + 0.17, y), (x + 0.13, y - 0.12), (x - 0.13, y - 0.12)], (80, 120, 200), None, 0)
+    cv.circ(x, y - 0.24, 0.12, (232, 190, 150), OL, 0.01, 12)
+    cv.poly(ell_pts(x, y - 0.27, 0.13, 0.12, 0, 12, math.pi, 2 * math.pi), (60, 40, 30), None, 0)
+    cv.circ(x + 0.05, y - 0.25, 0.015, OL, None, 0, 6)

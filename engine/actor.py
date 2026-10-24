@@ -308,8 +308,11 @@ class Actor:
             if t0 <= t < t1:
                 cx, cD, ch = car.world_pos(t)
                 k = seg(t, t0, t0 + 0.3)
-                bx, bD = self.track.pos(t0)
-                return lerp(bx, cx + dx, k), lerp(bD, cD + dD, k), ch + hh * k
+                bx, bD, bh = self._free_pos(t0)
+                return lerp(bx, cx + dx, k), lerp(bD, cD + dD, k), lerp(bh, ch + hh, k)
+        return self._free_pos(t)
+
+    def _free_pos(self, t):
         x, D = self.track.pos(t)
         h = self.h0
         for (t0, t1, h0, h1) in self.hset:

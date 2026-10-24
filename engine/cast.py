@@ -77,6 +77,13 @@ CAST = {
                    vestc=(246, 150, 40), shortc=(60, 40, 80)),
     # Chhupi: Chhupa's tiny baby sister - small purple monkey with a big YELLOW bow. Sleeps a lot.
     'chhupi': dict(kind='smallmonkey', H=0.8, fur=(150, 104, 190), belly=(226, 204, 244), foot=(150, 104, 190), bow=(250, 210, 50)),
+    # ---- city kit (EP011) ----------------------------------------------------
+    # Golu Puppy: 0.95 m, light-brown fur, cream muzzle/tummy, dark floppy ears, dark patch over his left eye,
+    # BLUE collar with a round gold tag, tongue out when happy, tail always wagging. Chases EVERYTHING.
+    'puppy': dict(kind='dog', H=0.95, headR=0.24, collar=(50, 110, 220), patch=(120, 78, 44)),
+    # Mama Dog: 1.45 m, same light-brown family colours, RED scarf + pink flower. Warm, worried mum.
+    'mamadog': dict(kind='dog', female=True, H=1.45, leg=0.4, bodyH=0.52, bw=0.56, headR=0.27, arm=0.42, limb=0.12,
+                    scarf=(214, 50, 60), tongue=False),
     'magpie': dict(kind='parrot', magpie=True, H=1.3, leg=0.3, bodyH=0.48, bw=0.46, headR=0.21, arm=0.4, limb=0.11,
                    fur=(40, 44, 58), belly=(250, 250, 252), foot=(80, 80, 92)),
 }

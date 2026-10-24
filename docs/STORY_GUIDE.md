@@ -194,3 +194,22 @@ Items: `bell` (base = rim at y 0, ~0.62 m at scale 1, var 1 = flower pad), `bell
 (purple fur clue), `cane_stalk` (piece of sugarcane). Sounds: `bell_big` (TANNNG, 3 s), `bell_soft` (gentle ting), `trumpet` (elephant), `squawk` (parrot).
 Tip: riding on someone: `carried_by(t0, t1, carrier, dx, dD, h)`; when it ends the rider jumps back to its own track position, so
 `teleport` it first (see `hop_off` in ep010) and use `rise` for the jump down.
+
+## 12. City kit (EP011)
+Cast: `puppy` (Golu: light-brown dog, dark ear patch, BLUE collar + gold tag, tongue out when happy, wagging tail), `mamadog` (Mama Dog,
+red scarf + pink flower). New species `dog` (options collar=, scarf=, patch=, tongue=) and `human` (background people only:
+fur = skin, shirt=, sleeve=, legcol = trousers, foot = shoes, hair=, hairstyle 0 short / 1 cap (capc=) / 2 long, female=True -> skirt=).
+People: `s.extra('human', x, D, react=False, ...)` + `walk(...)`; see `walkers()` in ep011 (random people crossing along sidewalk lanes,
+hidden outside their walk). An invisible extra can be a "vehicle driver": `s.on_actor('truck', ...)` follows it and riders use
+`carried_by(...)` (riders sit in the bed behind the truck boards).
+Lion extras: `sp['disguise']=[(t0,t1)]` (trench coat, detective hat, sunglasses - the crown hides; eyes 'wide'/'dizzy' show through),
+`sp['mane_pop']=[(t0,t1)]` (mane pops out and lifts the hat), `sp['mane_wet']=[(t0,t1)]` (thin dripping mane), `sp['traffic_cap']=[(t0,t1)]`.
+Ground `ground='city'` (grey). Elements: `skyline(D=44, night=)`, `road(D0, D1)`, `sidewalk(D0, D1)`, `zebra(x, D0, D1, w)`,
+`traffic_light(x, D, states=[(t,'r'|'y'|'g')])`, `lamp_post(lit=)`, `bench`, `building(x, D, w, h, c|col, awning=, sign=, night=)`,
+`house(x, D, w, col, roof, door, win, number, gate=True)` (front wall + gate at D-0.9), `fountain(x, D, r, rd)` (WATER inside),
+`crane(h)`, `cement(x, D, r, rd, prints=[(x,D)], prints_t=)` (wet cement, not water), `bricks`, `barrier(w)`, `clock_tower(h, hour, night)`,
+`rail(D)`, `train(D, passes=[(t0, t1, dir)])`, `fruit_cart(spill=, refill=)`, `pigeons(n, fly=t, dir=)`, `bus_stop`, `clothes_rack(taken=t)`.
+Items: `car` (var colour 0-5, +10 = facing left; driver in the window), `truck` (pumpkin truck, var 1 empty, +10 left), `pumpkin`, `orange`, `bone`,
+`photo` (collar-tag picture), `hat`, `sunglasses`, `police_cap`, `pigeon` (var 1 flapping), `shopping_bag`, `newspaper`, `cone`.
+Sounds: `horn`, `train_horn`, `chug`, `bark` (puppy), `woof` (big dog), `flutter`, `squelch`. Music mood `city`.
+Engine change: `carried_by` now starts from the rider's real height (no dip to the ground when a jump ends on a ride).

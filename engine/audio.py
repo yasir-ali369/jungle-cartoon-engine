@@ -195,6 +195,7 @@ MOODS = {
     'victory':   dict(bpm=116, key=60, scale='major_pent', lead='marimba', drums='groove', chords=[0, 5, 7, 0], bass='bass', gain=1.0, fanfare=True),
     'winter':    dict(bpm=116, key=62, scale='major_pent', lead='bell', drums='sleigh', chords=[0, 9, 5, 7], bass='bass', gain=1.0),
     'snowfight': dict(bpm=132, key=57, scale='major', lead='bell', drums='sleighfast', chords=[0, 5, 7, 0], bass='tuba', gain=1.0),
+    'city':      dict(bpm=124, key=58, scale='major', lead='pizz', drums='groove', chords=[0, 9, 2, 7], bass='bass', gain=0.95),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -601,13 +602,44 @@ def sfx_sound(name):
         ph = 2 * np.pi * np.cumsum(f) / SR
         sig = bp(2 * ((ph / (2 * np.pi)) % 1) - 1 + 0.4 * noise(len(t)), 600, 4000)
         return sig * np.minimum(1, t * 50) * np.minimum(1, (0.35 - t) * 14) * 0.3
+    if n == 'horn':
+        # car horn: two-tone "beep beep" (0.6 s)
+        t = tt(0.6)
+        gate = ((t < 0.22) | ((t > 0.3) & (t < 0.55))).astype(float)
+        sig = np.sign(np.sin(2 * np.pi * 420 * t)) * 0.5 + np.sign(np.sin(2 * np.pi * 530 * t)) * 0.5
+        return lp(sig, 2500) * gate * 0.14
+    if n == 'train_horn':
+        t = tt(1.6)
+        sig = sum(np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t) for f in (311, 370, 466))
+        return lp(sig, 2000) * np.minimum(1, t * 10) * np.minimum(1, (1.6 - t) * 4) * 0.09
+    if n == 'chug':
+        t = tt(3.0)
+        x = bp(noise(len(t)), 150, 1500) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 3.2 * t)) ** 4)
+        x += np.sin(2 * np.pi * 55 * t) * 0.3 * np.abs(np.sin(2 * np.pi * 3.2 * t))
+        return x * np.minimum(1, t * 3) * np.minimum(1, (3.0 - t) * 2) * 0.35
+    if n in ('bark', 'woof'):
+        # small puppy "yip!" or a deeper mama "woof!"
+        d = 0.22 if n == 'bark' else 0.32
+        f0 = 900 if n == 'bark' else 420
+        t = tt(d)
+        f = f0 * (1 + 0.5 * np.exp(-t * 18)) * (1 - 0.3 * t / d)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        sig = np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * bp(noise(len(t)), 500, 3000)
+        return sig * np.minimum(1, t * 80) * np.exp(-t * (9 if n == 'bark' else 6)) * 0.35
+    if n == 'flutter':
+        t = tt(0.8)
+        return bp(noise(len(t)), 500, 4000) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 18 * t))) * np.exp(-t * 2.5) * 0.3
+    if n == 'squelch':
+        t = tt(0.45)
+        f = 160 + 300 * np.exp(-t * 8)
+        return (lp(noise(len(t)), 600) * 0.6 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5) * np.exp(-t * 6) * 0.45
     raise ValueError('unknown sfx ' + name)
 
 
 SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'crunch', 'thump', 'bonk', 'stamp', 'rustle',
              'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
-             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk']
+             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch']
 
 
 def build_audio(story, path):
