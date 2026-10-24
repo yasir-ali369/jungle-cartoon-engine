@@ -213,3 +213,10 @@ Items: `car` (var colour 0-5, +10 = facing left; driver in the window), `truck` 
 `photo` (collar-tag picture), `hat`, `sunglasses`, `police_cap`, `pigeon` (var 1 flapping), `shopping_bag`, `newspaper`, `cone`.
 Sounds: `horn`, `train_horn`, `chug`, `bark` (puppy), `woof` (big dog), `flutter`, `squelch`. Music mood `city`.
 Engine change: `carried_by` now starts from the rider's real height (no dip to the ground when a jump ends on a ride).
+
+## 13. Lighting v2 + subscribe pop-up (EP012+)
+`s.lighting = True` turns on: torso shading crescent + rim highlight on every character (light from the right in day/sunset,
+from the left at night - `s.light_dir(t)`), a long soft cast shadow away from the light + a darker contact shadow, a warm
+sun / cool moon light map over the frame, and a soft blur on the far background (sky, hills, far trees). Default is off so
+old episodes render exactly as before.
+`s.subscribe(t0, 'lion')` - funny SUBSCRIBE pop-up (6.6 s, bottom-right, sounds included). Use it over the end card.

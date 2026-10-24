@@ -38,6 +38,20 @@ class Story:
         self.reacts = []          # crowd reactions (t0, t1, kind, target)
         self.thumb = None
         self.props = []           # (t0, t1, kind, fn(t)->(x,D,h), scale, var)
+        self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
+        self.subs = []            # subscribe pop-ups: (t0, dur, actor name)
+
+    def light_dir(self, t):
+        """+1 = light comes from the right (sun), -1 = from the left (moon at night)"""
+        return -1 if self.loc_at(t).sky == 'night' else 1
+
+    def subscribe(self, t0, name=None, dur=6.6):
+        """funny SUBSCRIBE pop-up at the bottom of the screen: `name` (a cast member) pops up, a hand clicks the
+        red button (it turns grey SUBSCRIBED), the bell rings. Put it over the end card."""
+        self.subs.append((t0, dur, name))
+        for (dt, snd, g) in ((0.0, 'pop', 0.8), (0.1, 'boing', 0.6), (1.2, 'whoosh', 0.5), (2.1, 'pop', 1.0), (2.15, 'ding', 0.9),
+                             (2.4, 'cheer', 0.5), (3.1, 'bell_soft', 0.8), (3.6, 'bell_soft', 0.7), (dur - 0.6, 'whoosh_down', 0.5)):
+            self.sfx(t0 + dt, snd, g)
 
     # ---------------------------------------------------------------- building
     def location(self, t0=0.0, **kw):
@@ -396,6 +410,9 @@ class Story:
         cv.tr(-640, -CAM.cy)
         glow = []
         P.draw_background(cv, loc, t)
+        if self.lighting:
+            # soft focus on the far background -> characters and props pop out (2.5D depth)
+            img.paste(img.filter(ImageFilter.GaussianBlur(1.1 * k)))
         decals, stands = P.location_items(loc, t, glow)
         decals.sort(key=lambda a: -a[0])
         for D, fn in decals:
@@ -433,6 +450,9 @@ class Story:
                 continue
             fn(cv, glow)
         P.overlay_weather(cv, loc, t, glow)
+        for (s0, sdur, sname) in self.subs:
+            if s0 <= t < s0 + sdur:
+                draw_subscribe(Cv(img), t - s0, sdur, self.cast[sname].sp if sname in self.cast else None)
         W2, H2 = int(1280 * out_w / 1280), int(720 * out_w / 1280)
         out = img.resize((W2, H2), Image.LANCZOS)
         arr = np.asarray(out).astype(np.float32)
@@ -453,6 +473,8 @@ class Story:
         grade = np.array(SKIES[loc.sky]['grade'], np.float32)
         arr = arr * grade
         arr = arr + g[..., :3] * (g[..., 3:4] / 255.0) * (1.1 if loc.sky == 'night' else 0.85)
+        if self.lighting:
+            arr = arr * _sunlight(W2, H2, loc.sky)
         arr = arr * _vignette(W2, H2)
         # fades
         for (tf, du, kind) in self.fades:
@@ -609,6 +631,118 @@ class Story:
         X0, Y0 = 640 + (bx - 640) * CAM.Z, 360 + (top - CAM.cy) * CAM.Z
         X1, Y1 = X0, 360 + (by - CAM.cy) * CAM.Z
         return -10 < X0 < 1290 and Y0 > -40 and Y1 < 760 + 40
+
+
+_SUN = {}
+def _sunlight(w, h, sky):
+    """multiplicative light map: warm sun glow from the top-right (day/sunset), cool moonlight from the top-left (night),
+    slightly darker bottom corners -> more depth"""
+    key = (w, h, sky)
+    if key not in _SUN:
+        y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+        if sky == 'night':
+            cx, cy, col, st = 0.12 * w, -0.25 * h, (0.9, 0.95, 1.12), 0.10
+        elif sky == 'sunset':
+            cx, cy, col, st = 0.92 * w, -0.15 * h, (1.12, 1.0, 0.86), 0.16
+        else:
+            cx, cy, col, st = 0.88 * w, -0.2 * h, (1.08, 1.05, 0.96), 0.12
+        d = np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / (1.25 * w)
+        g = np.clip(1.0 - d, 0.0, 1.0) ** 1.6
+        m = np.empty((h, w, 3), np.float32)
+        for c in range(3):
+            m[..., c] = 1.0 - 0.06 + g * (col[c] - 1.0 + st)
+        _SUN[key] = m
+    return _SUN[key]
+
+
+def draw_subscribe(cv, lt, dur, sp=None):
+    """the subscribe pop-up in the bottom-right corner (logical 1280x720 px). lt = time since start.
+    A white sticker panel slides up; the episode's character pops up behind it, waves, points; a cartoon hand
+    clicks the red SUBSCRIBE button (it turns grey SUBSCRIBED + tick), the bell rings; it all slides away."""
+    from .characters import draw_char, default_pose
+    from . import items as IT
+    def back(u):
+        u = clamp(u)
+        c = 1.70158
+        return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2
+    up = back(lt / 0.5) * (1.0 - sstep(clamp((lt - (dur - 0.6)) / 0.5)))
+    oy = (1.0 - up) * 260
+    clicked = lt >= 2.1
+    press = 0.9 if 2.05 <= lt < 2.3 else 1.0
+    X0, X1, Y0, Y1 = 800.0, 1250.0, 588.0 + oy, 706.0 + oy
+    bx, by = 1000.0, (Y0 + Y1) / 2
+    # character popping up behind the panel
+    if sp is not None:
+        p = default_pose(t=lt, blink=1.0 if (lt % 2.7) < 0.12 else 0.0)
+        if lt < 1.3:
+            p.update(armR=(2.7 + 0.35 * math.sin(lt * 12), 0.3), mouth='grin', eyes='open', brows='up', turn=0.25)
+        elif lt < 2.1:
+            p.update(armR=(1.5, 0.05), mouth='o', eyes='wide', brows='up', turn=0.4)
+        elif lt < 3.1:
+            p.update(armL=(2.8, 0.2), armR=(2.8, 0.2), mouth='laugh', eyes='happy', brows='up', bob=0.06 * abs(math.sin(lt * 14)))
+        else:
+            p.update(armR=(2.7 + 0.35 * math.sin(lt * 12), 0.3), mouth='tongue' if int(lt * 2) % 2 else 'grin', eyes='happy', turn=0.25)
+        H = sp['H']
+        sc = 190.0 / max(1.1, H)
+        vis = 128.0 + (sp['H'] < 1.3) * 20
+        cv.push()
+        cv.tr(880, Y0 - vis + H * sc + (1.0 - sstep(clamp((lt - 0.2) / 0.4))) * 150 + (1.0 - up) * 120)
+        cv.sc(sc)
+        draw_char(cv, sp, p)
+        cv.pop()
+    # sticker panel
+    r = 26.0
+    pts = (ell_pts(X0 + r, Y0 + r, r, r, 0, 8, math.pi, 1.5 * math.pi) + ell_pts(X1 - r, Y0 + r, r, r, 0, 8, 1.5 * math.pi, 2 * math.pi) +
+           ell_pts(X1 - r, Y1 - r, r, r, 0, 8, 0, 0.5 * math.pi) + ell_pts(X0 + r, Y1 - r, r, r, 0, 8, 0.5 * math.pi, math.pi))
+    cv.poly([(x + 4, y + 6) for x, y in pts], (30, 30, 40), None, 0)
+    cv.poly(pts, (252, 252, 248), (40, 40, 50), 3.0)
+    # button
+    cv.push()
+    cv.tr(bx, by)
+    cv.sc(press)
+    col = (130, 130, 136) if clicked else (228, 30, 40)
+    w, h = 150, 34
+    bp = ell_pts(-w + 34, 0, 34, h, 0, 16, math.pi / 2, 3 * math.pi / 2) + ell_pts(w - 34, 0, 34, h, 0, 16, -math.pi / 2, math.pi / 2)
+    cv.poly([(x, y + 5) for x, y in bp], (90, 30, 30) if not clicked else (70, 70, 76), None, 0)
+    cv.poly(bp, col, (255, 255, 255), 3.0)
+    cv.text(14 if clicked else 8, 1, 'SUBSCRIBED' if clicked else 'SUBSCRIBE', 27, (255, 255, 255), FONT_SANS)
+    if clicked:
+        cv.line([(-130, 0), (-121, 10), (-105, -10)], (255, 255, 255), 5.0)
+    else:
+        cv.poly([(-126, -11), (-126, 11), (-110, 0)], (255, 255, 255), None, 0)
+    cv.pop()
+    # bell (rings after the click)
+    ring = math.sin((lt - 3.0) * 18) * 0.35 * math.exp(-(lt - 3.0) * 1.5) if lt >= 3.0 else 0.0
+    gx, gy = 1200.0, by
+    cv.push()
+    cv.tr(gx, gy)
+    cv.circ(0, 0, 33, (255, 236, 160) if lt >= 3.0 else (240, 240, 244), (60, 60, 70), 2.5)
+    cv.rot(ring)
+    cv.tr(0, 16)
+    cv.sc(44)
+    IT.draw_bell(cv, 0)
+    cv.pop()
+    if 3.0 <= lt < 4.6:
+        for j, a in enumerate((-1.0, -0.55, 0.55, 1.0)):
+            r0 = 40 + 6 * math.sin(lt * 20 + j)
+            cv.line([(gx + math.sin(a) * r0, gy - math.cos(a) * r0), (gx + math.sin(a) * (r0 + 15), gy - math.cos(a) * (r0 + 15))],
+                    (250, 190, 30), 4.5)
+    # cartoon hand cursor glides in from the bottom and clicks
+    if 1.0 <= lt < 3.4:
+        u = sstep(clamp((lt - 1.2) / 0.8))
+        hx = lerp(1150, bx + 50, u)
+        hy = lerp(800, by + 26, u) + (7 if 2.05 <= lt < 2.3 else 0)
+        cv.push()
+        cv.tr(hx, hy)
+        cv.rot(-0.35)
+        cv.sc(1.15)
+        cv.poly([(-9, -34), (9, -34), (10, 0), (22, 4), (22, 26), (-16, 26), (-18, 4), (-9, 0)], (255, 255, 255), (30, 30, 36), 2.5)
+        cv.line([(-9, 2), (-9, 14)], (30, 30, 36), 1.6)
+        cv.line([(4, 3), (4, 14)], (30, 30, 36), 1.6)
+        cv.pop()
+        if 2.05 <= lt < 2.7:
+            rr = (lt - 2.05) * 140
+            cv.line(ell_pts(bx + 40, by + 18, rr, rr * 0.6, 0, 24), (255, 210, 60), 3.5)
 
 
 _VIG = {}

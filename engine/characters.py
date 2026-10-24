@@ -1376,6 +1376,8 @@ def draw_char(cv, sp, p):
     if k == 'panda':
         tcol = (245, 245, 240)
     cv.poly(bpts, tcol, OL, 0.022)
+    if p.get('light') and k not in ('snake',):
+        _shade_body(cv, p, cx, by, bwx, bH, tcol, k, back)
     if k == 'ostrich':
         for j in range(10):
             a = math.pi * (0.1 + 0.8 * j / 9)
@@ -1511,6 +1513,25 @@ def draw_char(cv, sp, p):
         if k == 'turtle':
             turtle_shell(cv, sp, cx, by_shell - bH * 0.04, bw * 0.72, bH * 0.82, True)
     cv.pop()
+
+
+def _shade_body(cv, p, cx, by, bwx, bH, col, k, back):
+    """v2 lighting: soft shadow crescent on the side away from the light + a thin highlight on the lit side"""
+    ld = p['light']
+    if k == 'giraffe':
+        rx, ry, cy = bwx * 0.55, bH * 0.55, by
+    elif k in ('panda', 'hippo', 'elephant', 'rhino'):
+        rx, ry, cy = bwx * 0.55, bH * 0.56, by + bH * 0.04
+    else:
+        rx, ry, cy = bwx * 0.5, bH * 0.58, by
+    sd = -ld
+    rx *= 0.97
+    ry *= 0.97
+    outer = [(cx + sd * rx * math.cos(a), cy + ry * math.sin(a)) for a in [(-0.5 + i / 16.0) * math.pi for i in range(17)]]
+    inner = [(cx + sd * (rx * 0.32 + rx * 0.62 * math.cos(a)), cy + ry * 0.9 * math.sin(a)) for a in [(0.5 - i / 16.0) * math.pi for i in range(17)]]
+    cv.poly(outer + inner, shade(col, 0.8), None, 0)
+    hl = [(cx - sd * (rx * 0.78) * math.cos(a), cy - ry * 0.15 + ry * 0.62 * math.sin(a)) for a in [(-0.42 + i / 12.0 * 0.6) * math.pi for i in range(13)]]
+    cv.line(hl, shade(col, 1.16), max(0.014, rx * 0.08))
 
 
 def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):

@@ -42,6 +42,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   never let any text (title, captions, SURPRISE cards) cover a character's face. Tease the payoff early, keep a
   mini-surprise every 8–10 s, and save the biggest laugh for the last third so kids watch to the end.
 - Always deliver a **YouTube package** with the video (see below).
+- **Lighting v2 (owner approved, EP012+):** set `s.lighting = True` right after `Story(...)` in every new episode (body shading,
+  long soft shadows away from the sun, warm sun glow / cool moonlight, softly blurred far background = 2.5D depth).
+- **SUBSCRIBE pop-up at the end of EVERY video (owner's wish):** call `s.subscribe(t, '<main character>')` over the end card
+  (start ~1 s after the end card appears; it lasts 6.6 s, keep the end card at least that long). It pops up small in the
+  bottom-right corner: the main character waves from behind a white panel, a cartoon hand clicks the red SUBSCRIBE button
+  (it turns grey SUBSCRIBED with a tick) and the bell rings - funny, never covering faces or the end-card text.
 - **Long videos (8+ min) must stay engaging the whole time:** 55–80 beats; 5–7 locations; a new mini-goal, twist, gag or
   new place every 20–30 s; a running gag that pays off at the end; rising stakes; biggest laugh
   in the last quarter; never let the same shot/action run longer than ~5 s. Tell the story visually

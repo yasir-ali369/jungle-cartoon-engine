@@ -665,6 +665,9 @@ class Actor:
             return []
         p, (x, D, h) = self.pose(t)
         sp = self.sp
+        lit = getattr(self.story, 'lighting', False)
+        if lit:
+            p['light'] = self.story.light_dir(t)
         out = []
         sortD = D
         for (t0, t1, car, dx, dD, hh) in self.attach:
@@ -705,7 +708,18 @@ class Actor:
             def shadow(cv, g):
                 bx, by, s = proj(x, D, 0)
                 c = self.story.shadow_color(x, D)
-                cv.ell(bx, by, r * s, r * s * 0.28, c, None, 0)
+                if lit:
+                    # long soft cast shadow away from the light + a darker contact shadow under the feet
+                    ld = self.story.light_dir(t)
+                    night = self.story.loc_at(t).sky == 'night'
+                    sky = self.story.loc_at(t).sky
+                    ln = 0.0 if night else (2.2 if sky == 'sunset' else 1.3)
+                    soft = mix(c, (255, 255, 255), 0.12)
+                    if ln:
+                        cv.ell(bx - ld * r * s * ln * 0.75, by, r * s * (1.0 + ln * 0.6), r * s * 0.3, soft, None, 0)
+                    cv.ell(bx, by, r * s * 0.82, r * s * 0.22, shade(c, 0.85), None, 0)
+                else:
+                    cv.ell(bx, by, r * s, r * s * 0.28, c, None, 0)
             out.append((D + 0.03, shadow))
         em = win(self.emotes, t)
         if em:
