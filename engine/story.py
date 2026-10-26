@@ -215,11 +215,12 @@ class Story:
         self.props.append((t0, t1 + stay, kind, f, scale, var, rot))
         return P[-1]
 
-    def on_actor(self, kind, t0, t1, actor, dh=1.0, dx=0.0, scale=1.0, var=0):
-        """item stuck to a character (follows it), e.g. cream on Monkey's face: dh = height above the feet"""
+    def on_actor(self, kind, t0, t1, actor, dh=1.0, dx=0.0, scale=1.0, var=0, dD=-0.03):
+        """item stuck to a character (follows it), e.g. cream on Monkey's face: dh = height above the feet
+        (dD = depth offset, default just in front of the character; + puts it behind)"""
         def f(t, a=actor):
             x, D, h = a.world_pos(t)
-            return x + dx, D - 0.03, h + dh
+            return x + dx, D + dD, h + dh
         self.props.append((t0, t1, kind, f, scale, var))
         self._follow = getattr(self, '_follow', set())
         self._follow.add(id(self.props[-1]))
@@ -298,6 +299,13 @@ class Story:
                 base = (110, 74, 42)
         if loc.ground == 'sand':
             base = mix(base, (200, 172, 116), 0.7)
+        if loc.ground in ('city', 'mall', 'deck', 'metro'):
+            base = {'city': (150, 148, 142), 'mall': (196, 186, 170), 'deck': (150, 110, 72), 'metro': (176, 172, 166)}[loc.ground]
+            for e in loc.elements:
+                if e['kind'] == 'pier' and e.get('x0', -60) < x < e['x1'] and e.get('D0', 1.0) < D < e['D1']:
+                    base = (150, 110, 72)
+                if e['kind'] == 'ice_rink' and ((x - e['x']) / e.get('r', 6.0)) ** 2 + ((D - e['D']) / e.get('rd', 2.2)) ** 2 < 1:
+                    base = (150, 190, 214)
         if loc.ground == 'clouds':
             base = (126, 86, 52)
         if loc.ground == 'snow':
@@ -593,14 +601,17 @@ class Story:
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5,
              'blossom_tree': 0.4, 'acacia': 0.35, 'autumn_tree': 0.45, 'hollow_log': 1.4, 'ruin_wall': 3.0, 'statue': 0.5, 'pillar': 0.35, 'cactus': 0.35, 'scoreboard': 0.9, 'baobab': 1.4, 'pride_rock': 2.4, 'windmill': 0.8, 'hive_cliff': 1.9, 'poster': 0.9, 'drums': 0.8, 'stage': 2.2, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8, 'bell_tower': 1.3, 'traffic_light': 0.15, 'lamp_post': 0.12, 'bench': 1.0, 'building': 3.0,
              'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0, 'sandbags': 1.5, 'palisade': 2.5, 'team_flag': 0.1, 'catapult': 1.0,
-             'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4}
-    WET_OK = ('stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+             'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
+             'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3}
+    WET_OK = ('ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):
         """'river' / 'pond' if (x, D) is open water in loc (not on a bridge or a stepping lily pad), else None"""
         for e in loc.elements:
             if e['kind'] == 'xbridge' and self._t_check >= e.get('built', -1) and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < e.get('w', 1.2) / 2 + 0.2:
+                return None
+            if e['kind'] == 'pier' and e.get('x0', -60.0) - 0.1 < x < e['x1'] + 0.1 and e.get('D0', 1.0) - 0.2 < D < e['D1'] + 0.2:
                 return None
             if e['kind'] in ('bridge', 'stone_bridge') and abs(x - e['x']) < e.get('width', 1.4) / 2 and e['D0'] - 0.4 < D < e['D1'] + 0.4:
                 gp = e.get('gap')

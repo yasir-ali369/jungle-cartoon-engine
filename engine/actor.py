@@ -289,6 +289,11 @@ class Actor:
         self.squashes.append((t, amount, dur))
         return self
 
+    def no_shadow(self, t0, t1):
+        """no ground shadow between t0 and t1 (e.g. standing inside a vehicle)"""
+        self.noshadow = getattr(self, 'noshadow', []) + [(t0, t1)]
+        return self
+
     def carried_by(self, t0, t1, carrier, dx=-0.48, dD=-0.12, h=0.45):
         """this actor is held by `carrier` (Actor) between t0 and t1 (carrier should use gesture 'carry')"""
         self.attach.append((t0, t1, carrier, dx, dD, h))
@@ -510,6 +515,14 @@ class Actor:
             p['liftfeet'] = 0.0
             sw = math.sin(t * 2.2) * 0.12
             p['lean'] += sw
+        elif name == 'bellyslide':
+            # sliding on the tummy like a penguin (dir +1 = head to the right): body flat, arms forward, feet up
+            dr = kw.get('dir', 1)
+            k = seg(t, t0, t0 + 0.25)
+            p['lean'] = dr * 1.42 * k
+            p['bob'] = sp['bw'] * 0.42 * k
+            p.update(liftfeet=1.0, turn=dr * 0.6, armL=(2.9, 0.15), armR=(2.9, 0.15))
+            p['look'] = (dr * 0.6, -0.4)
         elif name == 'swim':
             # wading/swimming in water: body low, arms paddling, ripples come from story.prop('splash')
             p.update(liftfeet=1.0, armL=(1.9 + 0.5 * math.sin(t * 7), 0.4), armR=(1.9 - 0.5 * math.sin(t * 7), 0.4))
@@ -600,9 +613,12 @@ class Actor:
         elif name == 'offer':
             setarm(key, ik(sp, side, side * 0.3 + kw.get('dx', 0), chest - 0.05))
         elif name == 'reach':
-            tx, tD, th = self.target_point(kw['at'], t)
-            x, D, h = self.world_pos(t)
-            setarm(key, ik(sp, side, tx - x, -(th - h)))
+            if 'at' in kw:
+                tx, tD, th = self.target_point(kw['at'], t)
+                x, D, h = self.world_pos(t)
+                setarm(key, ik(sp, side, tx - x, -(th - h)))
+            else:       # reach straight out in front
+                setarm(key, ik(sp, side, side * sp['arm'] * 0.95, chest - 0.1))
         elif name == 'pocket':
             k = int(lt / 0.25) % 3
             pts = [(-0.12, chest + 0.1), (0.12, chest + 0.1), (-0.02, chest - 0.02)]
@@ -702,7 +718,7 @@ class Actor:
                 cv.line(ell_pts(bx, top + s * 0.02, W * (1.05 + 0.15 * rr), s * (0.06 + 0.03 * rr), 0, 24, 0.0, math.pi),
                         (190, 228, 248), max(1.0, s * 0.025))
             out.append((D - 0.04, water))
-        if h < 3.0 and not swimming:
+        if h < 3.0 and not swimming and not any(a <= t < b for (a, b) in getattr(self, 'noshadow', [])):
             r = sp['bw'] * 0.72 * (1 - clamp(h / 3.0) * 0.6)
 
             def shadow(cv, g):

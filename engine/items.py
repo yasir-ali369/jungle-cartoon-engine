@@ -1,6 +1,6 @@
 """Hand-held / ground items. Each item is drawn around the local origin (the hand),
 sizes in metres, y negative = up."""
-import math
+import math, random
 from .canvas import *
 
 ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'flower', 'stick',
@@ -535,6 +535,65 @@ def draw_item(cv, kind, var=0):
             cv.line([(-0.03, y), (0.04, y)], shade(c, 0.65), 0.015)
         cv.poly(qbez((0.02, -0.68), (0.2, -0.85), (0.32, -0.7), 6) + [(0.04, -0.64)], (80, 160, 60), OL, 0.006)
         cv.poly(qbez((0.02, -0.66), (-0.16, -0.86), (-0.3, -0.76), 6) + [(0.0, -0.62)], (100, 170, 60), OL, 0.006)
+    elif kind in ('icecream_truck', 'truck_counter'):
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+        (draw_icecream_truck if kind == 'icecream_truck' else draw_truck_counter)(cv, var % 10)
+        cv.pop()
+    elif kind == 'ice_block':
+        # big block of ice (1.6 x 0.9 m, side view) - anchor bottom centre
+        cv.poly([(-0.8, 0), (0.8, 0), (0.8, -0.9), (-0.8, -0.9)], (200, 232, 250), OL, 0.025)
+        cv.poly([(-0.8, -0.9), (0.8, -0.9), (0.65, -1.05), (-0.95, -1.05)], (226, 244, 255), OL, 0.02)
+        cv.line([(-0.6, -0.2), (-0.2, -0.7)], (250, 252, 255), 0.05)
+        cv.line([(0.1, -0.15), (0.35, -0.5)], (250, 252, 255), 0.04)
+        if var == 1:      # melting: drips
+            for k in range(4):
+                cv.ell(-0.6 + k * 0.4, 0.04, 0.12, 0.04, (150, 210, 245), None, 0)
+    elif kind == 'foam':
+        # soap foam blob on a character (var = shape)
+        rng = random.Random(var)
+        for k in range(9):
+            a = rng.uniform(0, 6.28)
+            r = rng.uniform(0.0, 0.25)
+            cv.circ(math.cos(a) * r, -math.sin(a) * r * 0.8, rng.uniform(0.09, 0.16), (252, 252, 255), (180, 200, 220), 0.01, 14)
+    elif kind == 'scooter':
+        # kick scooter facing right (var 10 = left), deck at 0.12 m, handle at 1.0 m
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+        cv.poly([(-0.55, -0.1), (0.4, -0.1), (0.4, -0.17), (-0.55, -0.17)], (240, 90, 60), OL, 0.012)
+        cv.line([(0.4, -0.12), (0.55, -1.0)], (150, 150, 160), 0.035)
+        cv.line([(0.45, -1.0), (0.68, -1.0)], (40, 40, 46), 0.045)
+        for wx in (-0.5, 0.5):
+            cv.circ(wx, -0.07, 0.08, (40, 40, 46), OL, 0.01, 12)
+        cv.pop()
+    elif kind == 'cone_stack':
+        # pile of empty ice cream cones (var = how many 1..9)
+        n = max(1, var or 6)
+        for k in range(n):
+            row = 0 if k < 4 else (1 if k < 7 else 2)
+            j = k if row == 0 else (k - 4 if row == 1 else k - 7)
+            x = (j - (3 - row) / 2) * 0.13
+            y = -row * 0.1
+            cv.push(); cv.tr(x, y); cv.rot(1.57 + 0.2 * (j % 2)); cv.poly([(-0.05, -0.08), (0.05, -0.08), (0, 0.1)], (220, 170, 100), OL, 0.01); cv.pop()
+    elif kind == 'big_cone':
+        # giant 3-scoop ice cream (0.9 m); var 1 = upside down (stuck on a head like a hat: scoops at the anchor)
+        if var == 1:
+            cv.push(); cv.tr(0, -1.05); cv.sc(1, -1); draw_item(cv, 'big_cone', 0); cv.pop()
+            for k in range(4):
+                cv.ell(-0.18 + k * 0.12, 0.02 + 0.06 * (k % 2), 0.035, 0.07, (250, 190, 210), None, 0)
+            return
+        cv.poly([(-0.18, -0.35), (0.18, -0.35), (0, 0.15)], (220, 170, 100), OL, 0.02)
+        for i in range(-3, 4):
+            cv.line([(i * 0.05 - 0.05, -0.3), (i * 0.05 + 0.08, -0.05)], (190, 140, 80), 0.012)
+        for j, c in enumerate([(250, 190, 210), (250, 240, 200), (150, 100, 70)]):
+            cv.circ(0, -0.45 - j * 0.2, 0.2 - j * 0.02, c, OL, 0.015)
+        cv.circ(0.04, -0.98, 0.05, (220, 40, 60), OL, 0.01, 10)
+    elif kind == 'melt':
+        # puddle of melted ice cream
+        cv.ell(0, 0, 0.45, 0.1, (250, 200, 214), OL, 0.012)
+        cv.ell(0.2, -0.01, 0.15, 0.05, (250, 240, 210), None, 0)
     elif kind in ('car', 'truck'):
         cv.push()
         if var >= 10:
@@ -763,6 +822,58 @@ def draw_truck(cv, var=0):
     for wx in (-1.7, 1.8):
         cv.circ(wx, -0.38, 0.38, (40, 40, 46), OL, 0.02, 16)
         cv.circ(wx, -0.38, 0.16, (190, 190, 196), None, 0, 10)
+
+
+def draw_icecream_truck(cv, var=0):
+    """Pando's ice cream truck facing RIGHT (~5.6 m long, 3.0 m high + a giant cone on the roof).
+    Serving window on the side x -2.2..0.0, y -1.45..-2.55 (the freezer inside is frosty blue). var 0 = empty cab,
+    1 = Pando driving (panda head in the cab window). Draw 'truck_counter' in front of a character standing in the window."""
+    pink, white = (250, 160, 190), (252, 250, 246)
+    cv.poly([(-2.8, -0.45), (1.2, -0.45), (1.2, -3.0), (-2.8, -3.0)], white, OL, 0.035)
+    cv.poly([(-2.8, -0.45), (1.2, -0.45), (1.2, -1.2), (-2.8, -1.2)], pink, OL, 0.03)
+    for k in range(9):
+        x = -2.8 + k * 0.45
+        cv.ell(x + 0.22, -1.2, 0.23, 0.14, pink, None, 0)
+    # serving window: frosty freezer inside
+    cv.poly([(-2.2, -1.45), (0.0, -1.45), (0.0, -2.55), (-2.2, -2.55)], (150, 205, 240), OL, 0.03)
+    for k in range(5):
+        cv.circ(-2.0 + k * 0.5, -2.45, 0.09, (240, 250, 255), None, 0, 10)
+    cv.poly([(-2.35, -2.55), (0.15, -2.55), (0.3, -2.85), (-2.5, -2.85)], (110, 190, 240), OL, 0.025)
+    cv.text(-1.1, -0.85, 'ICE CREAM', 0.32, (255, 255, 255))
+    # giant cone on the roof
+    cv.poly([(-1.0, -3.0), (-0.4, -3.0), (-0.7, -3.0)], None, OL, 0.0)
+    cv.poly([(-0.95, -3.55), (-0.45, -3.55), (-0.7, -3.0)], (220, 170, 100), OL, 0.02)
+    cv.circ(-0.7, -3.75, 0.3, (250, 190, 210), OL, 0.02)
+    cv.circ(-0.7, -4.05, 0.22, (250, 240, 200), OL, 0.02)
+    cv.circ(-0.65, -4.3, 0.07, (220, 40, 60), OL, 0.01, 10)
+    # cab
+    cv.poly([(1.2, -0.45), (2.8, -0.45), (2.8, -1.35), (2.4, -2.3), (1.2, -2.3)], pink, OL, 0.03)
+    cv.poly([(1.45, -1.4), (2.45, -1.4), (2.2, -2.05), (1.45, -2.05)], (170, 214, 236), OL, 0.015)
+    if var == 1:
+        x, y = 1.9, -1.42
+        cv.circ(x, y - 0.27, 0.17, (250, 250, 246), OL, 0.012, 16)
+        for sx in (-1, 1):
+            cv.circ(x + sx * 0.13, y - 0.42, 0.06, (30, 30, 34), None, 0, 10)
+            cv.ell(x + sx * 0.06 + 0.02, y - 0.29, 0.045, 0.055, (30, 30, 34), None, 0, 10)
+        cv.circ(x + 0.07, y - 0.21, 0.025, (30, 30, 34), None, 0, 8)
+    cv.circ(2.75, -0.85, 0.1, (255, 236, 150), OL, 0.01, 10)
+    cv.poly([(-2.9, -0.45), (2.9, -0.45), (2.9, -0.62), (-2.9, -0.62)], (200, 200, 206), OL, 0.015)
+    for wx in (-1.9, 1.9):
+        cv.circ(wx, -0.38, 0.38, (40, 40, 46), OL, 0.02, 16)
+        cv.circ(wx, -0.38, 0.16, (190, 190, 196), None, 0, 10)
+
+
+def draw_truck_counter(cv, var=0):
+    """the part of the ice cream truck IN FRONT of a character standing in the serving window (lower body panel +
+    the counter shelf). Same anchor as icecream_truck."""
+    pink, white = (250, 160, 190), (252, 250, 246)
+    cv.poly([(-2.3, -0.62), (0.1, -0.62), (0.1, -1.45), (-2.3, -1.45)], white, None, 0)
+    cv.poly([(-2.3, -0.62), (0.1, -0.62), (0.1, -1.2), (-2.3, -1.2)], pink, None, 0)
+    for k in range(5):
+        cv.ell(-2.07 + k * 0.45, -1.2, 0.23, 0.14, pink, None, 0)
+    cv.text(-1.1, -0.85, 'ICE CREAM', 0.32, (255, 255, 255))
+    cv.poly([(-2.35, -1.38), (0.15, -1.38), (0.15, -1.5), (-2.35, -1.5)], (240, 240, 244), OL, 0.02)
+    cv.line([(-2.2, -1.45), (0.0, -1.45)], OL, 0.03)
 
 
 def _driver(cv, x, y):

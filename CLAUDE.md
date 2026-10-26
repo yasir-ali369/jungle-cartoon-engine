@@ -14,6 +14,8 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Funny, clear, engaging story a 4–8 year-old understands **without dialogue** (no voices, no subtitles
   except a title card, "The End" card and optional short captions like "Next morning...").
 - Background music always (kids style, mood changes with the story) + sound effects synced to actions.
+  **Music must be exciting and varied (owner's wish, EP014+):** change the mood with every situation (every 20-40 s) using the
+  energetic moods `chase`, `funky`, `party`, `heroic`, `carnival`, `bossa` next to the older ones, and add lots of SFX.
 - Camera: varied shots that follow the action (wide → medium → close reactions), never confusing.
 - Each episode must be genuinely different (story, location, gags) — YouTube demonetises repetitive,
   template-only content. Check docs/EPISODES.md and do not repeat a plot or main gag.

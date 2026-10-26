@@ -86,6 +86,11 @@ def draw_background(cv, loc, t):
         gcols = [mix(c, (206, 176, 96) if loc.sky != 'night' else (70, 70, 60), 0.6) for c in gcols]
     elif loc.ground == 'city':
         gcols = [mix(c, (186, 184, 178) if loc.sky != 'night' else (70, 74, 96), 0.72) for c in gcols]
+    elif loc.ground in ('mall', 'metro'):
+        base = (236, 228, 214) if loc.ground == 'mall' else (214, 210, 204)
+        gcols = [shade(base, 1.0 - 0.02 * i) for i in range(len(gcols))]
+    elif loc.ground == 'deck':
+        gcols = [mix(c, (210, 168, 116) if loc.sky != 'night' else (90, 70, 70), 0.85) for c in gcols]
     elif loc.ground == 'tea':
         gcols = [mix(c, (120, 160, 70), 0.35) for c in gcols]
     depths = [40, 20, 12, 8, 5, 3, 1.0]
@@ -3553,3 +3558,679 @@ def el_reeds(e, t):
                 cv.ell(sw, -h + 0.1, 0.04, 0.12, (120, 80, 50), OL, 0.006)
             cv.pop()
     return [('stand', e['D'], fn)]
+
+
+# ======================================================================= CITY KIT 2 (EP014): harbour, metro, mall, car wash, pier
+def _box(cv, x0, y0, x1, y1, fill, ol=OL, w=0.02):
+    cv.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], fill, ol, w)
+
+
+@element('dock')
+def el_dock(e, t):
+    """concrete harbour quay between D0 and D1 (front edge D1 meets the sea) with bollards + tyres along the edge"""
+    D0, D1 = e.get('D0', 2.0), e['D1']
+    out = []
+
+    def fn(cv, g):
+        ground_poly(cv, [(-60, D0), (60, D0), (60, D1), (-60, D1)], e.get('col', (178, 174, 166)))
+        for k in range(-30, 31, 3):
+            cv.line([proj(k, D0)[:2], proj(k, D1)[:2]], (160, 156, 150), 1.0, cap=False)
+        a, b = proj(-60, D1)[:2], proj(60, D1)[:2]
+        cv.line([a, b], (240, 200, 60), max(2.0, proj(0, D1)[2] * 0.08), cap=False)
+    out.append(('decal', D1 + 0.01, fn))
+    for i, x in enumerate(e.get('bollards', [-9.0, -3.0, 3.0, 9.0])):
+        def bol(cv, g, x=x):
+            frame(cv, x, D1 - 0.25)
+            cv.poly([(-0.18, 0), (0.18, 0), (0.14, -0.45), (-0.14, -0.45)], (60, 64, 72), OL, 0.02)
+            cv.ell(0, -0.48, 0.24, 0.08, (70, 74, 82), OL, 0.02)
+            cv.circ(0.6, -0.15, 0.3, (40, 40, 44), OL, 0.02, 18)
+            cv.circ(0.6, -0.15, 0.15, (178, 174, 166), None, 0, 14)
+            cv.pop()
+        out.append(('stand', D1 - 0.25, bol))
+    return out
+
+
+@element('ship')
+def el_ship(e, t):
+    """big cargo ship moored on the sea at depth D (bobs): red hull, white bridge tower, containers on deck. w ~22 m"""
+    def fn(cv, g):
+        bob = math.sin(t * 1.1 + e['seed']) * 0.08
+        frame(cv, e['x'], e['D'], bob)
+        w = e.get('w', 22.0)
+        hull = e.get('col', (196, 56, 50))
+        cv.poly([(-w / 2, -1.0), (w / 2 + 1.2, -1.0), (w / 2, 1.2), (-w / 2 + 0.8, 1.2)], hull, OL, 0.05)
+        cv.poly([(-w / 2, -1.0), (w / 2 + 1.2, -1.0), (w / 2 + 1.1, -0.6), (-w / 2 + 0.05, -0.6)], (240, 240, 236), None, 0)
+        cv.text(-w / 2 + 4.2, 0.3, e.get('name', 'POLAR STAR'), 0.7, (250, 250, 246))
+        cv.poly([(-w / 2 + 0.5, -1.0), (-w / 2 + 4.0, -1.0), (-w / 2 + 4.0, -6.0), (-w / 2 + 0.5, -6.0)], (244, 244, 240), OL, 0.04)
+        for r in range(3):
+            for c in range(3):
+                _box(cv, -w / 2 + 0.9 + c * 1.05, -2.0 - r * 1.3, -w / 2 + 1.6 + c * 1.05, -2.6 - r * 1.3, (120, 180, 220), OL, 0.02)
+        cv.poly([(-w / 2 + 1.6, -6.0), (-w / 2 + 2.6, -6.0), (-w / 2 + 2.4, -7.6), (-w / 2 + 1.8, -7.6)], (60, 60, 70), OL, 0.03)
+        cols = [(60, 120, 200), (230, 150, 40), (80, 160, 90), (200, 70, 70), (240, 210, 70)]
+        rng = random.Random(e['seed'])
+        for c in range(6):
+            for r in range(rng.randint(1, 3)):
+                x0 = -w / 2 + 5.0 + c * 2.6
+                _box(cv, x0, -1.0 - r * 1.1, x0 + 2.5, -2.05 - r * 1.1, cols[(c * 3 + r) % 5], OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('container')
+def el_container(e, t):
+    """shipping container (side view, 6 m x 2.6 m) at (x, D), stack = how many on top of each other, col = colour.
+    fridge=True: white REEFER box with a blue snowflake and 'COLD'; doors on the right end open at open_t (cold mist).
+    Solid."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        w, hh = e.get('w', 6.0), 2.6
+        fridge = e.get('fridge')
+        for r in range(e.get('stack', 1)):
+            col = (246, 248, 252) if (fridge and r == 0) else e.get('col', (60, 120, 200)) if r == 0 else \
+                [(230, 150, 40), (80, 160, 90), (200, 70, 70)][(r + e['seed']) % 3]
+            y0 = -r * hh
+            _box(cv, -w / 2, y0, w / 2, y0 - hh, col, OL, 0.035)
+            for k in range(1, 20):
+                x = -w / 2 + k * w / 20
+                cv.line([(x, y0 - 0.15), (x, y0 - hh + 0.15)], shade(col, 0.85), 0.03)
+            if fridge and r == 0:
+                cv.circ(-0.9, -1.35, 0.75, (90, 170, 240), OL, 0.03, 30)
+                for a in range(6):
+                    an = a * math.pi / 3
+                    cv.line([(-0.9, -1.35), (-0.9 + math.cos(an) * 0.6, -1.35 + math.sin(an) * 0.6)], (250, 250, 255), 0.07)
+                cv.text(1.2, -1.35, 'COLD', 0.6, (60, 130, 210))
+        if fridge:
+            ot = e.get('open_t', 1e9)
+            u = clamp((t - ot) / 0.8) * (1 - clamp((t - e.get('close_t', 1e9)) / 0.6))
+            # dark cold inside + swinging doors on the right end
+            if u > 0:
+                _box(cv, w / 2 - 0.05, 0, w / 2 + 0.25, -hh, (40, 70, 110), OL, 0.02)
+                cv.poly([(w / 2 + 0.2, 0), (w / 2 + 0.2 + 1.3 * u, 0.15 * u), (w / 2 + 0.2 + 1.3 * u, -hh - 0.15 * u), (w / 2 + 0.2, -hh)],
+                        (236, 240, 248), OL, 0.03)
+                # cold mist rolling out
+                for k in range(6):
+                    ph = ((t - ot) * 0.5 + k / 6) % 1
+                    cv.circ(w / 2 + 0.3 + ph * 2.4, -0.3 - (k % 3) * 0.6 - ph * 0.6, 0.25 + ph * 0.45, (226, 238, 250), None, 0, 16)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hydrant')
+def el_hydrant(e, t):
+    """red fire hydrant; spray=[(t0, t1)] -> a fountain of water shoots up (fun cooling shower). Solid (small)."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        red = (214, 50, 50)
+        cv.poly([(-0.18, 0), (0.18, 0), (0.16, -0.6), (-0.16, -0.6)], red, OL, 0.02)
+        cv.ell(0, -0.62, 0.2, 0.1, shade(red, 0.85), OL, 0.02)
+        cv.circ(0, -0.72, 0.1, red, OL, 0.02, 14)
+        for sx in (-1, 1):
+            _box(cv, sx * 0.16, -0.36, sx * 0.28, -0.48, shade(red, 0.8), OL, 0.015)
+        for (a, b) in e.get('spray', []):
+            if a <= t < b:
+                k = min(1.0, (t - a) / 0.3, (b - t) / 0.3)
+                for j in range(26):
+                    ph = (t * 1.6 + j / 26) % 1
+                    side = (j % 2) * 2 - 1
+                    x = side * ph * 1.6 * ((j * 7 % 5) / 5 + 0.5)
+                    y = -0.8 - k * (3.4 * ph - 3.2 * ph * ph) * 1.4
+                    cv.circ(x, y, 0.06 + 0.04 * (j % 3), (150, 210, 245), None, 0, 8)
+                cv.line([(0, -0.8), (0, -0.8 - k * 1.6)], (170, 220, 250), 0.12)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('fans')
+def el_fans(e, t):
+    """row of standing electric fans (fan shop) at (x, D): n fans 0.9 m apart, on=[(t0, t1, power)] spin + wind lines
+    blowing to dir (+1 right)"""
+    out = []
+    n = e.get('n', 4)
+    dr = e.get('dir', 1)
+    pw = 0.0
+    for (a, b, p) in e.get('on', []):
+        if a <= t < b:
+            pw = p
+    for i in range(n):
+        x = e['x'] + (i - (n - 1) / 2) * 0.95
+
+        def fn(cv, g, x=x, i=i):
+            frame(cv, x, e['D'])
+            if dr < 0:
+                cv.sc(-1, 1)
+            cv.line([(0, 0), (0, -1.0)], (90, 90, 100), 0.05)
+            cv.ell(0, 0, 0.3, 0.07, (90, 90, 100), OL, 0.015)
+            col = [(90, 170, 230), (240, 120, 150), (120, 200, 120), (250, 200, 70)][i % 4]
+            cv.circ(0.05, -1.25, 0.38, (240, 244, 248), OL, 0.025, 28)
+            sp = t * 25 * pw + i
+            for k in range(3):
+                a = sp + k * 2.094
+                cv.ell(0.05 + math.cos(a) * 0.18, -1.25 + math.sin(a) * 0.18, 0.17, 0.08, col, OL, 0.012, a)
+            cv.circ(0.05, -1.25, 0.06, shade(col, 0.7), OL, 0.012, 12)
+            for k in range(6):
+                cv.line([(0.05 + 0.38 * math.cos(k), -1.25 + 0.38 * math.sin(k)), (0.05, -1.25)], (150, 150, 160), 0.01)
+            if pw > 0:
+                for k in range(5):
+                    ph = (t * 2.2 * pw + k / 5 + i * 0.13) % 1
+                    y = -1.25 + (k - 2) * 0.18
+                    cv.line([(0.5 + ph * 3.0, y), (0.9 + ph * 3.0, y + 0.03)], (230, 240, 250), 0.035)
+            cv.pop()
+        out.append(('stand', e['D'], fn))
+    return out
+
+
+@element('temp_sign')
+def el_temp_sign(e, t):
+    """digital street thermometer on a pole showing a hot temperature (blinks): temp='45°'"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.line([(0, 0), (0, -2.6)], (110, 110, 116), 0.08)
+        _box(cv, -0.9, -2.5, 0.9, -3.5, (40, 40, 46), OL, 0.03)
+        on = (t * 1.5) % 1 < 0.75
+        cv.text(0.15, -3.0, e.get('temp', '45°'), 0.62, (255, 90, 60) if on else (140, 50, 40))
+        cv.circ(-0.6, -3.0, 0.12, (255, 120, 60), None, 0, 10)
+        cv.line([(-0.6, -2.85), (-0.6, -3.25)], (255, 120, 60), 0.06)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hill_houses')
+def el_hill_houses(e, t):
+    """a steep hillside street in the background: colourful row houses climbing to the LEFT (x0 high) and dropping
+    to the right, at depth D; each house sits a bit lower than the one before. + a STEEP HILL sign at sign=(x, D)"""
+    def fn(cv, g):
+        x0, x1, D = e.get('x0', -24.0), e.get('x1', 24.0), e['D']
+        drop = e.get('drop', 0.16)              # metres per metre
+        n = int((x1 - x0) / 3.2)
+        cols = [(246, 196, 150), (180, 214, 236), (250, 222, 140), (236, 170, 170), (190, 226, 190), (222, 200, 240)]
+        roofs = [(190, 80, 64), (70, 110, 170), (150, 90, 60), (90, 130, 90)]
+        # hill slope (land under the houses)
+        pts = [proj(x0, D, (x1 - x0) * drop * 0.5 + 0.6)[:2], proj(x1, D, -(x1 - x0) * drop * 0.5 + 0.6)[:2],
+               proj(x1, D, 0)[:2], proj(x0, D, 0)[:2]]
+        cv.poly(pts, (150, 168, 110) if not _night(e) else (60, 70, 80), None, 0)
+        for i in range(n):
+            x = x0 + 1.6 + i * 3.2
+            base = -(x - (x0 + x1) / 2) * drop
+            frame(cv, x, D, base)
+            c = cols[(i + e['seed']) % 6]
+            _box(cv, -1.55, 0.6, 1.55, -4.4, c, OL, 0.04)
+            cv.poly([(-1.8, -4.3), (1.8, -4.3), (0, -5.6)], roofs[i % 4], OL, 0.04)
+            for wy in (-1.6, -3.2):
+                for wx in (-0.75, 0.75):
+                    _box(cv, wx - 0.35, wy, wx + 0.35, wy - 0.8, (170, 214, 236) if not _night(e) else (255, 214, 140), OL, 0.02)
+            _box(cv, -0.3, 0.6, 0.3, -0.9, shade(c, 0.6), OL, 0.02)
+            cv.pop()
+        # the street climbing up the hill (a sloped band in the background)
+        a = proj(x0, D - 0.5, (x1 - x0) * drop * 0.5)
+        b = proj(x1, D - 0.5, -(x1 - x0) * drop * 0.5)
+        cv.poly([(a[0], a[1]), (b[0], b[1]), (b[0], b[1] + b[2] * 0.6), (a[0], a[1] + a[2] * 0.6)], (110, 110, 118), None, 0)
+    out = [('stand', e['D'], fn)]
+    if e.get('sign'):
+        sx, sD = e['sign']
+
+        def sg(cv, g):
+            frame(cv, sx, sD)
+            cv.line([(0, 0), (0, -2.4)], (110, 110, 116), 0.06)
+            cv.poly([(0, -2.2), (0.7, -2.9), (0, -3.6), (-0.7, -2.9)], (250, 200, 40), OL, 0.03)
+            cv.poly([(-0.42, -2.62), (0.42, -3.1), (0.42, -2.62)], (40, 40, 46), None, 0)
+            cv.pop()
+        out.append(('stand', sD, sg))
+    return out
+
+
+@element('metro_station')
+def el_metro_station(e, t):
+    """elevated metro station: platform floor (front, D < edge) with a yellow safety line, the track bed behind the edge,
+    pillars + a canopy roof, a station sign. edge = depth of the platform edge (D). Trains: element 'metro'."""
+    edge = e.get('edge', 12.0)
+    out = []
+
+    def floor(cv, g):
+        ground_poly(cv, [(-60, 1.0), (60, 1.0), (60, edge), (-60, edge)], (206, 202, 196))
+        for k in range(-30, 31, 2):
+            cv.line([proj(k, 1.0)[:2], proj(k, edge)[:2]], (190, 186, 180), 1.0, cap=False)
+        ground_poly(cv, [(-60, edge - 0.55), (60, edge - 0.55), (60, edge - 0.3), (-60, edge - 0.3)], (250, 210, 40))
+        ground_poly(cv, [(-60, edge), (60, edge), (60, edge + 3.4), (-60, edge + 3.4)], (90, 84, 80))
+        for D in (edge + 1.1, edge + 2.3):
+            cv.line([proj(-60, D)[:2], proj(60, D)[:2]], (170, 170, 178), max(1.5, proj(0, D)[2] * 0.05), cap=False)
+    out.append(('decal', edge + 3.4, floor))
+
+    def back(cv, g):
+        frame(cv, 0, edge + 4.2)
+        cv.poly([(-40, 0), (40, 0), (40, -1.4), (-40, -1.4)], (150, 150, 158), OL, 0.03)
+        cv.pop()
+    out.append(('stand', edge + 4.2, back))
+    for x in e.get('pillars', [-8.0, 0.0, 8.0]):
+        def pil(cv, g, x=x):
+            frame(cv, x, edge - 1.2)
+            _box(cv, -0.25, 0, 0.25, -5.6, (220, 220, 226), OL, 0.03)
+            cv.pop()
+        out.append(('stand', edge - 1.2, pil))
+
+    def roof(cv, g):
+        a = proj(-40, edge - 1.2, 5.6)
+        b = proj(40, edge - 1.2, 5.6)
+        cv.poly([(a[0], a[1]), (b[0], b[1]), (b[0], b[1] - b[2] * 0.6), (a[0], a[1] - a[2] * 0.6)], (60, 110, 170), OL, 0.0)
+        frame(cv, e.get('sign_x', -4.0), edge - 1.25, 4.2)
+        _box(cv, -1.6, 0, 1.6, -0.7, (30, 80, 150), OL, 0.03)
+        cv.text(0, -0.35, e.get('sign', 'CITY CENTRE'), 0.32, (255, 255, 255))
+        cv.pop()
+    out.append(('stand', edge - 1.25, roof))
+    return out
+
+
+@element('metro')
+def el_metro(e, t):
+    """sleek metro train on the track at depth D. runs=[(t_in, t_stop, t_go, t_out, dir)]: arrives from the side and
+    slows down (t_in..t_stop), stands with OPEN doors (t_stop+0.6 .. t_go-0.6), leaves (t_go..t_out). Doors at x0 + k*4.5.
+    passes=[(t0, t1, dir)] just rushes through."""
+    out = []
+    L = 4 * 8.4
+    x0 = e.get('x', 0.0)
+    for (ti, ts, tg, to, dr) in e.get('runs', []):
+        if not (ti <= t < to):
+            continue
+        if t < ts:
+            u = (t - ti) / (ts - ti)
+            off = (1 - u) ** 2 * 50.0
+        elif t < tg:
+            off = 0.0
+        else:
+            u = (t - tg) / (to - tg)
+            off = -u * u * 60.0
+        head = x0 + L / 2 - dr * 0 - off * dr if dr > 0 else x0 - L / 2 + off
+        ds = 0.0
+        if ts + 0.2 < t < tg - 0.2:
+            ds = clamp(min((t - ts - 0.2) / 0.5, (tg - 0.2 - t) / 0.5))
+        out.append(('stand', e['D'], _metro_fn(e, t, head, dr, ds)))
+    for (t0, t1, dr) in e.get('passes', []):
+        if t0 <= t < t1:
+            u = (t - t0) / (t1 - t0)
+            head = lerp(-30.0, 30.0 + L, u) if dr > 0 else lerp(30.0, -30.0 - L, u)
+            out.append(('stand', e['D'], _metro_fn(e, t, head, dr, 0.0)))
+    return out
+
+
+def _metro_fn(e, t, head, dr, door):
+    def fn(cv, g):
+        for j in range(4):
+            cx = head - dr * (4.2 + j * 8.4)
+            frame(cv, cx, e['D'])
+            if dr < 0:
+                cv.sc(-1, 1)
+            body = (244, 246, 250)
+            if j == 0:
+                cv.poly([(-4.1, -0.4), (2.6, -0.4), (4.1, -1.4), (4.1, -2.6), (3.0, -3.5), (-4.1, -3.5)], body, OL, 0.04)
+                cv.poly([(2.8, -2.0), (3.9, -2.0), (3.9, -2.55), (2.9, -3.3), (2.4, -3.3)], (60, 90, 130), OL, 0.02)
+                cv.circ(3.9, -1.2, 0.14, (255, 240, 170), OL, 0.012, 12)
+            else:
+                _box(cv, -4.1, -0.4, 4.1, -3.5, body, OL, 0.04)
+            _box(cv, -4.1, -1.0, 4.1 if j else 2.8, -1.3, (40, 120, 210), None, 0)
+            for k in range(3):
+                x = -3.2 + k * 2.3
+                _box(cv, x, -1.7, x + 1.4, -2.9, (150, 196, 230), OL, 0.02)
+            # door (two leaves)
+            dx = 0.55 * door
+            _box(cv, -0.55 - dx, -0.45, -dx, -3.1, (220, 224, 232), OL, 0.02)
+            _box(cv, dx, -0.45, 0.55 + dx, -3.1, (220, 224, 232), OL, 0.02)
+            if door > 0.05:
+                _box(cv, -dx, -0.45, dx, -3.1, (250, 238, 200), None, 0)
+            for wx in (-2.9, 2.9):
+                cv.circ(wx, -0.3, 0.3, (60, 60, 66), OL, 0.02, 14)
+            cv.pop()
+    return fn
+
+
+@element('turnstile')
+def el_turnstile(e, t):
+    """row of metro ticket gates at (x, D): n gates 1.1 m apart; flaps open at opens=[(t0, t1, gate_index)].
+    A gate lane is the gap between two posts: lane k centre = x + (k - (n-1)/2) * 1.1. Solid posts."""
+    n = e.get('n', 3)
+    out = []
+    for k in range(n + 1):
+        px = e['x'] + (k - n / 2) * 1.1
+
+        def fn(cv, g, px=px, k=k):
+            frame(cv, px, e['D'])
+            _box(cv, -0.15, 0, 0.15, -1.05, (200, 204, 212), OL, 0.02)
+            _box(cv, -0.12, -0.85, 0.12, -1.0, (40, 40, 46), None, 0)
+            go = any(a <= t < b and gi == k for (a, b, gi) in e.get('opens', []))
+            cv.circ(0, -0.92, 0.04, (80, 230, 90) if go else (230, 60, 60), None, 0, 8)
+            if k < n:
+                op = any(a <= t < b and gi == k for (a, b, gi) in e.get('opens', []))
+                L = 0.12 if op else 0.42
+                cv.poly([(0.15, -0.55), (0.15 + L, -0.55), (0.15 + L, -0.8), (0.15, -0.8)], (240, 120, 60), OL, 0.012)
+            cv.pop()
+        out.append(('stand', e['D'], fn))
+    return out
+
+
+@element('metro_inside')
+def el_metro_inside(e, t):
+    """inside a metro carriage (fills the whole background): wall with big windows at depth D showing the city
+    rushing past (speed m/s, 0 = standing), seats, grab poles; truck=[(t0, t1, x0, x1)] -> the ice cream truck is seen
+    through the windows rolling along the road outside"""
+    def fn(cv, g):
+        D = e['D']
+        sp = e.get('speed', 8.0)
+        a = proj(-40, D, 9)
+        b = proj(40, D, -1)
+        cv.poly([(a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1])], (226, 232, 238), None, 0)
+        # windows with the city outside
+        for k in range(-5, 6):
+            wx = k * 3.4
+            frame(cv, wx, D)
+            _box(cv, -1.4, -1.3, 1.4, -3.0, (150, 200, 236), OL, 0.04)
+            cv.pop()
+        # outside view: buildings + road (drawn clipped by window rectangles - drawn per window)
+        for k in range(-5, 6):
+            wx = k * 3.4
+            frame(cv, wx, D)
+            for j in range(-3, 4):
+                bx = ((j * 1.1 - t * sp * 0.35) % 7.7) - 3.85
+                if -1.4 < bx < 1.4:
+                    hgt = 0.6 + ((j * 37) % 5) * 0.12
+                    col = BLD_COLS[(j + k) % len(BLD_COLS)]
+                    x0_, x1_ = max(-1.4, bx - 0.25), min(1.4, bx + 0.25)
+                    if x1_ > x0_:
+                        _box(cv, x0_, -1.75, x1_, -1.75 - hgt, col, None, 0)
+            _box(cv, -1.4, -1.3, 1.4, -1.75, (120, 120, 128), None, 0)
+            for (t0, t1, tx0, tx1) in e.get('truck', []):
+                if t0 <= t < t1:
+                    tx = lerp(tx0, tx1, (t - t0) / (t1 - t0)) - wx
+                    if -0.75 < tx < 0.75:
+                        cv.push(); cv.tr(tx, -1.32); cv.sc(0.22)
+                        IT.draw_item(cv, 'icecream_truck', 0)
+                        cv.pop()
+            # window frame on top (hides the outside view overflow)
+            cv.poly([(-1.7, -1.25), (1.7, -1.25), (1.7, -1.3), (-1.7, -1.3)], (226, 232, 238), None, 0)
+            cv.poly([(-1.4, -1.3), (1.4, -1.3), (1.4, -3.0), (-1.4, -3.0)], None, (120, 130, 140), 0.08)
+            cv.pop()
+        # seats + poles
+        for k in range(-5, 6):
+            frame(cv, k * 3.4 + 1.7, D - 0.2)
+            _box(cv, -0.8, -0.45, 0.8, -0.65, (40, 120, 210), OL, 0.02)
+            _box(cv, -0.8, -0.65, 0.8, -1.2, (60, 140, 220), OL, 0.02)
+            cv.pop()
+        frame(cv, 0, D)
+        cv.line([(-40, -3.6), (40, -3.6)], (190, 196, 204), 0.08)
+        for k in range(-20, 21):
+            cv.line([(k * 1.0, -3.6), (k * 1.0, -3.3)], (150, 150, 160), 0.02)
+            cv.circ(k * 1.0, -3.22, 0.09, (250, 210, 40), None, 0, 10)
+        cv.pop()
+    out = [('stand', e['D'], fn)]
+    for px in e.get('poles', [-4.0, 4.0]):
+        def pole(cv, g, px=px):
+            frame(cv, px, e.get('pole_D', 8.0))
+            cv.line([(0, 0), (0, -6.0)], (220, 210, 120), 0.09)
+            cv.pop()
+        out.append(('stand', e.get('pole_D', 8.0), pole))
+    return out
+
+
+@element('mall_front')
+def el_mall_front(e, t):
+    """shopping-mall entrance (background facade at D): big glass front, MEGA MALL sign, automatic sliding doors at x
+    opening at opens=[(t0, t1)]. Solid except the door gap."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        w = e.get('w', 16.0)
+        _box(cv, -w / 2, 0.05, w / 2, -7.0, (236, 232, 226), OL, 0.04)
+        for k in range(int(w / 1.6)):
+            x = -w / 2 + 0.3 + k * 1.6
+            if abs(x + 0.7) < 1.6:
+                continue
+            _box(cv, x, -0.3, x + 1.4, -4.2, (170, 214, 236), OL, 0.02)
+        _box(cv, -w / 2, -4.5, w / 2, -5.6, (220, 70, 90), OL, 0.03)
+        cv.text(0, -5.05, e.get('sign', 'MEGA MALL'), 0.8, (255, 240, 180))
+        u = 0.0
+        for (a, b) in e.get('opens', []):
+            if a - 0.4 <= t < b + 0.4:
+                u = clamp(min((t - a + 0.4) / 0.4, (b + 0.4 - t) / 0.4))
+        _box(cv, -1.5, 0.05, 1.5, -3.2, (60, 60, 70), OL, 0.03)
+        _box(cv, -1.4, 0.05, 1.4, -3.1, (250, 238, 210), None, 0)
+        _box(cv, -1.4 - 1.3 * u, 0.05, -1.3 * u, -3.1, (180, 220, 240), OL, 0.02)
+        _box(cv, 1.3 * u, 0.05, 1.4 + 1.3 * u, -3.1, (180, 220, 240), OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('mall_wall')
+def el_mall_wall(e, t):
+    """inside a mall (fills the background at depth D): two floors of shop fronts with signs, a balcony railing at 4 m,
+    ceiling lights and skylights"""
+    def fn(cv, g):
+        D = e['D']
+        a = proj(-40, D, 40)
+        b = proj(40, D, -1)
+        cv.poly([(a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1])], (246, 238, 226), None, 0)
+        frame(cv, 0, D)
+        _box(cv, -40, -9.6, 40, -40, (236, 226, 212), None, 0)
+        for k in range(-8, 9):
+            _box(cv, k * 4.6 - 1.4, -10.2, k * 4.6 + 1.4, -11.4, (190, 226, 246), OL, 0.03)
+        signs = e.get('signs', ['TOYS', 'SHOES', 'CAFE', 'BOOKS', 'SWEETS', 'SPORTS', 'MUSIC', 'FASHION'])
+        cols = [(240, 120, 140), (90, 160, 230), (150, 110, 80), (90, 180, 120), (250, 170, 60), (140, 110, 210)]
+        for fl in range(2):
+            y0 = -fl * 4.4
+            for k in range(-4, 5):
+                x = k * 4.6
+                c = cols[(k + fl * 3) % len(cols)]
+                _box(cv, x - 2.1, y0, x + 2.1, y0 - 3.4, (200, 230, 244), OL, 0.03)
+                _box(cv, x - 2.1, y0 - 3.4, x + 2.1, y0 - 4.0, c, OL, 0.03)
+                cv.text(x, y0 - 3.7, signs[(k + 4 + fl * 5) % len(signs)], 0.34, (255, 255, 255))
+                for j in range(3):
+                    cv.circ(x - 1.2 + j * 1.2, y0 - 1.2 - (j % 2) * 0.4, 0.3, cols[(k + j) % len(cols)], OL, 0.015, 14)
+            if fl == 0:
+                _box(cv, -40, -4.0, 40, -4.4, (220, 214, 206), OL, 0.03)
+                for k in range(-40, 41):
+                    cv.line([(k * 1.0, -4.4), (k * 1.0, -5.3)], (190, 196, 204), 0.03)
+                cv.line([(-40, -5.3), (40, -5.3)], (160, 166, 176), 0.06)
+        for k in range(-6, 7):
+            cv.ell(k * 3.4, -9.2, 0.6, 0.12, (255, 250, 220), OL, 0.015)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('plant_pot')
+def el_plant_pot(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.poly([(-0.4, 0), (0.4, 0), (0.5, -0.7), (-0.5, -0.7)], (200, 120, 80), OL, 0.02)
+        for k in range(7):
+            a = -math.pi / 2 + (k - 3) * 0.32
+            cv.ell(math.cos(a) * 0.5, -1.2 + math.sin(a) * 0.4, 0.14, 0.5, LEAF[k % 4], OL, 0.012, a + math.pi / 2)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('escalator')
+def el_escalator(e, t):
+    """moving staircase at (x, D) rising from x (ground) to x + dir*L (upper floor at 4 m); steps move up (move=+1) or
+    down (move=-1). Characters ride it with rise()+slide() along the slope. Not solid (lane)."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        dr = e.get('dir', 1)
+        L, H = e.get('L', 6.0), 4.0
+        if dr < 0:
+            cv.sc(-1, 1)
+        side = (170, 176, 186)
+        cv.poly([(-0.6, 0.05), (1.0, 0.05), (L + 0.6, -H), (L + 0.6, -H - 1.0), (L - 1.0, -H - 1.0), (-0.6, -1.0)], side, OL, 0.04)
+        mv = e.get('move', 1) * dr
+        n = 14
+        for k in range(n + 1):
+            u = ((k + (t * 0.6 * mv)) % n) / n
+            x = lerp(0.4, L - 0.4, u)
+            y = lerp(-0.1, -H - 0.1, u)
+            cv.poly([(x - 0.25, y), (x + 0.25, y), (x + 0.25, y - 0.1), (x - 0.25, y - 0.1)], (80, 80, 90), None, 0)
+        cv.line([(-0.6, -1.05), (0.6, -1.05), (L - 0.4, -H - 1.05), (L + 0.6, -H - 1.05)], (40, 40, 46), 0.1)
+        cv.text(L * 0.5, -H * 0.5 - 0.6, '>' if mv > 0 else '<', 0.4, (250, 210, 40))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('ice_rink')
+def el_ice_rink(e, t):
+    """ice-skating rink inside the mall: smooth light-blue oval at (x, D) r x rd with skate lines and a low white
+    board around it (ice, NOT water - you can stand on it)"""
+    def fn(cv, g):
+        x, D, r, rd = e['x'], e['D'], e.get('r', 6.0), e.get('rd', 2.2)
+        cv.poly([proj(a, b)[:2] for a, b in circle_pts(x, D, 1, 64) and [(x + r * 1.04 * math.cos(q), D + rd * 1.04 * math.sin(q)) for q in [i * 2 * math.pi / 64 for i in range(64)]]],
+                (250, 252, 255), None, 0)
+        cv.poly([proj(x + r * math.cos(q), D + rd * math.sin(q))[:2] for q in [i * 2 * math.pi / 64 for i in range(64)]], (196, 228, 246), None, 0)
+        cv.poly([proj(x + r * 0.6 * math.cos(q), D + rd * 0.55 * math.sin(q))[:2] for q in [i * 2 * math.pi / 48 for i in range(48)]], (214, 238, 252), None, 0)
+        rng = random.Random(e['seed'])
+        for k in range(14):
+            a0 = rng.uniform(0, 6.28)
+            rr = rng.uniform(0.3, 0.85)
+            pts = [proj(x + r * rr * math.cos(a0 + q * 0.1), D + rd * rr * math.sin(a0 + q * 0.1))[:2] for q in range(10)]
+            cv.line(pts, (240, 250, 255), 1.4, cap=False)
+    return [('decal', e['D'] + e.get('rd', 2.2), fn)]
+
+
+@element('carwash')
+def el_carwash(e, t):
+    """drive-through car wash tunnel along x (x0..x1) at depth D: back wall (D+1.4) with spinning brushes and a sign,
+    front frame (D-1.6) with hanging strips; foam=[(t0, t1)] -> sprays + bubbles. Things at D pass between."""
+    x0, x1, D = e['x0'], e['x1'], e['D']
+    foam = any(a <= t < b for (a, b) in e.get('foam', []))
+
+    def back(cv, g):
+        frame(cv, (x0 + x1) / 2, D + 1.4)
+        w = x1 - x0
+        _box(cv, -w / 2, 0.05, w / 2, -4.2, (90, 160, 210), OL, 0.04)
+        _box(cv, -w / 2 - 0.4, -4.2, w / 2 + 0.4, -5.2, (250, 210, 50), OL, 0.04)
+        cv.text(0, -4.7, 'CAR WASH', 0.6, (40, 90, 160))
+        for k in range(3):
+            bx = -w / 2 + (k + 0.5) * w / 3
+            _box(cv, bx - 0.55, -0.2, bx + 0.55, -3.6, (60, 200, 230), OL, 0.03)
+            for j in range(9):
+                yy = -0.4 - j * 0.38
+                off = math.sin(t * 9 + j) * 0.25
+                cv.line([(bx - 0.5 + off, yy), (bx + 0.5 + off, yy - 0.1)], (30, 150, 200), 0.06)
+        if foam:
+            for j in range(30):
+                ph = (t * 0.8 + j / 30) % 1
+                cv.circ(-w / 2 + (j * 0.77) % w, -3.8 + ph * 3.4, 0.15 + 0.1 * (j % 3), (250, 250, 255), OL, 0.01, 12)
+        cv.pop()
+
+    def front(cv, g):
+        frame(cv, (x0 + x1) / 2, D - 1.6)
+        w = x1 - x0
+        for sx in (-1, 1):
+            _box(cv, sx * w / 2 - 0.25, 0, sx * w / 2 + 0.25, -4.4, (60, 120, 180), OL, 0.04)
+        _box(cv, -w / 2 - 0.25, -4.1, w / 2 + 0.25, -4.6, (60, 120, 180), OL, 0.04)
+        if foam:
+            for j in range(12):
+                ph = (t * 1.3 + j / 12) % 1
+                cv.circ(-w / 2 + 0.3 + (j * 1.37) % (w - 0.6), -4.0 + ph * 1.2, 0.12, (170, 220, 250), None, 0, 8)
+        cv.pop()
+    return [('stand', D + 1.4, back), ('stand', D - 1.6, front)]
+
+
+@element('pier')
+def el_pier(e, t):
+    """wooden pier deck over the sea: x0..x1, D0..D1 (dry land - characters may stand on it), railing along the far
+    edge D1 and along the end x1 (rail=True). Draw the sea first with river(D0, D1 big)."""
+    x0, x1, D0, D1 = e.get('x0', -60.0), e['x1'], e.get('D0', 1.0), e['D1']
+    out = []
+
+    def deck(cv, g):
+        ground_poly(cv, [(x0, D0), (x1, D0), (x1, D1), (x0, D1)], (196, 150, 100))
+        D = D0 + 0.6
+        while D < D1:
+            cv.line([proj(x0, D)[:2], proj(x1, D)[:2]], (160, 116, 76), max(1.0, proj(0, D)[2] * 0.02), cap=False)
+            D += 0.6
+        cv.line([proj(x1, D0)[:2], proj(x1, D1)[:2]], (120, 84, 50), 3.0, cap=False)
+    out.append(('decal', D1 + 0.5, deck))
+    if e.get('rail', True):
+        # railing along the pier end, cut into 1 m pieces so each piece sorts at its own depth
+        for k in range(int(D1 - D0)):
+            Da, Db = D0 + k, D0 + k + 1
+
+            def piece(cv, g, Da=Da, Db=Db):
+                frame(cv, x1 - 0.1, Db)
+                cv.line([(0, 0), (0, -1.1)], (140, 96, 60), 0.07)
+                cv.pop()
+                for hh, w in ((1.1, 0.06), (0.6, 0.045)):
+                    a, b = proj(x1 - 0.1, Da, hh), proj(x1 - 0.1, Db, hh)
+                    cv.line([a[:2], b[:2]], (140, 96, 60), max(1.5, b[2] * w), cap=False)
+            out.append(('stand', Db - 0.02, piece))
+    return out
+
+
+@element('ferris_wheel')
+def el_ferris_wheel(e, t):
+    """big turning Ferris wheel (radius r) on a stand at (x, D) with coloured gondolas; lit at night"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        r = e.get('r', 6.0)
+        cy = -r - 1.4
+        for sx in (-1, 1):
+            cv.line([(sx * r * 0.5, 0), (0, cy)], (200, 70, 80), 0.18)
+        cv.circ(0, cy, r, None, (220, 220, 230), 0.12, 60)
+        cv.circ(0, cy, r * 0.96, None, (230, 230, 236), 0.05, 60)
+        a0 = t * 0.18
+        n = 10
+        cols = [(240, 80, 90), (250, 200, 50), (80, 170, 240), (110, 200, 110), (200, 110, 220)]
+        for k in range(n):
+            a = a0 + k * 2 * math.pi / n
+            px, py = math.cos(a) * r, cy + math.sin(a) * r
+            cv.line([(0, cy), (px, py)], (210, 210, 220), 0.04)
+            cv.line([(px, py), (px, py + 0.5)], (120, 120, 130), 0.04)
+            cv.ell(px, py + 0.9, 0.55, 0.45, cols[k % 5], OL, 0.03)
+            if _night(e):
+                cv.circ(px, py, 0.14, (255, 240, 170), None, 0, 8)
+        cv.circ(0, cy, 0.5, (200, 70, 80), OL, 0.04)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('stall')
+def el_stall(e, t):
+    """festival food stall: counter + striped canopy (col) + sign text. Solid."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        col = e.get('col', (230, 70, 80))
+        _box(cv, -1.3, 0.05, 1.3, -1.1, (240, 220, 180), OL, 0.03)
+        for sx in (-1, 1):
+            cv.line([(sx * 1.2, -1.1), (sx * 1.2, -2.5)], (130, 90, 60), 0.07)
+        for j in range(7):
+            x = -1.5 + j * 3.0 / 7
+            cv.poly([(x, -2.5), (x + 3.0 / 7, -2.5), (x + 3.0 / 7, -2.95), (x, -2.95)], col if j % 2 else (250, 250, 246), None, 0)
+            cv.ell(x + 1.5 / 7, -2.5, 1.5 / 7, 0.12, col if j % 2 else (250, 250, 246), None, 0)
+        cv.line([(-1.5, -2.95), (1.5, -2.95)], OL, 0.025)
+        if e.get('sign'):
+            cv.text(0, -0.55, e['sign'], 0.32, shade(col, 0.7))
+        if _night(e):
+            glow_at(cv, g, 0, -2.3, 0.35, (255, 220, 140))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('fireworks')
+def el_fireworks(e, t):
+    """firework bursts in the night sky: bursts=[(t, x, h, colour_index)] at far depth D (default 40)"""
+    D = e.get('D', 40.0)
+
+    def fn(cv, g):
+        cols = [(255, 90, 90), (255, 220, 80), (110, 200, 255), (160, 255, 140), (240, 130, 255)]
+        for (tb, x, h, ci) in e.get('bursts', []):
+            u = t - tb
+            if -0.8 < u < 0:
+                # rocket trail going up
+                p = proj(x, D, h + u * 12)
+                cv.circ(p[0], p[1], max(3, p[2] * 0.2), (255, 240, 200), None, 0, 8)
+            elif 0 <= u < 1.6:
+                c = cols[ci % 5]
+                p = proj(x, D, h)
+                R = p[2] * (2.0 + 5.0 * math.sqrt(u / 1.6))
+                fade = 1 - u / 1.6
+                for k in range(18):
+                    a = k * math.pi / 9
+                    q = (p[0] + math.cos(a) * R, p[1] + math.sin(a) * R + u * u * p[2] * 1.2)
+                    q2 = (p[0] + math.cos(a) * R * 0.75, p[1] + math.sin(a) * R * 0.75 + u * u * p[2] * 1.0)
+                    cv.line([q2, q], c, max(1.5, p[2] * 0.12 * fade), cap=False)
+                    cv.circ(q[0], q[1], max(2.0, p[2] * 0.22 * fade), (255, 250, 230), None, 0, 8)
+                if u < 0.25:
+                    cv.circ(p[0], p[1], p[2] * 1.2 * (1 - u * 4), (255, 250, 220), None, 0, 16)
+    return [('stand', D, fn)]

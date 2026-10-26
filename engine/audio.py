@@ -175,6 +175,40 @@ def sleighbells(acc=1.0):
     s = sum(np.sin(2 * np.pi * f * t + f) for f in (5200, 6300, 7400, 8100))
     return hp(s + noise(len(t)) * 0.6, 4000) * np.exp(-t * 26) * 0.05 * acc
 
+def organ(f, d, g=1.0):
+    """fairground calliope / organ"""
+    t = tt(d)
+    ph = 2 * np.pi * f * t * (1 + 0.004 * np.sin(2 * np.pi * 6.5 * t))
+    s = np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.33 * np.sin(3 * ph) + 0.2 * np.sin(4 * ph)
+    env = np.minimum(1, t * 60) * np.minimum(1, np.maximum(0, d - t) * 20)
+    return s * env * 0.12 * g
+
+
+def steel(f, d=0.6, g=1.0):
+    """steel drum (beach)"""
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t * 5) \
+        + 0.3 * np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t * 9) + 0.15 * np.sin(2 * np.pi * f * 4.2 * t) * np.exp(-t * 14)
+    return s * np.exp(-t * 4.5) * np.minimum(1, t * 800) * 0.2 * g
+
+
+def vibes(f, d=0.9, g=1.0):
+    t = tt(d)
+    trem = 1 + 0.25 * np.sin(2 * np.pi * 5 * t)
+    s = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 10)
+    return s * trem * np.exp(-t * 2.8) * np.minimum(1, t * 900) * 0.2 * g
+
+
+def slap(f, d, g=1.0):
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.7 * np.sin(4 * np.pi * f * t) * np.exp(-t * 20) + 0.3 * np.sin(6 * np.pi * f * t) * np.exp(-t * 30)
+    return lp(s, 1600) * np.minimum(1, t * 900) * np.exp(-t * 7) * 0.5 * g
+
+
+def rim():
+    t = tt(0.05)
+    return (bp(noise(len(t)), 1800, 5000) * 0.6 + np.sin(2 * np.pi * 1700 * t)) * np.exp(-t * 90) * 0.18
+
 # ======================================================================= moods
 SCALES = {
     'major_pent': [0, 2, 4, 7, 9],
@@ -196,6 +230,13 @@ MOODS = {
     'winter':    dict(bpm=116, key=62, scale='major_pent', lead='bell', drums='sleigh', chords=[0, 9, 5, 7], bass='bass', gain=1.0),
     'snowfight': dict(bpm=132, key=57, scale='major', lead='bell', drums='sleighfast', chords=[0, 5, 7, 0], bass='tuba', gain=1.0),
     'city':      dict(bpm=124, key=58, scale='major', lead='pizz', drums='groove', chords=[0, 9, 2, 7], bass='bass', gain=0.95),
+    # EP014+: more exciting moods (one per situation)
+    'funky':     dict(bpm=104, key=55, scale='minor_pent', lead='brass', drums='funk', chords=[0, 0, 5, 3], bass='slap', gain=1.0, stabs=True),
+    'chase':     dict(bpm=156, key=57, scale='minor_pent', lead='brass', drums='chase', chords=[0, 0, 8, 10], bass='drive', gain=0.8),
+    'carnival':  dict(bpm=138, key=60, scale='major', lead='organ', drums='oompah', chords=[0, 7, 5, 7], bass='tuba', gain=1.2),
+    'heroic':    dict(bpm=124, key=55, scale='major', lead='brass', drums='march', chords=[0, 5, 9, 7], bass='drive', gain=1.0),
+    'bossa':     dict(bpm=98, key=62, scale='major', lead='vibes', drums='bossa', chords=[0, 2, 7, 5], bass='bossa', gain=1.3),
+    'party':     dict(bpm=126, key=60, scale='major_pent', lead='steel', drums='four', chords=[0, 9, 5, 7], bass='drive', gain=0.85, stabs=True),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -297,6 +338,39 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
                 mx.add(clap(), t, 0.5 * g, 0.1)
             for k in range(4 if dr == 'sleighfast' else 2):
                 mx.add(sleighbells(1.3 if k == 0 else 0.8), t + k * beat / (4 if dr == 'sleighfast' else 2), g, 0.35)
+        elif dr == 'funk':
+            for off in (0.0, 1.75, 2.5):
+                if bb == int(off):
+                    mx.add(kick(), t + (off - int(off)) * beat, 0.85 * g)
+            if bb in (1, 3):
+                mx.add(snare(), t, 0.7 * g, 0.05)
+            for k in range(4):
+                mx.add(hat(), t + k * beat / 4, (1.1 if k == 2 else 0.7) * g, 0.3)
+        elif dr == 'chase':
+            mx.add(kick(), t, 0.8 * g)
+            if bb in (1, 3):
+                mx.add(snare(), t, 0.75 * g)
+            mx.add(hat(), t + beat / 2, g, 0.3)
+            mx.add(shaker(), t, 0.8 * g, -0.3)
+            if bar % 4 == 3 and bb == 3:
+                for k, f in enumerate([220, 180, 150, 120]):
+                    mx.add(tom(f), t + k * beat / 4, 0.6 * g)
+        elif dr == 'march':
+            if bb in (0, 2):
+                mx.add(kick(), t, 0.8 * g)
+            mx.add(snare(), t, (0.55 if bb in (1, 3) else 0.25) * g)
+            mx.add(snare(), t + beat / 2, 0.2 * g)
+            if bb == 3:
+                for k in range(4):
+                    mx.add(snare(), t + k * beat / 4, 0.3 * g)
+        elif dr == 'bossa':
+            if bb in (0, 2):
+                mx.add(kick(0.6), t, 0.6 * g)
+            for off in ((0.0, 1.5, 3.0) if bar % 2 == 0 else (1.0, 2.5)):
+                if bb == int(off):
+                    mx.add(rim(), t + (off - int(off)) * beat, 0.8 * g, 0.2)
+            for k in range(2):
+                mx.add(shaker(0.9), t + k * beat / 2, 0.8 * g, -0.3)
         elif dr == 'tick':
             mx.add(woodblock(900), t, 0.5 * g)
             if bb == 0:
@@ -307,6 +381,18 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
             mx.add(bass(note(root), beat * 1.4), t, g)
         elif bs == 'bass' and bb == 3:
             mx.add(bass(note(root + 7), beat * 0.5), t + beat * 0.5, 0.7 * g)
+        elif bs == 'drive':
+            for k in range(2):
+                mx.add(bass(note(root + (12 if k else 0)), beat * 0.45), t + k * beat / 2, 0.85 * g)
+        elif bs == 'slap':
+            pat = {0: [(0.0, 0), (0.75, 12)], 1: [(0.5, 10)], 2: [(0.0, 0), (0.5, 0), (0.75, 7)], 3: [(0.5, 12)]}
+            for off, iv in pat[bb]:
+                mx.add(slap(note(root + iv), beat * 0.4), t + off * beat, 0.9 * g)
+        elif bs == 'bossa':
+            if bb in (0, 2):
+                mx.add(bass(note(root if bb == 0 else root + 7), beat * 1.3), t, 0.8 * g)
+            if bb in (1, 3):
+                mx.add(bass(note(root + 7 if bb == 1 else root), beat * 0.5), t + beat * 0.5, 0.6 * g)
         elif bs == 'tuba':
             mx.add(tuba(note(root if bb % 2 == 0 else root + 7), beat * 0.7), t, g)
         elif bs == 'pad' and bb == 0:
@@ -315,6 +401,12 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
         if M['lead'] in ('marimba', 'pluck', 'bell') and bs != 'pad':
             for iv in (0, 4 if scale.startswith('major') else 3, 7):
                 mx.add(marimba(note(root + 24 + iv), 0.35, 0.4), t + beat * 0.5, 0.45 * g, 0.2)
+        if M.get('stabs') and bb in (1, 3) and bar % 2 == 1:
+            for iv in (0, 4 if scale.startswith('major') else 3, 7):
+                mx.add(brass(note(root + 24 + iv), note(root + 24 + iv), beat * 0.3), t + beat * 0.5, 0.35 * g, 0.15)
+        if M['lead'] == 'vibes' and bb == 0:
+            for iv in (0, 4, 7, 11):
+                mx.add(vibes(note(root + 24 + iv), beat * 3), t, 0.35 * g, 0.2)
         if mood == 'sneaky':
             sn = [0, 2, 3, 4, 5, 4, 3, 2]
             mx.add(pizz(note(key + sn[(b * 2) % 8])), t, 0.8 * g, -0.2)
@@ -346,6 +438,14 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0):
                 mx.add(bell(note(m + 12), max(0.6, dur * 1.4)), t, 0.9 * g, -0.1)
                 if ln >= 1:
                     mx.add(flute(note(m), ln * beat * 0.95, g=0.6), t, 0.45 * g, 0.2)
+            elif lead == 'brass':
+                mx.add(brass(note(m), note(m), max(0.18, ln * beat * 0.9), g=1.2), t, 0.8 * g, 0.1)
+            elif lead == 'organ':
+                mx.add(organ(note(m + 12), max(0.15, ln * beat * 0.85)), t, 0.9 * g, 0.1)
+            elif lead == 'steel':
+                mx.add(steel(note(m + 12), max(0.4, dur)), t, 0.9 * g, -0.1)
+            elif lead == 'vibes':
+                mx.add(vibes(note(m + 12), max(0.5, dur * 1.3)), t, 0.9 * g, -0.1)
             elif lead == 'pizz' and mood != 'sneaky':
                 mx.add(pizz(note(m)), t, 0.9 * g)
         k += 1
@@ -646,13 +746,53 @@ def sfx_sound(name):
         t = tt(1.6)
         return (lp(noise(len(t)), 300) * np.exp(-t * 2.5) * 1.2 + bp(noise(len(t)), 1500, 6000) * np.exp(-t * 6) * 0.4 +
                 np.sin(2 * np.pi * 50 * t) * np.exp(-t * 3) * 0.5) * 0.6
+    if n == 'jingle':
+        # ice cream truck tune (musicbox, 2.6 s)
+        mel = [72, 76, 79, 76, 77, 74, 71, 74, 72]
+        out = np.zeros(int(SR * 2.8))
+        for i, m in enumerate(mel):
+            x = musicbox(note(m + 12), 0.5, 1.6)
+            i0 = int(i * 0.28 * SR)
+            out[i0:i0 + len(x)] += x[:len(out) - i0]
+        return out
+    if n == 'brake':
+        t = tt(0.9)
+        f = 2400 + 300 * np.sin(2 * np.pi * 23 * t)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.4 * bp(noise(len(t)), 2000, 5000)
+        return x * np.minimum(1, t * 30) * np.exp(-t * 2.2) * 0.12
+    if n == 'fan':
+        t = tt(2.0)
+        x = bp(noise(len(t)), 200, 1400) * (0.7 + 0.3 * np.sin(2 * np.pi * 18 * t))
+        return x * np.minimum(1, t * 3) * np.minimum(1, (2.0 - t) * 3) * 0.25
+    if n == 'firework':
+        t = tt(1.8)
+        up = np.sin(2 * np.pi * np.cumsum(900 + 900 * t) / SR) * (t < 0.7) * 0.1
+        boom = (lp(noise(len(t)), 400) * 1.2 + bp(noise(len(t)), 2000, 7000) * 0.5) * np.exp(-np.maximum(0, t - 0.7) * 4) * (t >= 0.7)
+        return (up + boom * 0.45) * 0.8
+    if n == 'beep':
+        t = tt(0.3)
+        return np.sin(2 * np.pi * 1320 * t) * ((t < 0.12) | (t > 0.17)).astype(float) * np.exp(-t * 3) * 0.12
+    if n == 'bubbles':
+        out = np.zeros(int(SR * 1.2))
+        r = random.Random(4)
+        for k in range(14):
+            f0 = r.uniform(500, 1400)
+            t = tt(0.08)
+            x = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 6 * t)) / SR) * np.exp(-t * 40) * 0.15
+            i0 = int(r.uniform(0, 1.1) * SR)
+            out[i0:i0 + len(x)] += x[:len(out) - i0]
+        return out
+    if n == 'slurp':
+        t = tt(0.6)
+        return bp(noise(len(t)), 600, 2400) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * t)) * np.minimum(1, t * 10) * np.exp(-t * 3) * 0.3
     raise ValueError('unknown sfx ' + name)
 
 
 SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'crunch', 'thump', 'bonk', 'stamp', 'rustle',
              'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
-             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch', 'squirt', 'crack', 'crash']
+             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch', 'squirt', 'crack', 'crash',
+             'jingle', 'brake', 'fan', 'firework', 'beep', 'bubbles', 'slurp']
 
 
 def build_audio(story, path):

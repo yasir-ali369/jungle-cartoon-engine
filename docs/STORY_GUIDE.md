@@ -243,3 +243,26 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   mud_ball, general_cap (0 red / 1 green), bandage, sapling, birdhouse, golden_mango, mango_slice, shovel, sandbag, plank_item.
 - SFX: squirt, crack, crash. Small characters (Owl) need a tight `shot_rect` around them, `medium` keeps them tiny.
 - War stories: toy weapons only, nobody gets really hurt by them; the tragedy must come from the fighting itself.
+
+## 16. City kit 2 (EP014): harbour, metro, mall, car wash, pier + new music
+- Grounds: `ground='metro'` (light station tiles), `'mall'` (cream tiles), `'deck'` (wooden boards); city/mall/deck shadows are grey/brown now.
+- Harbour: `dock(D0, D1, bollards=[x..])` (quay, sea behind it = `river(D0=D1_of_dock, ...)`), `ship(x, D, name)` (bobs on the sea),
+  `container(x, D, col, stack, fridge=True, open_t, close_t)` (reefer box: doors open + cold mist), `temp_sign(temp='45°')`.
+- Street: `hydrant(spray=[(t0, t1)])`, `fans(x, D, n, dir, on=[(t0, t1, power)])` (spinning fans + wind lines), `hill_houses(D, drop, sign=(x, D))`
+  (row houses climbing a hill in the background = downhill to the RIGHT).
+- Metro: `metro_station(edge, pillars, sign, sign_x)`, `metro(D, runs=[(t_in, t_stop, t_go, t_out, dir)])` (doors at car centres x0 +- 4.2,
+  +-12.6 when stopped), `turnstile(x, D, n, opens=[(t0, t1, lane)])` (lane k centre = x + (k - (n-1)/2) * 1.1), `metro_inside(D, speed, poles,
+  truck=[(t0, t1, x0, x1)])` (carriage interior, city rushing past the windows, the ice cream truck seen outside).
+- Mall: `mall_front(x, D, w, opens=[(t0, t1)])` (automatic sliding doors), `mall_wall(D)`, `escalator(x, D, L, dir, move)`, `ice_rink(x, D, r, rd)`
+  (ice, not water), `plant_pot`.
+- `carwash(x0, x1, D, foam=[(t0, t1)])` (things at D pass between the back brushes and the front frame), `pier(x0, x1, D0, D1)` (dry deck over a
+  `river` sea, railing at the end x1), `ferris_wheel(x, D, r, night)`, `stall(x, D, col, sign)`, `fireworks(D, bursts=[(t, x, h, colour)])`.
+- Items: `icecream_truck` (var 0 empty cab, 1 Pando driving, +10 facing left) + `truck_counter` (draw it in front of a character standing in
+  the serving window), `ice_block`, `foam` (on_actor), `scooter`, `cone_stack` (var = count), `big_cone` (var 1 = upside down = hat), `melt`.
+- Truck recipe (see `Truck` + `in_window()` in ep014): an invisible extra carries the truck (`on_actor(..., dD=0.35)` = drawn behind),
+  the rider uses `carried_by(carrier, dx=-1.1, dD=0.12, h=1.0)` + `no_shadow()`, the counter is `on_actor('truck_counter', dD=-0.05)`.
+- Engine: `Actor.no_shadow(t0, t1)`, `on_actor(..., dD=)`, new mode `bellyslide` (dir=+1/-1: lying flat on the tummy, use with slide()),
+  gesture `reach` without `at` reaches forward.
+- Music moods (more exciting, pick per situation): `funky` (slap bass + brass), `chase` (fast drums + brass), `carnival` (organ),
+  `heroic` (march + brass), `bossa` (vibes, calm/indoors), `party` (steel drum dance). SFX: `jingle` (ice cream truck), `brake`, `fan`,
+  `firework`, `beep`, `bubbles`, `slurp`.
