@@ -75,6 +75,9 @@ def spec(kind, **kw):
         # Dog: round head, long floppy ears, light muzzle, big black nose, wagging curly tail.
         'dog': dict(H=1.0, leg=0.26, bodyH=0.36, bw=0.42, headR=0.22, neck=0.0, arm=0.3, limb=0.09,
                     fur=(176, 120, 72), belly=(240, 216, 176), foot=(240, 216, 176), legcol=(176, 120, 72)),
+        # Red panda (EP012 Kiki): rust-red fur, dark legs/belly, white face markings, big ringed bushy tail.
+        'redpanda': dict(H=1.0, leg=0.24, bodyH=0.36, bw=0.4, headR=0.23, neck=0.0, arm=0.3, limb=0.085,
+                         fur=(206, 92, 42), belly=(80, 44, 32), legcol=(70, 40, 30), foot=(60, 36, 28)),
         # Human (background walkers only): skin = fur, shirt, trousers (legcol), shoes (foot), hair.
         'human': dict(H=1.75, leg=0.8, bodyH=0.55, bw=0.4, headR=0.14, neck=0.05, arm=0.62, limb=0.075,
                       fur=(232, 190, 150), belly=None, legcol=(60, 70, 110), foot=(50, 40, 36), sleeve=(220, 80, 70),
@@ -713,6 +716,37 @@ def head_dog(cv, sp, p, hx, hy, R):
         cv.ell(fx + R * 0.08, hy + R * 0.66, R * 0.1, R * 0.14, (240, 110, 130), OL, 0.01)
 
 
+def head_redpanda(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    wh = (252, 248, 240)
+    for s_ in (-1, 1):
+        ex = hx + s_ * R * 0.72 + t * R * 0.15
+        cv.poly([(ex - R * 0.32, hy - R * 0.45), (ex + s_ * R * 0.05, hy - R * 1.12), (ex + R * 0.32, hy - R * 0.45)], wh, OL, 0.016)
+        cv.poly([(ex - R * 0.18, hy - R * 0.55), (ex + s_ * R * 0.04, hy - R * 0.95), (ex + R * 0.18, hy - R * 0.55)], (60, 36, 28), None, 0)
+    cv.ell(hx, hy, R * 1.0, R * 0.9, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    for s_ in (-1, 1):
+        # white cheeks + eyebrow spots + dark tear stripes
+        cv.ell(fx + s_ * R * 0.5, hy + R * 0.35, R * 0.34, R * 0.28, wh, None, 0)
+        cv.ell(fx + s_ * R * 0.36, hy - R * 0.5, R * 0.13, R * 0.08, wh, None, 0)
+        cv.line([(fx + s_ * R * 0.36, hy + R * 0.05), (fx + s_ * R * 0.3, hy + R * 0.55)], (150, 60, 30), R * 0.12)
+    cv.ell(fx, hy + R * 0.42, R * 0.32, R * 0.24, wh, None, 0)
+    cv.ell(fx, hy + R * 0.28, R * 0.12, R * 0.08, (30, 24, 22), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.38, R * 0.2)
+    brows(cv, sp, p, hx, hy - R * 0.5, R * 0.38, R * 0.15, (120, 50, 24))
+    mouth(cv, p, fx, hy + R * 0.58, R * 0.18)
+    if sp.get('bow'):
+        bc = sp['bow']
+        bx_, by_ = hx - R * 0.55, hy - R * 0.75
+        cv.poly([(bx_, by_), (bx_ - R * 0.4, by_ - R * 0.28), (bx_ - R * 0.4, by_ + R * 0.26)], bc, OL, 0.01)
+        cv.poly([(bx_, by_), (bx_ + R * 0.4, by_ - R * 0.28), (bx_ + R * 0.4, by_ + R * 0.26)], bc, OL, 0.01)
+        cv.circ(bx_, by_, R * 0.12, shade(bc, 0.85), OL, 0.008, 10)
+
+
 def head_human(cv, sp, p, hx, hy, R):
     """simple friendly cartoon person (background extras)"""
     t = p['turn']
@@ -1059,7 +1093,7 @@ def head_meerkat(cv, sp, p, hx, hy, R):
 HEADS = dict(ostrich=head_ostrich, chick=head_chick, penguin=head_penguin, polarbear=head_polarbear, walrus=head_walrus, rabbit=head_rabbit, monkey=head_monkey, rhino=head_rhino, giraffe=head_giraffe,
              panda=head_panda, elephant=head_elephant, zebra=head_zebra, fox=head_fox,
              deer=head_deer, hippo=head_hippo, parrot=head_parrot, smallmonkey=head_smallmonkey,
-             lion=head_lion, owl=head_owl, dog=head_dog, human=head_human, meerkat=head_meerkat, snake=None, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
+             lion=head_lion, owl=head_owl, dog=head_dog, human=head_human, redpanda=head_redpanda, meerkat=head_meerkat, snake=None, turtle=head_turtle, crocodile=head_crocodile, bear=head_bear)
 
 # ---------------------------------------------------------------- props
 def draw_prop(cv, kind, x, y, ang, sz=1.0):
@@ -1287,6 +1321,14 @@ def draw_char(cv, sp, p):
             cv.line([(cx + sx * 0.15, hipY - 0.03), (cx + sx * (0.66 + wag * 0.3), hipY + 0.1)], (50, 130, 150), 0.05)
         elif k == 'parrot':
             cv.poly([(cx - 0.1, hipY), (cx + 0.1, hipY), (cx + 0.04, hipY + 0.25), (cx - 0.04, hipY + 0.25)], (40, 90, 200), OL, 0.012)
+        elif k == 'redpanda':
+            # big bushy ringed tail curling up beside the body
+            sx = -1 if t > 0.2 else 1
+            pts = bez((cx + sx * 0.08, hipY), (cx + sx * 0.45, hipY + 0.05), (cx + sx * (0.62 + wag), hipY - 0.35), (cx + sx * 0.45, hipY - 0.7), 14)
+            for j in range(len(pts) - 1):
+                c = fur if (j // 2) % 2 == 0 else (240, 200, 150)
+                cv.limb([pts[j], pts[j + 1]], c, 0.2 - j * 0.004, OL, 0.012)
+            cv.circ(pts[-1][0], pts[-1][1], 0.09, (70, 40, 30), OL, 0.012, 12)
         elif k == 'dog':
             sx = -1 if t > 0.2 else 1
             w2 = math.sin(p['t'] * (14 if sp.get('wag', True) else 3)) * 0.12

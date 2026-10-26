@@ -12,7 +12,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'mirror', 'butterfly', 'beehive', 'bees', 'lantern_balloon', 'trophy', 'party_hat',
               'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves',
               'bell', 'bell_soft', 'fur_tuft', 'cane_stalk',
-              'car', 'truck', 'pumpkin', 'orange', 'bone', 'photo', 'hat', 'sunglasses', 'police_cap', 'pigeon', 'shopping_bag', 'newspaper', 'cone']
+              'car', 'truck', 'pumpkin', 'orange', 'bone', 'photo', 'hat', 'sunglasses', 'police_cap', 'pigeon', 'shopping_bag', 'newspaper', 'cone',
+              'big_kite', 'dragon_kite', 'mini_kite', 'peach', 'trophy_big']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -594,6 +595,36 @@ def draw_item(cv, kind, var=0):
         cv.poly([(-0.2, 0), (0.2, 0), (0.2, -0.05), (-0.2, -0.05)], (240, 110, 30), OL, 0.01)
         cv.poly([(-0.14, -0.05), (0.14, -0.05), (0.02, -0.6), (-0.02, -0.6)], (250, 120, 30), OL, 0.012)
         cv.poly([(-0.1, -0.2), (0.1, -0.2), (0.08, -0.3), (-0.08, -0.3)], (250, 250, 246), None, 0)
+    elif kind == 'big_kite':
+        draw_big_kite(cv, var)
+    elif kind == 'dragon_kite':
+        draw_dragon_kite(cv, var)
+    elif kind == 'mini_kite':
+        # small diamond kite (Kiki's), anchor = bridle point at the bottom-centre
+        c = [(240, 80, 80), (80, 160, 240), (250, 200, 50)][var % 3]
+        cv.poly([(0, -0.62), (0.22, -0.36), (0, 0.0), (-0.22, -0.36)], c, OL, 0.014)
+        cv.poly([(0, -0.62), (0.22, -0.36), (0, -0.36)], shade(c, 1.2), None, 0)
+        cv.line([(0, -0.62), (0, 0.0)], (250, 236, 180), 0.012)
+        cv.line([(-0.22, -0.36), (0.22, -0.36)], (250, 236, 180), 0.012)
+        tail = qbez((0, 0), (0.2, 0.3), (-0.05, 0.7), 10)
+        cv.line(tail, (90, 90, 96), 0.008)
+        for j in (3, 6, 9):
+            x, y = tail[j]
+            cv.poly([(x, y), (x - 0.06, y - 0.04), (x - 0.06, y + 0.04)], (250, 200, 50), None, 0)
+            cv.poly([(x, y), (x + 0.06, y - 0.04), (x + 0.06, y + 0.04)], (250, 200, 50), None, 0)
+    elif kind == 'peach':
+        cv.circ(0, -0.07, 0.075, (255, 168, 130), OL, 0.01, 14)
+        cv.ell(-0.025, -0.09, 0.03, 0.04, (255, 210, 180), None, 0)
+        cv.line([(0.0, -0.14), (0.0, -0.03)], (230, 120, 100), 0.008)
+        cv.ell(0.035, -0.15, 0.03, 0.014, (90, 170, 60), None, 0, -0.5)
+    elif kind == 'trophy_big':
+        g = (250, 200, 50)
+        cv.poly([(-0.2, 0), (0.2, 0), (0.16, -0.1), (-0.16, -0.1)], (120, 80, 50), OL, 0.012)
+        cv.poly([(-0.05, -0.1), (0.05, -0.1), (0.04, -0.3), (-0.04, -0.3)], g, OL, 0.012)
+        cv.poly(ell_pts(0, -0.42, 0.24, 0.2, 0, 20, 0, math.pi) + [(-0.26, -0.62), (0.26, -0.62)], g, OL, 0.014)
+        for sx in (-1, 1):
+            cv.line(qbez((sx * 0.22, -0.58), (sx * 0.38, -0.55), (sx * 0.2, -0.38), 8), g, 0.035)
+        cv.circ(0, -0.47, 0.06, (255, 240, 160), None, 0, 10)
     elif kind == 'fur_tuft':
         # tuft of PURPLE fur caught on something (clue)
         for k in range(5):
@@ -673,3 +704,72 @@ def _driver(cv, x, y):
     cv.circ(x, y - 0.24, 0.12, (232, 190, 150), OL, 0.01, 12)
     cv.poly(ell_pts(x, y - 0.27, 0.13, 0.12, 0, 12, math.pi, 2 * math.pi), (60, 40, 30), None, 0)
     cv.circ(x + 0.05, y - 0.25, 0.015, OL, None, 0, 6)
+
+
+def draw_big_kite(cv, var=0):
+    """Pando's huge patchwork kite (blanket + bamboo), ~2.2 m tall, anchor = bridle point at the bottom.
+    var 0 = plain patchwork, var 1 = joined 'panda-dragon' kite with glowing lanterns (night)"""
+    cols = [(240, 90, 90), (90, 170, 240), (250, 210, 60), (120, 200, 110)]
+    top, rt, bot, lf = (0, -2.3), (0.95, -1.45), (0, 0.0), (-0.95, -1.45)
+    c = (0, -1.45)
+    for j, (a, b) in enumerate(((top, rt), (rt, bot), (bot, lf), (lf, top))):
+        cv.poly([a, b, c], cols[j], None, 0)
+    cv.poly([top, rt, bot, lf], None, OL, 0.03)
+    # stitches
+    for (a, b) in ((top, bot), (lf, rt)):
+        cv.line([a, b], (120, 90, 60), 0.05)
+    for k in range(6):
+        u = 0.1 + k * 0.15
+        x, y = lerp(top[0], rt[0], u), lerp(top[1], rt[1], u)
+        cv.line([(x - 0.03, y - 0.03), (x + 0.03, y + 0.03)], (250, 250, 240), 0.012)
+    # panda face sticker in the middle
+    cv.circ(0, -1.45, 0.3, (250, 250, 246), OL, 0.015, 20)
+    for sx in (-1, 1):
+        cv.circ(sx * 0.22, -1.7, 0.09, (40, 40, 46), None, 0, 12)
+        cv.ell(sx * 0.11, -1.47, 0.07, 0.09, (40, 40, 46), None, 0, sx * 0.4)
+        cv.circ(sx * 0.11, -1.48, 0.025, (255, 255, 255), None, 0, 8)
+    cv.ell(0, -1.33, 0.05, 0.035, (40, 40, 46), None, 0)
+    tail = qbez((0, 0.0), (0.5, 0.8), (-0.2, 1.8), 16)
+    cv.line(tail, (90, 90, 96), 0.015)
+    for j in range(2, 16, 3):
+        x, y = tail[j]
+        cc = cols[j % 4]
+        cv.poly([(x, y), (x - 0.13, y - 0.08), (x - 0.13, y + 0.08)], cc, OL, 0.008)
+        cv.poly([(x, y), (x + 0.13, y - 0.08), (x + 0.13, y + 0.08)], cc, OL, 0.008)
+    if var == 1:
+        # dragon head + lanterns along the edges (the joined team kite)
+        cv.push(); cv.tr(1.3, -1.6); cv.sc(0.9); _dragon_head(cv); cv.pop()
+        for (x, y) in ((0, -2.3), (0.95, -1.45), (-0.95, -1.45), (0.5, -0.8), (-0.5, -0.8), (0.5, -2.0), (-0.5, -2.0)):
+            cv.circ(x, y + 0.12, 0.09, (255, 210, 90), OL, 0.01, 12)
+
+
+def _dragon_head(cv):
+    g = (60, 170, 90)
+    cv.ell(0, 0, 0.42, 0.3, g, OL, 0.02)
+    cv.poly([(0.2, -0.05), (0.75, 0.02), (0.72, 0.18), (0.25, 0.2)], g, OL, 0.02)
+    cv.poly([(0.3, 0.12), (0.72, 0.14), (0.7, 0.2), (0.32, 0.2)], (240, 90, 90), None, 0)
+    for sx in (-0.15, 0.1):
+        cv.poly([(sx, -0.25), (sx - 0.1, -0.55), (sx + 0.08, -0.28)], (250, 210, 60), OL, 0.012)
+    cv.circ(0.15, -0.06, 0.08, (255, 255, 255), OL, 0.01, 12)
+    cv.circ(0.17, -0.06, 0.035, (20, 20, 24), None, 0, 8)
+    for k in range(4):
+        cv.poly([(-0.3 + k * 0.12, -0.25), (-0.24 + k * 0.12, -0.38), (-0.18 + k * 0.12, -0.24)], (250, 120, 60), None, 0)
+
+
+def draw_dragon_kite(cv, var=0):
+    """Kaalu's big shiny green dragon kite (anchor = bridle point, kite body is ~1.8 m wide), long wavy tail.
+    var 1 = torn / crumpled (after getting stuck)"""
+    cv.push()
+    if var == 1:
+        cv.rot(0.5)
+    cv.tr(0, -0.9)
+    _dragon_head(cv)
+    g = (60, 170, 90)
+    for k in range(5):
+        x = -0.5 - k * 0.38
+        y = 0.05 + math.sin(k * 1.3) * 0.12
+        cv.circ(x, y, 0.22 - k * 0.025, g if k % 2 else shade(g, 1.15), OL, 0.014, 14)
+        cv.poly([(x, y - 0.2), (x - 0.06, y - 0.32), (x + 0.06, y - 0.2)], (250, 120, 60), None, 0)
+    cv.poly([(-2.3, 0.0), (-2.7, -0.2), (-2.6, 0.15)], (250, 120, 60), OL, 0.012)
+    cv.pop()
+    cv.line([(0, 0), (0.0, -0.75)], (120, 120, 126), 0.01)

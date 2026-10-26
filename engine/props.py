@@ -482,7 +482,7 @@ def el_tree(e, t):
             cv.circ(1.25, -3.45, 0.2, LEAF[(k + 1) % 4], OL, 0.02, 12)
         fruit = e.get('fruit')
         if fruit:
-            col = {'mango': (250, 170, 40), 'apple': (220, 50, 50), 'orange': (250, 140, 30)}.get(fruit, (250, 170, 40))
+            col = {'mango': (250, 170, 40), 'apple': (220, 50, 50), 'orange': (250, 140, 30), 'peach': (255, 160, 120)}.get(fruit, (250, 170, 40))
             gone = e.get('gone', {})
             for j, (ox, oy) in enumerate(TREE_FRUITS):
                 if j in gone and t >= gone[j]:
@@ -3170,4 +3170,153 @@ def el_clothes_rack(e, t):
         cv.poly([(-0.5, -2.2), (0.5, -2.2), (0.5, -1.8), (-0.5, -1.8)], (250, 230, 60), OL, 0.012)
         cv.text(0, -2.0, 'SALE', 0.22, (220, 40, 40))
         cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+
+# ======================= kite festival kit (EP012)
+@element('lighthouse')
+def el_lighthouse(e, t):
+    """red-and-white striped lighthouse on rocks (h ~9 m, balcony at h 7.0, railing out to +-1.3 m). Solid (r 1.3).
+    The lamp glows; at night a beam sweeps."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        for (ox, r) in ((-1.4, 0.8), (1.3, 0.9), (0.0, 1.1)):
+            cv.ell(ox, -0.2, r * 1.3, r * 0.5, (120, 116, 110), OL, 0.02)
+        H = 7.0
+        n = 6
+        for k in range(n):
+            y0, y1 = -k * H / n, -(k + 1) * H / n
+            w0, w1 = 1.0 - 0.35 * k / n, 1.0 - 0.35 * (k + 1) / n
+            cv.poly([(-w0, y0), (w0, y0), (w1, y1), (-w1, y1)], (230, 50, 50) if k % 2 == 0 else (250, 250, 246), OL, 0.02)
+        cv.poly([(-0.3, 0.0), (0.3, 0.0), (0.3, -1.1), (0, -1.3), (-0.3, -1.1)], (90, 60, 40), OL, 0.016)
+        for y in (-2.6, -4.4):
+            cv.circ(0, y, 0.18, (170, 214, 236), OL, 0.012, 12)
+        # balcony + railing
+        cv.poly([(-1.35, -H), (1.35, -H), (1.35, -H - 0.12), (-1.35, -H - 0.12)], (60, 60, 66), OL, 0.016)
+        for k in range(9):
+            x = -1.3 + k * 0.325
+            cv.line([(x, -H - 0.12), (x, -H - 0.62)], (60, 60, 66), 0.03)
+        cv.line([(-1.33, -H - 0.62), (1.33, -H - 0.62)], (60, 60, 66), 0.05)
+        # lamp room + roof
+        night = e.get('night', False)
+        lamp = (255, 236, 150)
+        cv.poly([(-0.55, -H - 0.12), (0.55, -H - 0.12), (0.55, -H - 1.1), (-0.55, -H - 1.1)], lamp, OL, 0.02)
+        for x in (-0.2, 0.2):
+            cv.line([(x, -H - 0.12), (x, -H - 1.1)], (60, 60, 66), 0.03)
+        cv.poly([(-0.75, -H - 1.1), (0.75, -H - 1.1), (0, -H - 1.8)], (230, 50, 50), OL, 0.02)
+        cv.circ(0, -H - 1.85, 0.08, (250, 210, 60), OL, 0.01, 8)
+        glow_at(cv, g, 0, -H - 0.6, 1.2 if night else 0.5, (255, 230, 140))
+        if night:
+            a = t * 1.2
+            L = 18.0 * math.cos(a)
+            cv.poly([(0, -H - 0.6), (L, -H - 0.6 - 1.4), (L, -H - 0.6 + 1.4)], (255, 246, 190), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('boat')
+def el_boat(e, t):
+    """small wooden market boat on the water (bobs), loaded with fruit: cargo='melon'|'mango'|'peach'|None.
+    A character can stand IN it at (x, D) (give the character ok_water for that time) - hull is drawn in front."""
+    bob = math.sin(t * 2.0 + e['seed']) * 0.04
+    rk = math.sin(t * 1.6 + e['seed']) * 0.03
+    w = e.get('w', 3.0)
+    col = e.get('col', (176, 112, 60))
+
+    def back(cv, g):
+        frame(cv, e['x'], e['D'] + 0.3, bob)
+        cv.rot(rk)
+        cv.poly([(-w / 2, -0.55), (w / 2, -0.55), (w / 2 - 0.1, -0.45), (-w / 2 + 0.1, -0.45)], shade(col, 0.7), OL, 0.015)
+        cargo = e.get('cargo')
+        if cargo:
+            kind = {'melon': 'watermelon', 'mango': 'mango', 'peach': 'peach'}.get(cargo, cargo)
+            for j in range(int(w / 0.45)):
+                x = -w / 2 + 0.3 + j * 0.45
+                if e.get('gap') and abs(x) < 0.6:
+                    continue
+                cv.push(); cv.tr(x, -0.5); cv.sc(2.4 if kind != 'watermelon' else 1.5); draw_item_safe(cv, kind); cv.pop()
+        cv.pop()
+
+    def front(cv, g):
+        frame(cv, e['x'], e['D'] - 0.3, bob)
+        cv.rot(rk)
+        cv.poly([(-w / 2 - 0.3, -0.6), (w / 2 + 0.3, -0.6), (w / 2, 0.05), (-w / 2, 0.05)], col, OL, 0.02)
+        cv.line([(-w / 2 - 0.2, -0.45), (w / 2 + 0.2, -0.45)], shade(col, 0.75), 0.03)
+        cv.line([(-w / 2 - 0.3, -0.6), (w / 2 + 0.3, -0.6)], shade(col, 1.2), 0.05)
+        cv.ell(0, 0.08, w * 0.55, 0.08, (180, 220, 240), None, 0)
+        cv.pop()
+    return [('stand', e['D'] + 0.3, back), ('stand', e['D'] - 0.3, front)]
+
+
+def draw_item_safe(cv, kind):
+    IT.draw_item(cv, kind)
+
+
+@element('bunting')
+def el_bunting(e, t):
+    """festival flags: poles at points [(x, D)...], strings of coloured triangle flags between them (h ~3.4)"""
+    pts = e['points']
+    cols = [(240, 80, 80), (250, 200, 50), (80, 160, 240), (120, 200, 110), (220, 110, 220)]
+    out = []
+    for (x, D) in pts:
+        def pole(cv, g, x=x, D=D):
+            frame(cv, x, D)
+            cv.poly([(-0.07, 0), (0.07, 0), (0.06, -3.6), (-0.06, -3.6)], (150, 104, 64), OL, 0.016)
+            cv.poly([(0.06, -3.6), (0.7, -3.4 + 0.08 * math.sin(t * 5 + x)), (0.06, -3.2)], cols[int(abs(x)) % 5], OL, 0.012)
+            cv.pop()
+        out.append(('stand', D, pole))
+
+    def flags(cv, g):
+        for i in range(len(pts) - 1):
+            a = proj(pts[i][0], pts[i][1], 3.4)
+            b = proj(pts[i + 1][0], pts[i + 1][1], 3.4)
+            sz = (a[2] + b[2]) * 0.5
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.5 * sz)
+            line = qbez(a[:2], mid, b[:2], 18)
+            cv.line(line, (90, 70, 50), 1.2, cap=False)
+            for j in range(1, 17, 2):
+                x, y = line[j]
+                fl = 0.04 * sz * math.sin(t * 6 + j)
+                cv.poly([(x - 0.13 * sz, y), (x + 0.13 * sz, y), (x + fl, y + 0.34 * sz)], cols[(j + i) % 5], OL, 0.01)
+    out.append(('stand', max(p[1] for p in pts) + 0.4, flags))
+    return out
+
+
+@element('board')
+def el_board(e, t):
+    """wooden notice board on two posts with a poster: text lines + a kite doodle + trophy (solid)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        w = (150, 100, 60)
+        for sx in (-0.75, 0.75):
+            cv.poly([(sx - 0.07, 0), (sx + 0.07, 0), (sx + 0.07, -2.4), (sx - 0.07, -2.4)], w, OL, 0.014)
+        cv.poly([(-1.0, -1.1), (1.0, -1.1), (1.0, -2.5), (-1.0, -2.5)], (176, 120, 70), OL, 0.02)
+        cv.poly([(-0.85, -1.2), (0.85, -1.2), (0.85, -2.4), (-0.85, -2.4)], (252, 244, 220), OL, 0.012)
+        cv.text(0, -2.25, e.get('text', 'KITE CONTEST'), 0.17, (200, 50, 50))
+        cv.push(); cv.tr(-0.45, -1.3); cv.sc(0.9); IT.draw_item(cv, 'mini_kite', 0); cv.pop()
+        cv.push(); cv.tr(0.45, -1.28); cv.sc(1.1); IT.draw_item(cv, 'trophy_big'); cv.pop()
+        cv.text(0.0, -1.95, e.get('sub', 'WINDY HILL'), 0.11, (60, 60, 80))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('gulls')
+def el_gulls(e, t):
+    """seagulls flying across the sky in loose circles (n birds around (x, D) at heights h0..h1)"""
+    rng = random.Random(e['seed'])
+    birds = [(rng.uniform(-6, 6), rng.uniform(-1.0, 1.0), rng.uniform(e.get('h0', 4.0), e.get('h1', 8.0)), rng.random()) for _ in range(e.get('n', 5))]
+
+    def fn(cv, g):
+        for (bx, bD, bh, ph) in birds:
+            a = t * 0.5 + ph * 6
+            x = e['x'] + bx + math.cos(a) * 2.5
+            h = bh + math.sin(a * 1.3) * 0.6
+            frame(cv, x, e['D'] + bD, h)
+            f = math.sin(t * 9 + ph * 8) * 0.18
+            cv.line([(-0.45, -f), (-0.15, 0.05), (0.0, -0.02), (0.15, 0.05), (0.45, -f)], (250, 250, 250), 0.07)
+            cv.line([(-0.45, -f), (-0.15, 0.05), (0.0, -0.02), (0.15, 0.05), (0.45, -f)], OL, 0.02)
+            cv.pop()
     return [('stand', e['D'], fn)]

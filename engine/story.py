@@ -45,6 +45,50 @@ class Story:
         """+1 = light comes from the right (sun), -1 = from the left (moon at night)"""
         return -1 if self.loc_at(t).sky == 'night' else 1
 
+    def kite(self, t0, t1, kind, holder, keys=None, follow=None, off=(0.6, 0.0, 3.2), scale=1.0, var=0, hand='R', wobble=0.25):
+        """a kite in the sky on a string held by `holder` (actor, or None = no string).
+        keys=[(t, (x, D, h)), ...] keyframes (smooth) OR follow=actor + off=(dx, dD, dh) relative to it.
+        The kite sways (wobble) and the string sags from the holder's hand to the kite."""
+        def pos(t):
+            if follow is not None:
+                x, D, h = follow.world_pos(t)
+                bx, bD, bh = x + off[0], D + off[1], h + off[2]
+            else:
+                ks = keys
+                if t <= ks[0][0]:
+                    bx, bD, bh = ks[0][1]
+                elif t >= ks[-1][0]:
+                    bx, bD, bh = ks[-1][1]
+                else:
+                    for i in range(len(ks) - 1):
+                        if ks[i][0] <= t < ks[i + 1][0]:
+                            u = sstep((t - ks[i][0]) / (ks[i + 1][0] - ks[i][0]))
+                            a, b = ks[i][1], ks[i + 1][1]
+                            bx, bD, bh = lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)
+                            break
+            return bx + math.sin(t * 1.7) * wobble, bD, bh + math.sin(t * 2.3) * wobble * 0.6
+
+        def rot(t):
+            return math.sin(t * 2.1) * 0.12
+        self.props.append((t0, t1, kind, pos, scale, var, rot))
+        if holder is not None:
+            self.strings = getattr(self, 'strings', [])
+            self.strings.append((t0, t1, holder, pos, hand))
+        return pos
+
+    def add_string(self, t0, t1, holder, pos_fn, hand='R'):
+        """extra kite string from holder (hand 'R'/'L', or 'foot' = from the feet, e.g. tangled on a toe) to pos_fn(t)"""
+        self.strings = getattr(self, 'strings', [])
+        self.strings.append((t0, t1, holder, pos_fn, hand))
+
+    def subscribe_full(self, t0, name=None, dur=3.0):
+        """FULL-SCREEN funny subscribe screen (3 s) for the very end of the video"""
+        self.subs_full = getattr(self, 'subs_full', [])
+        self.subs_full.append((t0, dur, name))
+        for (dt, snd, g) in ((0.0, 'whoosh_up', 0.7), (0.25, 'pop', 0.9), (1.25, 'pop', 1.0), (1.3, 'ding', 1.0), (1.45, 'cheer', 0.7),
+                             (1.7, 'bell_soft', 0.9), (2.1, 'bell_soft', 0.8), (2.4, 'tada', 0.6)):
+            self.sfx(t0 + dt, snd, g)
+
     def subscribe(self, t0, name=None, dur=6.6):
         """funny SUBSCRIBE pop-up at the bottom of the screen: `name` (a cast member) pops up, a hand clicks the
         red button (it turns grey SUBSCRIBED), the bell rings. Put it over the end card."""
@@ -444,6 +488,22 @@ class Story:
                         draw_item(cv, kind, var)
                     cv.pop()
                 items.append((pD - 0.01, pfn))
+        for (k0, k1, holder, kpos, hand) in getattr(self, 'strings', []):
+            if k0 <= t < k1 and not holder.is_hidden(t) and self.loc_at(t) is self.loc_at(k0):
+                hx, hD, hh = holder.world_pos(t)
+                sd = 1 if hand == 'R' else -1
+                if hand == 'foot':
+                    hp = (hx, hD - 0.05, hh)
+                else:
+                    hp = (hx + sd * holder.sp['bw'] * 0.55, hD - 0.05, hh + holder.sp['H'] * 0.62)
+                kp = kpos(t)
+
+                def sfn(cv, g, hp=hp, kp=kp):
+                    a = proj(*hp)
+                    b = proj(*kp)
+                    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + abs(b[0] - a[0]) * 0.12 + 6)
+                    cv.line(qbez(a[:2], mid, b[:2], 16), (250, 250, 250), 1.6, cap=False)
+                items.append((hD - 0.06, sfn))
         items.sort(key=lambda a: -a[0])
         for D, fn in items:
             if D < 0.35:
@@ -490,6 +550,11 @@ class Story:
                 arr *= abs(t - tf) / (du / 2)
         frame_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
         self._draw_cards(frame_img, t)
+        for (f0, fdur, fname) in getattr(self, 'subs_full', []):
+            if f0 <= t < f0 + fdur:
+                full = Image.new('RGB', (int(1280 * k), int(720 * k)), (0, 0, 0))
+                draw_subscribe_full(Cv(full), t - f0, fdur, self.cast[fname].sp if fname in self.cast else None)
+                frame_img = full.resize((W2, H2), Image.LANCZOS)
         return frame_img
 
     def _draw_cards(self, im, t):
@@ -525,7 +590,7 @@ class Story:
     SOLID = {'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5,
              'blossom_tree': 0.4, 'acacia': 0.35, 'autumn_tree': 0.45, 'hollow_log': 1.4, 'ruin_wall': 3.0, 'statue': 0.5, 'pillar': 0.35, 'cactus': 0.35, 'scoreboard': 0.9, 'baobab': 1.4, 'pride_rock': 2.4, 'windmill': 0.8, 'hive_cliff': 1.9, 'poster': 0.9, 'drums': 0.8, 'stage': 2.2, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8, 'bell_tower': 1.3, 'traffic_light': 0.15, 'lamp_post': 0.12, 'bench': 1.0, 'building': 3.0,
-             'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9}
+             'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0}
     WET_OK = ('stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
@@ -743,6 +808,116 @@ def draw_subscribe(cv, lt, dur, sp=None):
         if 2.05 <= lt < 2.7:
             rr = (lt - 2.05) * 140
             cv.line(ell_pts(bx + 40, by + 18, rr, rr * 0.6, 0, 24), (255, 210, 60), 3.5)
+
+
+def draw_subscribe_full(cv, lt, dur, sp=None):
+    """full-screen end subscribe screen (logical 1280x720): jungle-green burst background, JUNGLE ZONE title, the main
+    character waving big, the hand clicks SUBSCRIBE -> SUBSCRIBED + tick, bell rings, confetti."""
+    from .characters import draw_char, default_pose
+    from . import items as IT
+    def back(u):
+        u = clamp(u)
+        c = 1.70158
+        return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2
+    # background: green gradient + rotating sun-burst
+    for i in range(24):
+        y0 = i * 30
+        cv.poly([(0, y0), (1280, y0), (1280, y0 + 31), (0, y0 + 31)], mix((70, 170, 90), (24, 90, 50), i / 23.0), None, 0)
+    cx, cy = 640, 420
+    for j in range(16):
+        a0 = j * math.pi / 8 + lt * 0.4
+        cv.poly([(cx, cy), (cx + math.cos(a0) * 1500, cy + math.sin(a0) * 1500), (cx + math.cos(a0 + 0.18) * 1500, cy + math.sin(a0 + 0.18) * 1500)],
+                (96, 190, 110), None, 0)
+    cv.circ(cx, cy, 240, (110, 200, 120), None, 0, 48)
+    for (lx, ly, r) in ((60, 60, 70), (1220, 80, 90), (80, 680, 90), (1210, 660, 70)):
+        for k in range(5):
+            a = k * 1.25 + 0.3
+            cv.ell(lx + math.cos(a) * r * 0.6, ly + math.sin(a) * r * 0.6, r * 0.55, r * 0.22, (60, 150, 70), OL, 2.0, a)
+    pop = back(lt / 0.45)
+    # title
+    cv.push()
+    cv.tr(640, 92)
+    cv.sc(max(0.01, pop))
+    cv.text(4, 6, 'JUNGLE ZONE', 76, (40, 30, 10), FONT_SANS)
+    cv.text(0, 0, 'JUNGLE ZONE', 76, (255, 214, 40), FONT_SANS)
+    cv.pop()
+    clicked = lt >= 1.25
+    # character
+    if sp is not None:
+        p = default_pose(t=lt, blink=0.0)
+        if lt < 0.9:
+            p.update(armR=(2.7 + 0.4 * math.sin(lt * 12), 0.3), mouth='grin', eyes='open', brows='up', turn=0.2)
+        elif lt < 1.25:
+            p.update(armR=(1.5, 0.05), mouth='o', eyes='wide', brows='up', turn=0.4)
+        else:
+            p.update(armL=(2.8, 0.2), armR=(2.8, 0.2), mouth='laugh', eyes='happy', brows='up', bob=0.08 * abs(math.sin(lt * 12)))
+        H = sp['H']
+        sc = 400.0 / max(0.9, H)
+        cv.push()
+        cv.tr(330, 700 + (1.0 - clamp(pop)) * 300)
+        cv.sc(sc)
+        draw_char(cv, sp, p)
+        cv.pop()
+    # big button
+    press = 0.9 if 1.2 <= lt < 1.42 else 1.0
+    bx, by = 800, 400
+    cv.push()
+    cv.tr(bx, by)
+    cv.sc(max(0.01, pop) * press * 1.55)
+    col = (130, 130, 136) if clicked else (228, 30, 40)
+    w, h = 150, 34
+    bp = ell_pts(-w + 34, 0, 34, h, 0, 16, math.pi / 2, 3 * math.pi / 2) + ell_pts(w - 34, 0, 34, h, 0, 16, -math.pi / 2, math.pi / 2)
+    cv.poly([(x, y + 6) for x, y in bp], (40, 20, 20), None, 0)
+    cv.poly(bp, col, (255, 255, 255), 3.5)
+    cv.text(14 if clicked else 8, 1, 'SUBSCRIBED' if clicked else 'SUBSCRIBE', 27, (255, 255, 255), FONT_SANS)
+    if clicked:
+        cv.line([(-130, 0), (-121, 10), (-105, -10)], (255, 255, 255), 5.0)
+    else:
+        cv.poly([(-126, -11), (-126, 11), (-110, 0)], (255, 255, 255), None, 0)
+    cv.pop()
+    # bell
+    ring = math.sin((lt - 1.6) * 18) * 0.4 * math.exp(-(lt - 1.6) * 1.2) if lt >= 1.6 else 0.0
+    gx, gy = 1130, 400
+    cv.push()
+    cv.tr(gx, gy)
+    cv.sc(max(0.01, pop))
+    cv.circ(0, 0, 52, (255, 236, 160) if lt >= 1.6 else (245, 245, 248), (40, 40, 50), 3.0)
+    cv.rot(ring)
+    cv.tr(0, 26)
+    cv.sc(68)
+    IT.draw_bell(cv, 0)
+    cv.pop()
+    if lt >= 1.6:
+        for j, a in enumerate((-1.0, -0.55, 0.55, 1.0)):
+            r0 = 62 + 8 * math.sin(lt * 20 + j)
+            cv.line([(gx + math.sin(a) * r0, gy - math.cos(a) * r0), (gx + math.sin(a) * (r0 + 22), gy - math.cos(a) * (r0 + 22))], (255, 230, 60), 6.0)
+    # tagline
+    if lt >= 0.3:
+        cv.text(863, 583, 'New funny cartoon every week!', 34, (20, 60, 30), FONT_SANS)
+        cv.text(860, 580, 'New funny cartoon every week!', 34, (255, 255, 255), FONT_SANS)
+    # hand cursor
+    if 0.55 <= lt < 2.0:
+        u = sstep(clamp((lt - 0.6) / 0.6)) * (1.0 - sstep(clamp((lt - 1.5) / 0.45)))
+        hx = lerp(1120, bx + 90, u)
+        hy = lerp(800, by + 40, u) + (8 if 1.2 <= lt < 1.42 else 0)
+        cv.push()
+        cv.tr(hx, hy)
+        cv.rot(-0.35)
+        cv.sc(1.8)
+        cv.poly([(-9, -34), (9, -34), (10, 0), (22, 4), (22, 26), (-16, 26), (-18, 4), (-9, 0)], (255, 255, 255), (30, 30, 36), 2.5)
+        cv.line([(-9, 2), (-9, 14)], (30, 30, 36), 1.6)
+        cv.line([(4, 3), (4, 14)], (30, 30, 36), 1.6)
+        cv.pop()
+    # confetti after the click
+    if clicked:
+        rng = __import__('random').Random(7)
+        for j in range(60):
+            x0 = rng.uniform(450, 1250)
+            vy = rng.uniform(180, 420)
+            yy = 300 + (lt - 1.25) * vy - rng.uniform(0, 200)
+            xx = x0 + math.sin(lt * 5 + j) * 20
+            c = [(240, 80, 80), (250, 210, 60), (80, 160, 240), (255, 255, 255), (220, 110, 220)][j % 5]
+            cv.poly([(xx, yy), (xx + 10, yy + 3), (xx + 7, yy + 12), (xx - 3, yy + 9)], c, None, 0)
 
 
 _VIG = {}

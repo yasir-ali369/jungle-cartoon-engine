@@ -84,6 +84,10 @@ CAST = {
     # Mama Dog: 1.45 m, same light-brown family colours, RED scarf + pink flower. Warm, worried mum.
     'mamadog': dict(kind='dog', female=True, H=1.45, leg=0.4, bodyH=0.52, bw=0.56, headR=0.27, arm=0.42, limb=0.12,
                     scarf=(214, 50, 60), tongue=False),
+    # ---- kite festival (EP012) ---------------------------------------------
+    # Kiki Red Panda: 1.0 m, rust-red fur, white face mask + ear rims, dark legs, big ringed tail, YELLOW bow.
+    # Tiny, quick, the best kite flier on Windy Hill.
+    'redpanda': dict(kind='redpanda', bow=(250, 210, 50)),
     'magpie': dict(kind='parrot', magpie=True, H=1.3, leg=0.3, bodyH=0.48, bw=0.46, headR=0.21, arm=0.4, limb=0.11,
                    fur=(40, 44, 58), belly=(250, 250, 252), foot=(80, 80, 92)),
 }

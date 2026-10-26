@@ -220,3 +220,16 @@ from the left at night - `s.light_dir(t)`), a long soft cast shadow away from th
 sun / cool moon light map over the frame, and a soft blur on the far background (sky, hills, far trees). Default is off so
 old episodes render exactly as before.
 `s.subscribe(t0, 'lion')` - funny SUBSCRIBE pop-up (6.6 s, bottom-right, sounds included). Use it over the end card.
+
+## 14. Kite festival kit (EP012) + subscribe screens
+Cast: `redpanda` (Kiki Red Panda: rust fur, white face mask, ringed bushy tail, yellow bow; species `redpanda`).
+Kites: `s.kite(t0, t1, kind, holder, keys=[(t,(x,D,h)),...] | follow=actor, off=(dx,dD,dh), scale, var, hand)` draws a swaying kite
+with a white string from the holder's hand (holder None = no string); returns the kite position function.
+`s.add_string(t0, t1, holder, pos_fn, hand='R'|'L'|'foot')` adds another string (e.g. tangled on a toe, several flyers on one kite).
+Kite items: `mini_kite` (var colour), `big_kite` (Pando's patchwork kite with a panda face; var 1 = joined panda-dragon lantern kite),
+`dragon_kite` (var 1 = crumpled). Other items: `peach`, `trophy_big`. Tree fruit `'peach'`.
+Elements: `lighthouse(x, D, night=)` (balcony h 7.0, solid), `boat(x, D, cargo='melon'|'mango'|'peach', gap=, col=, w=)` (on water,
+hull drawn in front so a character can stand IN it - give ok_water), `bunting(points)`, `board(text, sub)` (contest poster), `gulls(x, D, n)`.
+Flying on a kite: `mode('float')` + `rise/slide` + `gesture('hold_up')` + `s.kite(..., follow=actor, off=(0.5, 0.1, 2.9))`.
+NOTE: only one mode is active at a time - don't combine `sleep` with `upside` (use expr eyes closed + emote 'zzz').
+Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_full(t, name)` 3 s full-screen end screen.
