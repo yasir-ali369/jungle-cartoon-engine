@@ -36,6 +36,14 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - **Characters big and clearly visible.** Prefer `medium`/`full`/`close` shots; use wide/`shot_rect`
   only for short establishing moments (≤ 3 s) or when the action truly needs it. Keep zooming in/out
   and changing shots every 2–4 s so the animation stays lively.
+- **RETENTION FIRST (owner's wish, EP013+ - viewers were leaving in the first minutes):**
+  - **First 30 s = non-stop action:** something big/funny is already happening in frame 1; a new action, gag, chase,
+    surprise or reveal every **3–5 s**; cuts every **1.5–2.5 s** (mix close / medium / full, quick zooms); fast fun music,
+    lots of SFX; ALL main characters on screen and introduced through action (no slow walking in, no empty scenes, no
+    long establishing shots, no calm talking/thinking).
+  - **First 60 s:** at least 12–15 distinct actions/gags, and the main goal/conflict must be clear by ~0:40.
+  - Tease the biggest moment of the video inside the first 20 s (show it starting, or a quick flash of it).
+  - After the first minute the story may breathe, but keep a mini-surprise every 8–10 s.
 - **Hook = top priority (views).** First 3 s: something funny or surprising already happening
   (no slow intro). Title card over action, not over an empty scene. The title is a slim banner at the very
   TOP of the frame (engine does this) — frame the opening shot so no face sits in the top ~18% of the screen;
@@ -44,12 +52,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Always deliver a **YouTube package** with the video (see below).
 - **Lighting v2 (owner approved, EP012+):** set `s.lighting = True` right after `Story(...)` in every new episode (body shading,
   long soft shadows away from the sun, warm sun glow / cool moonlight). Do NOT turn on `s.depth_blur` (slow renders).
-- **SUBSCRIBE in EVERY video (owner's wish, updated EP012):**
-  1) **Middle of the video (~4:00):** `s.subscribe(t, '<main character>')` - the small funny pop-up from the bottom (bottom-right,
-     6.6 s: the character waves from behind a white panel, a hand clicks SUBSCRIBE -> SUBSCRIBED, the bell rings). Pick a calm
-     moment (wide shot / travel) so it never covers a face or an important action.
-  2) **Very end:** after the "The End" card (keep it ~5.5 s), `s.subscribe_full(t, '<main character>')` = 3 s FULL-SCREEN subscribe
-     screen (JUNGLE ZONE title, big character, big button clicked, bell, confetti); the video ends right after it.
+- **SUBSCRIBE in EVERY video (owner's wish, updated again before EP013) - THREE times:**
+  1) **Middle of the video** (around the halfway point, e.g. ~4:00 of 8:20): `s.subscribe(t, '<main character>')` - small funny
+     pop-up from the bottom (6.6 s, bottom-right; character waves, hand clicks SUBSCRIBE -> SUBSCRIBED, bell rings). Pick a calm
+     moment so it never covers a face or important action.
+  2) **During the final dance party / ending:** the same small pop-up again, `s.subscribe(t, ...)`, while everybody dances.
+  3) **Very end:** after "The End" (~5.5 s), `s.subscribe_full(t, ...)` = 3 s FULL-SCREEN subscribe animation; the video ends there.
 - **Long videos (8+ min) must stay engaging the whole time:** 55–80 beats; 5–7 locations; a new mini-goal, twist, gag or
   new place every 20–30 s; a running gag that pays off at the end; rising stakes; biggest laugh
   in the last quarter; never let the same shot/action run longer than ~5 s. Tell the story visually
@@ -97,6 +105,9 @@ The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
   character names, broad (cartoon, animation, funny cartoon, animated story), channel name.
 - Upload notes: audience **"No, it's not made for kids"**; use the thumbnail from out/<episode>/.
 
+**Spelling (owner's wish):** before pasting the package ALWAYS run `python -m engine.spellcheck out/<episode>/youtube.md` and fix
+every real typo (names go into OK_WORDS in engine/spellcheck.py). Re-read titles/tags yourself too.
+
 ## Animation logic (common sense — check EVERY episode)
 Viewers notice small mistakes. Before rendering, make sure every action is physically believable:
 - **Water:** nobody walks/stands on water. Cross only by a bridge, stepping stones or lily pads
@@ -128,7 +139,7 @@ Viewers notice small mistakes. Before rendering, make sure every action is physi
    of video on 2 cores). Output goes to `out/epNNN_<slug>/`: `_1080p.mp4` (deliver), `_master.mp4`
    (high-quality copy), `_thumbnail.jpg`.
 6. Grab 4–6 frames from the final MP4 with ffmpeg to verify, then send the MP4 + thumbnail with SendUserFile.
-7. Commit the story file + updated docs/EPISODES.md and push (never commit `out/`).
+7. Run the spell check on youtube.md. Commit the story file + updated docs/EPISODES.md and push (never commit `out/`).
    Paste the full YouTube package in the reply (Roman Urdu note, English title/description/tags) —
    no "kids" words (see YouTube package rules).
 
