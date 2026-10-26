@@ -13,7 +13,9 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'autumn_leaf', 'football', 'whistle', 'ycard', 'rcard', 'lotus', 'frog', 'goal_gloves',
               'bell', 'bell_soft', 'fur_tuft', 'cane_stalk',
               'car', 'truck', 'pumpkin', 'orange', 'bone', 'photo', 'hat', 'sunglasses', 'police_cap', 'pigeon', 'shopping_bag', 'newspaper', 'cone',
-              'big_kite', 'dragon_kite', 'mini_kite', 'peach', 'trophy_big']
+              'big_kite', 'dragon_kite', 'mini_kite', 'peach', 'trophy_big',
+              'water_gun', 'water_balloon', 'paint_splat', 'mud_ball', 'general_cap', 'bandage', 'sapling', 'birdhouse', 'golden_mango',
+              'mango_slice', 'shovel', 'sandbag', 'plank_item', 'water_jet']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -625,6 +627,71 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.line(qbez((sx * 0.22, -0.58), (sx * 0.38, -0.55), (sx * 0.2, -0.38), 8), g, 0.035)
         cv.circ(0, -0.47, 0.06, (255, 240, 160), None, 0, 10)
+    elif kind == 'water_gun':
+        c = [(240, 80, 80), (80, 150, 240), (250, 200, 50), (120, 200, 110)][var % 4]
+        cv.poly([(-0.06, 0.02), (0.02, 0.02), (0.03, -0.1), (-0.05, -0.1)], shade(c, 0.8), OL, 0.01)
+        cv.poly([(-0.1, -0.1), (0.24, -0.1), (0.24, -0.18), (-0.1, -0.18)], c, OL, 0.012)
+        cv.circ(-0.04, -0.24, 0.07, (170, 220, 250), OL, 0.01, 14)
+        cv.poly([(0.24, -0.12), (0.32, -0.12), (0.32, -0.16), (0.24, -0.16)], (60, 60, 66), None, 0)
+    elif kind == 'water_balloon':
+        c = [(240, 80, 80), (80, 150, 240), (250, 200, 50), (220, 110, 220)][var % 4]
+        cv.ell(0, -0.1, 0.09, 0.11, c, OL, 0.01)
+        cv.ell(-0.03, -0.13, 0.025, 0.04, shade(c, 1.35), None, 0)
+        cv.poly([(-0.02, 0.0), (0.02, 0.0), (0.0, 0.03)], c, None, 0)
+    elif kind == 'paint_splat':
+        c = [(240, 80, 80), (80, 150, 240), (250, 200, 50), (220, 110, 220), (120, 90, 60)][var % 5]
+        for k in range(7):
+            a = k * 0.9
+            cv.circ(math.cos(a) * 0.1, -0.05 + math.sin(a) * 0.08, 0.06 + 0.02 * (k % 2), c, None, 0, 10)
+        cv.circ(0, -0.05, 0.1, c, None, 0, 14)
+        cv.circ(0.05, 0.08, 0.025, c, None, 0, 8)
+    elif kind == 'mud_ball':
+        cv.circ(0, -0.07, 0.08, (110, 78, 48), OL, 0.01, 14)
+        cv.circ(-0.02, -0.09, 0.025, (140, 102, 62), None, 0, 8)
+    elif kind == 'general_cap':
+        c = [(200, 40, 40), (50, 140, 70)][var % 2]
+        cv.poly(ell_pts(0, -0.04, 0.17, 0.15, 0, 16, math.pi, 2 * math.pi), c, OL, 0.012)
+        cv.ell(0.04, -0.04, 0.2, 0.04, shade(c, 0.6), OL, 0.01)
+        cv.poly([(-0.04, -0.13), (0.0, -0.17), (0.04, -0.13), (0.0, -0.09)], (250, 210, 60), OL, 0.006)
+    elif kind == 'bandage':
+        cv.ell(0, -0.06, 0.1, 0.07, (250, 250, 246), OL, 0.01)
+        cv.line([(-0.07, -0.1), (0.07, -0.02)], (230, 230, 226), 0.015)
+        cv.line([(-0.02, -0.04), (0.02, -0.08)], (230, 80, 80), 0.02)
+        cv.line([(-0.02, -0.08), (0.02, -0.04)], (230, 80, 80), 0.02)
+    elif kind == 'sapling':
+        cv.poly([(-0.12, 0), (0.12, 0), (0.09, -0.12), (-0.09, -0.12)], (170, 100, 60), OL, 0.01)
+        cv.line([(0, -0.12), (0, -0.42)], (100, 150, 60), 0.02)
+        for (a, y) in ((-1, -0.3), (1, -0.36), (-1, -0.42)):
+            cv.ell(a * 0.06, y, 0.06, 0.03, (100, 190, 80), OL, 0.006, a * 0.4)
+    elif kind == 'birdhouse':
+        cv.line([(0, 0), (0, -0.6)], (130, 90, 56), 0.05)
+        cv.poly([(-0.18, -0.6), (0.18, -0.6), (0.18, -0.92), (-0.18, -0.92)], (220, 170, 100), OL, 0.012)
+        cv.poly([(-0.24, -0.9), (0.24, -0.9), (0.0, -1.12)], (196, 80, 64), OL, 0.012)
+        cv.circ(0, -0.78, 0.07, (60, 40, 30), None, 0, 12)
+    elif kind == 'golden_mango':
+        cv.ell(0, -0.1, 0.1, 0.13, (255, 210, 50), OL, 0.012, 0.4)
+        cv.ell(-0.03, -0.14, 0.035, 0.05, (255, 245, 170), None, 0, 0.4)
+        cv.ell(0.05, -0.23, 0.05, 0.02, (90, 170, 60), None, 0, -0.5)
+        for k in range(4):
+            a = k * math.pi / 2 + 0.4
+            cv.line([(math.cos(a) * 0.15, -0.1 + math.sin(a) * 0.15), (math.cos(a) * 0.2, -0.1 + math.sin(a) * 0.2)], (255, 236, 120), 0.012)
+    elif kind == 'mango_slice':
+        cv.poly(ell_pts(0, -0.03, 0.08, 0.05, 0, 12, math.pi, 2 * math.pi), (255, 200, 50), OL, 0.008)
+        cv.line([(-0.08, -0.03), (0.08, -0.03)], (90, 160, 60), 0.012)
+    elif kind == 'shovel':
+        cv.line([(0, 0.25), (0, -0.55)], (150, 104, 64), 0.035)
+        cv.poly([(-0.08, 0.25), (0.08, 0.25), (0.06, 0.45), (0, 0.5), (-0.06, 0.45)], (150, 156, 166), OL, 0.01)
+        cv.line([(-0.07, -0.55), (0.07, -0.55)], (150, 104, 64), 0.03)
+    elif kind == 'sandbag':
+        cv.ell(0, -0.08, 0.2, 0.09, (210, 186, 140), OL, 0.012)
+        cv.line([(-0.12, -0.1), (0.12, -0.1)], (170, 146, 100), 0.01)
+    elif kind == 'plank_item':
+        cv.poly([(-0.6, -0.04), (0.6, -0.04), (0.6, -0.14), (-0.6, -0.14)], (176, 120, 70), OL, 0.012)
+    elif kind == 'water_jet':
+        # a burst of water drops (var = phase)
+        for k in range(6):
+            ph = (var * 0.37 + k * 0.17) % 1.0
+            cv.circ((k - 2.5) * 0.06, -0.05 - ph * 0.1, 0.04 + 0.02 * (k % 2), (190, 225, 250), (90, 150, 210), 0.006, 10)
     elif kind == 'fur_tuft':
         # tuft of PURPLE fur caught on something (clue)
         for k in range(5):

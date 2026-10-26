@@ -633,13 +633,26 @@ def sfx_sound(name):
         t = tt(0.45)
         f = 160 + 300 * np.exp(-t * 8)
         return (lp(noise(len(t)), 600) * 0.6 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5) * np.exp(-t * 6) * 0.45
+    if n == 'squirt':
+        # water-gun squirt (0.4 s)
+        t = tt(0.4)
+        return bp(noise(len(t)), 1500, 7000) * np.minimum(1, t * 60) * np.exp(-t * 5) * 0.35
+    if n == 'crack':
+        # wood cracking (tree)
+        t = tt(0.9)
+        clicks = (_rng.random(len(t)) < 0.01) * noise(len(t)) * 4
+        return (bp(clicks, 300, 4000) * np.exp(-t * 3) + lp(noise(len(t)), 200) * np.exp(-t * 4) * 0.6) * 0.5
+    if n == 'crash':
+        t = tt(1.6)
+        return (lp(noise(len(t)), 300) * np.exp(-t * 2.5) * 1.2 + bp(noise(len(t)), 1500, 6000) * np.exp(-t * 6) * 0.4 +
+                np.sin(2 * np.pi * 50 * t) * np.exp(-t * 3) * 0.5) * 0.6
     raise ValueError('unknown sfx ' + name)
 
 
 SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'crunch', 'thump', 'bonk', 'stamp', 'rustle',
              'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
-             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch']
+             'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch', 'squirt', 'crack', 'crash']
 
 
 def build_audio(story, path):

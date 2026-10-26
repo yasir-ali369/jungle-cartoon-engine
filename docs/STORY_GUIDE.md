@@ -233,3 +233,13 @@ hull drawn in front so a character can stand IN it - give ok_water), `bunting(po
 Flying on a kite: `mode('float')` + `rise/slide` + `gesture('hold_up')` + `s.kite(..., follow=actor, off=(0.5, 0.1, 2.9))`.
 NOTE: only one mode is active at a time - don't combine `sleep` with `upside` (use expr eyes closed + emote 'zzz').
 Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_full(t, name)` 3 s full-screen end screen.
+
+## 15. Mango war kit (EP013)
+- Props: `stream(x0,x1,D0,D1,flow)` (narrow moving stream, water for the logic check), `xbridge(x0,x1,D,w,built=t)` (bridge that
+  appears plank by plank from t), `sandbags`, `palisade`, `team_flag(emblem='lion'|'croc')`, `catapult(dir, fire=[t...])`
+  (share one list `s._cat_fire` and append fire times), `water_barrel`, `old_mango_tree(scale, golden=(t0,t1), fall=t)`,
+  `tent(col, flag, fdir)`, `reeds`.
+- Items: water_gun, water_balloon, water_jet, paint_splat (var = colour, 4 = mud; keep splats on the tummy, never on faces),
+  mud_ball, general_cap (0 red / 1 green), bandage, sapling, birdhouse, golden_mango, mango_slice, shovel, sandbag, plank_item.
+- SFX: squirt, crack, crash. Small characters (Owl) need a tight `shot_rect` around them, `medium` keeps them tiny.
+- War stories: toy weapons only, nobody gets really hurt by them; the tragedy must come from the fighting itself.

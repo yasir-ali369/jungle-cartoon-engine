@@ -38,6 +38,7 @@ class Story:
         self.reacts = []          # crowd reactions (t0, t1, kind, target)
         self.thumb = None
         self.props = []           # (t0, t1, kind, fn(t)->(x,D,h), scale, var)
+        self._t_check = 0.0
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
         self.subs = []            # subscribe pop-ups: (t0, dur, actor name)
 
@@ -591,13 +592,16 @@ class Story:
     SOLID = {'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5,
              'blossom_tree': 0.4, 'acacia': 0.35, 'autumn_tree': 0.45, 'hollow_log': 1.4, 'ruin_wall': 3.0, 'statue': 0.5, 'pillar': 0.35, 'cactus': 0.35, 'scoreboard': 0.9, 'baobab': 1.4, 'pride_rock': 2.4, 'windmill': 0.8, 'hive_cliff': 1.9, 'poster': 0.9, 'drums': 0.8, 'stage': 2.2, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8, 'bell_tower': 1.3, 'traffic_light': 0.15, 'lamp_post': 0.12, 'bench': 1.0, 'building': 3.0,
-             'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0}
+             'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0, 'sandbags': 1.5, 'palisade': 2.5, 'team_flag': 0.1, 'catapult': 1.0,
+             'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4}
     WET_OK = ('stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):
         """'river' / 'pond' if (x, D) is open water in loc (not on a bridge or a stepping lily pad), else None"""
         for e in loc.elements:
+            if e['kind'] == 'xbridge' and self._t_check >= e.get('built', -1) and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < e.get('w', 1.2) / 2 + 0.2:
+                return None
             if e['kind'] in ('bridge', 'stone_bridge') and abs(x - e['x']) < e.get('width', 1.4) / 2 and e['D0'] - 0.4 < D < e['D1'] + 0.4:
                 gp = e.get('gap')
                 if not (gp and gp[0] < D < gp[1]):
@@ -623,6 +627,8 @@ class Story:
                     if any(math.hypot(x - px, (D - pD) * 1.5) < 0.55 for (px, pD) in e.get('stones', [])):
                         return None
                     return 'pond'
+            if k == 'stream' and e['x0'] + 0.1 < x < e['x1'] - 0.1 and e.get('D0', 4.0) < D < e.get('D1', 30.0):
+                return 'stream'
             if k == 'fountain':
                 r = e.get('r', 1.8)
                 rd = e.get('rd', 0.7)
@@ -663,6 +669,7 @@ class Story:
                     t += step
                     continue
                 loc = self.loc_at(t)
+                self._t_check = t
                 x, D, h = a.world_pos(t)
                 ok_water = any(m[0] <= t < m[1] and m[2] in ('swim', 'float', 'carried') for m in a.modes) or \
                     any(w0 <= t < w1 for (w0, w1) in getattr(a, 'ok_water', []))

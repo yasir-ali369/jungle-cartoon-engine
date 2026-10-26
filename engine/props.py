@@ -3320,3 +3320,236 @@ def el_gulls(e, t):
             cv.line([(-0.45, -f), (-0.15, 0.05), (0.0, -0.02), (0.15, 0.05), (0.45, -f)], OL, 0.02)
             cv.pop()
     return [('stand', e['D'], fn)]
+
+
+
+# ======================= mango war kit (EP013)
+@element('stream')
+def el_stream(e, t):
+    """a stream running from far away (D1) towards the camera (D0) between x0 and x1 (WATER). flow > 0 = towards camera."""
+    def fn(cv, g):
+        x0, x1, D0, D1 = e['x0'], e['x1'], e.get('D0', 4.0), e.get('D1', 30.0)
+        ground_poly(cv, [(x0 - 0.3, D0), (x1 + 0.3, D0), (x1 + 0.3, D1), (x0 - 0.3, D1)], (150, 120, 80))
+        ground_poly(cv, [(x0, D0), (x1, D0), (x1, D1), (x0, D1)], (70, 150, 200))
+        ground_poly(cv, [(x0 + (x1 - x0) * 0.2, D0), (x1 - (x1 - x0) * 0.2, D0), (x1 - (x1 - x0) * 0.2, D1), (x0 + (x1 - x0) * 0.2, D1)], (90, 170, 215))
+        fl = e.get('flow', 0.8)
+        rng = random.Random(e['seed'])
+        for k in range(40):
+            D = D1 - ((rng.uniform(0, 1) * (D1 - D0) + t * fl * 2.0) % (D1 - D0))
+            x = rng.uniform(x0 + 0.2, x1 - 0.5)
+            a, b = proj(x, D)[:2], proj(x + 0.3, D)[:2]
+            cv.line([a, b], (214, 238, 252), max(1.0, proj(x, D)[2] * 0.03), cap=False)
+    return [('decal', e.get('D1', 30.0) + 0.5, fn)]
+
+
+@element('xbridge')
+def el_xbridge(e, t):
+    """plank bridge ACROSS a stream (from x0 to x1 at depth D, width w); built=t -> appears from t (walkable)"""
+    def fn(cv, g):
+        if t < e.get('built', -1):
+            return
+        x0, x1, D, w = e['x0'], e['x1'], e['D'], e.get('w', 1.2)
+        n = int((x1 - x0) / 0.35)
+        for k in range(n):
+            x = x0 + k * (x1 - x0) / n
+            ground_poly(cv, [(x, D - w / 2), (x + (x1 - x0) / n * 0.85, D - w / 2), (x + (x1 - x0) / n * 0.85, D + w / 2), (x, D + w / 2)],
+                        (176, 122, 72) if k % 2 else (160, 110, 64))
+        for dD in (-w / 2, w / 2):
+            a, b = proj(x0, D + dD, 0.6), proj(x1, D + dD, 0.6)
+            cv.line([a[:2], b[:2]], (130, 88, 52), max(1.0, a[2] * 0.06))
+            for x in (x0, (x0 + x1) / 2, x1):
+                p0, p1 = proj(x, D + dD, 0.0), proj(x, D + dD, 0.6)
+                cv.line([p0[:2], p1[:2]], (130, 88, 52), max(1.0, p0[2] * 0.06))
+    return [('decal', e['D'] + 0.7, fn)]
+
+
+@element('sandbags')
+def el_sandbags(e, t):
+    """low wall of sandbags (fort front), width w, 3 rows; solid (r w/2) but low (characters can shoot over it)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        w = e.get('w', 3.0)
+        for row in range(3):
+            n = int(w / 0.42) - row
+            for j in range(n):
+                x = -n * 0.21 + j * 0.42 + 0.21
+                y = -row * 0.17
+                cv.ell(x, y - 0.09, 0.22, 0.1, (214, 190, 142) if (j + row) % 2 else (200, 176, 130), OL, 0.012)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('palisade')
+def el_palisade(e, t):
+    """wooden fort wall of pointed logs (width w, height h) with a flag pole; solid (background, D 12+)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        w, h = e.get('w', 5.0), e.get('h', 2.4)
+        n = int(w / 0.34)
+        for j in range(n):
+            x = -w / 2 + j * w / n
+            hh = h + 0.15 * math.sin(j * 1.7)
+            cv.poly([(x, 0.05), (x + w / n, 0.05), (x + w / n, -hh), (x + w / n / 2, -hh - 0.25), (x, -hh)],
+                    (150, 104, 62) if j % 2 else (136, 94, 56), OL, 0.015)
+        cv.line([(-w / 2, -h * 0.35), (w / 2, -h * 0.35)], (110, 74, 44), 0.06)
+        cv.line([(-w / 2, -h * 0.75), (w / 2, -h * 0.75)], (110, 74, 44), 0.06)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('team_flag')
+def el_team_flag(e, t):
+    """tall flag pole with a waving team flag: emblem='lion' (red) or 'croc' (green); torn=t -> soggy flag after t"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.poly([(-0.05, 0), (0.05, 0), (0.04, -4.6), (-0.04, -4.6)], (120, 120, 126), OL, 0.012)
+        cv.circ(0, -4.65, 0.08, (250, 210, 60), OL, 0.01, 10)
+        col = (220, 50, 50) if e.get('emblem') == 'lion' else (60, 160, 80)
+        sd = 1 if e.get('emblem') == 'lion' else -1
+        pts = []
+        for k in range(9):
+            u = k / 8
+            pts.append((sd * u * 1.6, -4.5 + 0.12 * math.sin(t * 5 - u * 4) * u))
+        bot = [(x, y + 0.95) for (x, y) in pts[::-1]]
+        cv.poly(pts + bot, col, OL, 0.014)
+        cx = sd * 0.8
+        cy = -4.02 + 0.06 * math.sin(t * 5 - 2)
+        if e.get('emblem') == 'lion':
+            for k in range(10):
+                a = k * math.pi / 5
+                cv.circ(cx + math.cos(a) * 0.22, cy + math.sin(a) * 0.22, 0.1, (250, 170, 60), None, 0, 8)
+            cv.circ(cx, cy, 0.2, (250, 210, 120), OL, 0.008, 14)
+        else:
+            cv.ell(cx, cy, 0.36, 0.14, (110, 200, 110), OL, 0.008)
+            cv.circ(cx + 0.18 * sd, cy - 0.1, 0.06, (255, 255, 255), OL, 0.006, 8)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('catapult')
+def el_catapult(e, t):
+    """wooden mango catapult (Pando's); fire=[t, ...] -> the arm swings forward at each t; loaded with a mango between shots;
+    facing: dir=-1 throws to the left. Solid."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        dr = e.get('dir', -1)
+        cv.sc(-dr, 1)
+        w = (150, 104, 62)
+        cv.poly([(-0.9, -0.2), (0.9, -0.2), (0.9, -0.4), (-0.9, -0.4)], w, OL, 0.02)
+        for x in (-0.6, 0.6):
+            cv.circ(x, -0.2, 0.22, (110, 80, 50), OL, 0.015, 14)
+        cv.poly([(-0.1, -0.4), (0.1, -0.4), (0.06, -1.2), (-0.06, -1.2)], w, OL, 0.015)
+        ang = 1.0
+        loaded = True
+        for ft in e.get('fire', []):
+            if ft <= t < ft + 0.25:
+                ang = lerp(1.0, -0.5, (t - ft) / 0.25)
+                loaded = False
+            elif ft + 0.25 <= t < ft + 1.2:
+                ang = lerp(-0.5, 1.0, (t - ft - 0.25) / 0.95)
+                loaded = False
+        cv.push()
+        cv.tr(0, -1.1)
+        cv.rot(ang)
+        cv.line([(0, 0), (-1.2, 0)], (130, 90, 54), 0.08)
+        cv.ell(-1.25, -0.06, 0.2, 0.08, (130, 90, 54), OL, 0.012)
+        if loaded:
+            cv.push(); cv.tr(-1.25, -0.1); cv.sc(1.6); IT.draw_item(cv, 'mango'); cv.pop()
+        cv.pop()
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('water_barrel')
+def el_water_barrel(e, t):
+    """big wooden barrel full of water (Gappu's 'water tank'); solid"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.poly([(-0.45, 0), (0.45, 0), (0.5, -0.5), (0.45, -1.0), (-0.45, -1.0), (-0.5, -0.5)], (150, 100, 58), OL, 0.018)
+        for y in (-0.2, -0.8):
+            cv.line([(-0.48, y), (0.48, y)], (90, 90, 96), 0.04)
+        cv.ell(0, -1.0, 0.45, 0.1, (100, 170, 220), OL, 0.012)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('old_mango_tree')
+def el_old_mango_tree(e, t):
+    """the huge old mango tree with Owl's little house on a branch; golden=(t0, t1) shows the golden mango;
+    fall=t -> cracks and falls to the right over 2.2 s (then lies on the ground, house broken). Solid while standing."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        fall = e.get('fall')
+        ang = 0.0
+        if fall is not None and t >= fall:
+            u = clamp((t - fall) / 2.2)
+            ang = (u * u) * (math.pi / 2 - 0.08)
+        bark = (110, 74, 46)
+        if fall is not None and t >= fall:
+            # stump stays
+            cv.poly([(-0.75, 0.05), (0.75, 0.05), (0.6, -0.9), (0.1, -1.1), (-0.2, -0.85), (-0.6, -1.0)], bark, OL, 0.03)
+        cv.push()
+        cv.tr(0, -0.95 if ang else 0.0)
+        cv.rot(ang)
+        H = 4.8
+        cv.poly([(-0.7, 0.05 if not ang else 0.0), (0.7, 0.05 if not ang else 0.0), (0.45, -H), (-0.45, -H)], bark, OL, 0.03)
+        cv.line([(0.2, -1.0), (0.1, -2.6)], shade(bark, 0.8), 0.06)
+        cv.poly([(0.2, -2.6), (2.0, -3.4), (2.0, -3.6), (0.2, -3.0)], bark, OL, 0.025)
+        k = e['seed']
+        for j, (ox, oy, r) in enumerate([(-1.8, -5.0, 1.7), (1.8, -5.2, 1.6), (0, -6.3, 2.0), (-0.6, -4.6, 1.3), (1.0, -6.9, 1.2), (2.6, -4.3, 1.0), (-2.7, -4.2, 1.0)]):
+            cv.circ(ox, oy, r, LEAF[(j + k) % 4], OL, 0.03, 26)
+            cv.circ(ox - r * 0.3, oy - r * 0.3, r * 0.35, shade(LEAF[(j + k) % 4], 1.15), None, 0, 12)
+        for j, (ox, oy) in enumerate([(-2.0, -4.6), (-1.0, -5.6), (0.6, -5.0), (1.6, -6.0), (2.4, -4.6), (-0.4, -6.8), (1.2, -4.4), (-2.6, -5.4)]):
+            cv.ell(ox, oy, 0.13, 0.17, (250, 170, 40), OL, 0.012, 0.4)
+        g0 = e.get('golden')
+        if g0 and g0[0] <= t < g0[1]:
+            cv.push(); cv.tr(0.3, -4.0); cv.sc(2.0); IT.draw_item(cv, 'golden_mango'); cv.pop()
+            glow_at(cv, g, 0.3, -4.2, 0.6, (255, 230, 120))
+        # Owl's house on the branch
+        broken = fall is not None and t >= fall + 1.6
+        if not broken:
+            cv.push(); cv.tr(1.6, -3.5); cv.sc(1.6)
+            cv.poly([(-0.18, 0.0), (0.18, 0.0), (0.18, -0.32), (-0.18, -0.32)], (220, 170, 100), OL, 0.012)
+            cv.poly([(-0.24, -0.3), (0.24, -0.3), (0.0, -0.52)], (196, 80, 64), OL, 0.012)
+            cv.circ(0, -0.18, 0.07, (60, 40, 30), None, 0, 12)
+            cv.pop()
+        cv.pop()
+        if broken:
+            for (px, py, a) in ((3.6, -0.15, 0.4), (4.4, -0.1, -0.6), (3.0, -0.12, 1.2)):
+                cv.push(); cv.tr(px, py); cv.rot(a)
+                cv.poly([(-0.3, 0.0), (0.3, 0.0), (0.25, -0.12), (-0.25, -0.12)], (220, 170, 100) if a > 0 else (196, 80, 64), OL, 0.012)
+                cv.pop()
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('tent')
+def el_tent(e, t):
+    """army camp tent (colour col), solid"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        c = e.get('col', (120, 150, 90))
+        cv.poly([(-1.4, 0.05), (1.4, 0.05), (0.0, -2.0)], c, OL, 0.025)
+        cv.poly([(-0.35, 0.05), (0.35, 0.05), (0.0, -1.1)], shade(c, 0.6), OL, 0.015)
+        cv.line([(0, -2.0), (0, -2.5)], (90, 90, 96), 0.04)
+        cv.poly([(0, -2.5), (0.5 * e.get('fdir', 1), -2.38), (0, -2.26)], e.get('flag', (220, 50, 50)), OL, 0.008)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('reeds')
+def el_reeds(e, t):
+    """swamp reeds / cattails along (x, D), width w"""
+    rng = random.Random(e['seed'])
+    stems = [(e['x'] + rng.uniform(-e.get('w', 3.0) / 2, e.get('w', 3.0) / 2), rng.uniform(1.0, 1.8), rng.random()) for _ in range(int(e.get('w', 3.0) * 5))]
+
+    def fn(cv, g):
+        for (x, h, ph) in stems:
+            frame(cv, x, e['D'])
+            sw = math.sin(t * 1.4 + ph * 6) * 0.08
+            cv.line([(0, 0), (sw, -h)], (90, 140, 60), 0.035)
+            if ph > 0.5:
+                cv.ell(sw, -h + 0.1, 0.04, 0.12, (120, 80, 50), OL, 0.006)
+            cv.pop()
+    return [('stand', e['D'], fn)]
