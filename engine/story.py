@@ -454,9 +454,10 @@ class Story:
         cv.tr(-640, -CAM.cy)
         glow = []
         P.draw_background(cv, loc, t)
-        if self.lighting:
-            # soft focus on the far background -> characters and props pop out (2.5D depth)
-            img.paste(img.filter(ImageFilter.GaussianBlur(1.1 * k)))
+        if self.lighting and getattr(self, 'depth_blur', False):
+            # optional soft focus on the far background (costs ~0.25 s per frame - off by default)
+            small = img.resize((img.size[0] // 2, img.size[1] // 2), Image.BILINEAR).filter(ImageFilter.GaussianBlur(0.55 * k))
+            img.paste(small.resize(img.size, Image.BILINEAR))
         decals, stands = P.location_items(loc, t, glow)
         decals.sort(key=lambda a: -a[0])
         for D, fn in decals:

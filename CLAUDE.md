@@ -43,7 +43,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   mini-surprise every 8–10 s, and save the biggest laugh for the last third so kids watch to the end.
 - Always deliver a **YouTube package** with the video (see below).
 - **Lighting v2 (owner approved, EP012+):** set `s.lighting = True` right after `Story(...)` in every new episode (body shading,
-  long soft shadows away from the sun, warm sun glow / cool moonlight, softly blurred far background = 2.5D depth).
+  long soft shadows away from the sun, warm sun glow / cool moonlight). Do NOT turn on `s.depth_blur` (slow renders).
 - **SUBSCRIBE in EVERY video (owner's wish, updated EP012):**
   1) **Middle of the video (~4:00):** `s.subscribe(t, '<main character>')` - the small funny pop-up from the bottom (bottom-right,
      6.6 s: the character waves from behind a white panel, a hand clicks SUBSCRIBE -> SUBSCRIBED, the bell rings). Pick a calm
