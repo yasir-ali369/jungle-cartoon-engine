@@ -77,6 +77,29 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   carrot/vegetable gardens, campfires at night, sunset/night/day skies… Change sky, ground, props, colours and
   time of day. MIX several kinds of places in one episode and never reuse an earlier episode's mix. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
 
+## ANTI-REPETITION RULES (owner's wish, EP017+) — music, sound, animation, gags
+Nothing should feel the same from video to video. **Look-back window = the last 8 episodes** (see `docs/VARIETY_LOG.md`).
+If something was used in one of the last 8 episodes, do NOT use it again now. Only if a story REALLY needs it, use it
+rarely (1–2 times, short), in a new variation, and never as a running gag.
+- **Music:** a "track" = mood + lead instrument + drums + key. Never reuse a track from the last 8 episodes. Use the
+  variation options of `s.music(t, mood, lead=..., drums=..., bass=..., scale=..., key=+N, bpm=+N)` so every section is a
+  fresh combination. Give every episode its own **sound palette** that fits the place (e.g. beach = steel + pluck + slap bass,
+  desert = flute + toms, city = brass + funk, forest = marimba + bossa) and different from the last 8. A plain mood that
+  appears in 5+ of the last 8 episodes (right now `happy`, `adventure`) may only be used WITH a variation. Inside one
+  episode the same track may play at most 2 times. Change the music with every new situation (every 20–40 s).
+- **Sound effects = the world you see:** every location gets its own ambience + action sounds — water: waves/splash/bubbles;
+  traffic/bridge: car horns, brakes, engine; beach: seagulls, surf; forest: birds, wind rustle; night: crickets; city: bells,
+  crowd. Every visible action gets a matching sound. The SIGNATURE gag sound of an episode (e.g. sneeze, snore, whistle) must
+  not be the signature sound of any of the last 8 episodes. Add missing sounds to engine/audio.py (keep old ones unchanged).
+- **Animation style follows the situation + the animal:** don't let characters move the same way in every video or every
+  scene. Mix: sprint with flailing arms, tiptoe/sneak, skid-stop, zig-zag panic run, waddle, skip, crawl, swim, slide, climb,
+  swing, ride (board/cart/animal), dive; birds fly, glide, circle, dive-bomb, hop-walk with head bobbing. **Plain `run` max
+  ~8 times per episode** (EP009–016 used 8–38!). Never the same movement twice in a row for one character. If a needed
+  movement doesn't exist, add it in engine/actor.py (test on a sheet).
+- **Gags, actions, shots:** no main gag, running gag or ending type from the last 8 episodes (check EPISODES.md "Main gags").
+  Vary the camera too (new angles, tracking shots, whip-pans) — no copy-pasted shot patterns.
+- **After every episode** append one row to `docs/VARIETY_LOG.md` (palette, tracks, signature SFX, movement styles, running gag).
+
 ## YouTube package (write it to out/<episode>/youtube.md AND paste it in the reply)
 **How to paste it in the chat (owner's wish):** every part in its OWN code block so it can be copied with one
 click — 1) Title, 2) Description, 3) Tags (comma-separated), 4) Hashtags — each under a short bold label,

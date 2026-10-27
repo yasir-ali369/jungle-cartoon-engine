@@ -1,0 +1,15 @@
+# Variety log — check the LAST 8 rows before every new episode (CLAUDE.md "ANTI-REPETITION RULES")
+
+Rows EP009–EP016 were filled in afterwards from the story files (before the variation options existed, every
+mood used its default instrument, so "happy" = marimba + groove etc.).
+
+| # | Sound palette / tracks (mood[count]) | Signature gag sound | Movement styles | Running gag |
+|---|---|---|---|---|
+| 009 | adventure6 happy5 victory2 tension2 dance2 sneaky silly sad (all default) | whistle / tweet (Zebra referee) | run ×24, slither | Zebra cards everything |
+| 010 | happy9 sleepy7 adventure6 sneaky5 tension4 dance (default) | trumpet sneeze, bell | run ×8, tiptoe ×9 | Tolu says it twice, Hippo never wakes |
+| 011 | happy8 adventure6 tension2 sleepy2 city2 (default) | train horn, roar | run ×35 | hat pops up from the mane |
+| 012 | adventure7 happy6 sleepy4 silly4 tension2 (default) | whoosh / wind | run ×20, float | Pando eats when sad |
+| 013 | tension5 snowfight5 happy5 + others (default) | squirt / splat | run ×11 | Pando torn between teams |
+| 014 | chase4 happy3 funky3 party2 bossa2 heroic carnival (default) | belly boing, brake | run ×38, bellyslide | Bobo's belly gets stuck |
+| 015 | tension4 happy4 party3 heroic2 funky2 dreamy2 cave (default) | achoo rain sneeze | run ×15, fly, float | Phuppu sneezes rain, tickets |
+| 016 | sneaky6 chase6 silly5 happy4 party2 heroic2 funky2 bossa2 (default) | spiky roll / boing | run ×21, tiptoe ×10, ball roll | Pip curls into a ball |

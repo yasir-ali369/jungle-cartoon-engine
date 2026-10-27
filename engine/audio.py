@@ -285,8 +285,14 @@ def deg_to_midi(key, scale, d):
     return key + 12 * o + degs[i]
 
 
-def render_section(mx, t0, t1, mood, seed, gain=1.0):
-    M = MOODS[mood]
+def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
+    M = dict(MOODS[mood])
+    if var:
+        for k in ('lead', 'drums', 'bass', 'scale', 'chords', 'stabs', 'fanfare'):
+            if k in var:
+                M[k] = var[k]
+        M['key'] = M['key'] + int(var.get('key', 0))
+        M['bpm'] = var.get('bpm_set', M['bpm'] + var.get('bpm', 0))
     if M['gain'] == 0 or t1 - t0 < 0.2:
         return
     g = gain * M['gain']
@@ -865,9 +871,11 @@ def build_audio(story, path):
     dur = story.duration
     mx = Mix(dur, story.seed)
     cues = story.music_cues or [(0.0, 'happy', 1.0)]
-    for i, (t0, mood, g) in enumerate(cues):
+    for i, cue in enumerate(cues):
+        t0, mood, g = cue[:3]
+        var = cue[3] if len(cue) > 3 else None
         t1 = cues[i + 1][0] if i + 1 < len(cues) else dur
-        render_section(mx, t0, t1 + 0.3, mood, story.seed * 31 + i * 7 + sum(map(ord, mood)), g)
+        render_section(mx, t0, t1 + 0.3, mood, story.seed * 31 + i * 7 + sum(map(ord, mood)), g, var)
     for (t, name, g, pan) in story.sfx_cues:
         mx.add(sfx_sound(name), t, g, pan)
     # automatic footsteps for the named cast

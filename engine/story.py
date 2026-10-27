@@ -246,9 +246,11 @@ class Story:
     def shake(self, t, amount=8.0, dur=0.35):
         self.shakes.append((t, amount, dur))
 
-    def music(self, t, mood, gain=1.0):
-        """mood: happy dance sneaky adventure sleepy sad silly tension victory none"""
-        self.music_cues.append((t, mood, gain))
+    def music(self, t, mood, gain=1.0, **var):
+        """mood: any key of audio.MOODS. Optional variation (anti-repetition, EP017+):
+        lead='steel'|'flute'|..., drums='bossa'|..., bass='slap'|..., scale='dorian'|...,
+        key=+3 (semitone shift), bpm=+10 (tempo shift) or bpm_set=140, chords=[0,5,9,7]."""
+        self.music_cues.append((t, mood, gain, var) if var else (t, mood, gain))
         self.music_cues.sort(key=lambda a: a[0])
 
     def sfx(self, t, name, gain=1.0, pan=0.0):
