@@ -16,7 +16,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'big_kite', 'dragon_kite', 'mini_kite', 'peach', 'trophy_big',
               'water_gun', 'water_balloon', 'paint_splat', 'mud_ball', 'general_cap', 'bandage', 'sapling', 'birdhouse', 'golden_mango',
               'mango_slice', 'shovel', 'sandbag', 'plank_item', 'water_jet',
-              'matka', 'fly', 'feather', 'ticket', 'drop', 'raincloud_puff', 'banana_lasso']
+              'matka', 'fly', 'feather', 'ticket', 'drop', 'raincloud_puff', 'banana_lasso',
+              'mail_bag', 'mail_cart', 'heart_letter', 'berry', 'acorn', 'drawing', 'party_lantern', 'wood_chips']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -138,7 +139,19 @@ def draw_item(cv, kind, var=0):
     elif kind == 'letter':
         cv.poly([(-0.12, -0.08), (0.12, -0.08), (0.12, 0.06), (-0.12, 0.06)], (250, 250, 245), OL, 0.012)
         cv.line([(-0.12, -0.08), (0, 0.0), (0.12, -0.08)], OL, 0.008)
-        cv.circ(0, 0.0, 0.02, (220, 50, 60), None, 0, 8)
+        if var == 1:
+            # the mystery letter: a big red heart, no name
+            hx_, hy_, r_ = 0.0, 0.0, 0.05
+            cv.poly(qbez((hx_, hy_ + r_ * 1.2), (hx_ - r_ * 2.2, hy_ - r_ * 0.4), (hx_ - r_ * 0.6, hy_ - r_ * 1.2), 8) +
+                    qbez((hx_ - r_ * 0.6, hy_ - r_ * 1.2), (hx_, hy_ - r_ * 1.2), (hx_, hy_ - r_ * 0.4), 4) +
+                    qbez((hx_, hy_ - r_ * 0.4), (hx_, hy_ - r_ * 1.2), (hx_ + r_ * 0.6, hy_ - r_ * 1.2), 4) +
+                    qbez((hx_ + r_ * 0.6, hy_ - r_ * 1.2), (hx_ + r_ * 2.2, hy_ - r_ * 0.4), (hx_, hy_ + r_ * 1.2), 8), (226, 40, 60), OL, 0.006)
+        elif var >= 2:
+            # an ordinary letter with a stamp + address lines
+            cv.poly([(0.06, -0.06), (0.1, -0.06), (0.1, -0.02), (0.06, -0.02)], [(80, 150, 220), (240, 180, 40), (120, 200, 100)][var % 3], None, 0)
+            cv.line([(-0.08, 0.02), (0.04, 0.02)], (110, 110, 120), 0.008)
+        else:
+            cv.circ(0, 0.0, 0.02, (220, 50, 60), None, 0, 8)
     elif kind == 'juice':
         cv.poly([(-0.05, -0.16), (0.05, -0.16), (0.06, 0.04), (-0.06, 0.04)], (250, 160, 40), OL, 0.012)
         cv.line([(0.02, -0.16), (0.06, -0.26)], (250, 250, 250), 0.012)
@@ -797,6 +810,55 @@ def draw_item(cv, kind, var=0):
         cv.line(qbez((0, -0.05), (0.5, -0.6 + a), (0.9, -0.9), 12), (200, 160, 100), 0.025)
         cv.line(ell_pts(1.0, -1.0, 0.18, 0.12, 0.3 + a, 18), (200, 160, 100), 0.025)
         cv.poly([(0.8, -0.86), (0.95, -0.82), (0.86, -0.72)], (250, 220, 70), OL, 0.008)
+    elif kind == 'mail_bag':
+        # mail satchel (on_actor at the hip) with an envelope badge
+        cv.poly([(-0.2, -0.25), (0.2, -0.25), (0.22, 0.05), (-0.22, 0.05)], (60, 110, 200), OL, 0.012)
+        cv.poly([(-0.2, -0.25), (0.2, -0.25), (0.16, -0.12), (-0.16, -0.12)], (46, 90, 170), OL, 0.01)
+        cv.poly([(-0.06, -0.06), (0.06, -0.06), (0.06, 0.02), (-0.06, 0.02)], (250, 250, 245), OL, 0.006)
+        for k in range(3):
+            cv.poly([(-0.14 + k * 0.1, -0.25), (-0.06 + k * 0.1, -0.25), (-0.06 + k * 0.1, -0.33), (-0.14 + k * 0.1, -0.33)], (250, 250, 245), OL, 0.006)
+    elif kind == 'mail_cart':
+        # little red wooden mail cart (1.3 m long) with spoked wheels; var = wheel turn phase; +10 = facing left
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+            var -= 10
+        cv.poly([(-0.65, -0.25), (0.65, -0.25), (0.6, -0.75), (-0.6, -0.75)], (214, 60, 50), OL, 0.016)
+        cv.line([(-0.6, -0.5), (0.6, -0.5)], (180, 40, 36), 0.02)
+        cv.text(0, -0.5, 'MAIL', 0.16, (255, 240, 200))
+        cv.line([(0.65, -0.6), (1.05, -0.45)], (120, 80, 50), 0.035)
+        for wx in (-0.42, 0.42):
+            cv.circ(wx, -0.2, 0.2, (90, 60, 40), OL, 0.014, 18)
+            for j in range(4):
+                a = var * 0.9 + j * math.pi / 4
+                cv.line([(wx - math.cos(a) * 0.17, -0.2 - math.sin(a) * 0.17), (wx + math.cos(a) * 0.17, -0.2 + math.sin(a) * 0.17)], (200, 160, 110), 0.015)
+        cv.pop()
+    elif kind == 'heart_letter':
+        cv.sc(1.3)
+        draw_item(cv, 'letter', 1)
+    elif kind == 'berry':
+        cv.circ(0, -0.04, 0.04, [(220, 40, 60), (80, 60, 170)][var % 2], OL, 0.008, 10)
+        cv.circ(-0.012, -0.055, 0.01, (255, 220, 230), None, 0, 6)
+    elif kind == 'acorn':
+        cv.ell(0, -0.05, 0.05, 0.065, (190, 130, 70), OL, 0.01)
+        cv.ell(0, -0.1, 0.065, 0.03, (120, 80, 46), OL, 0.008)
+        cv.line([(0, -0.13), (0.02, -0.16)], (90, 60, 34), 0.012)
+    elif kind == 'drawing':
+        # a child-like drawing pinned up: the rabbit with a mail bag (var 1 = with a heart)
+        cv.poly([(-0.22, -0.02), (0.22, -0.02), (0.22, -0.34), (-0.22, -0.34)], (252, 248, 236), OL, 0.01)
+        cv.circ(0, -0.22, 0.05, (240, 236, 224), OL, 0.006, 10)
+        cv.line([(-0.02, -0.26), (-0.03, -0.32)], OL, 0.008)
+        cv.line([(0.02, -0.26), (0.04, -0.32)], OL, 0.008)
+        cv.ell(0, -0.12, 0.04, 0.06, (52, 120, 214), OL, 0.006)
+        if var == 1:
+            cv.circ(0.14, -0.26, 0.03, (226, 40, 60), None, 0, 8)
+    elif kind == 'party_lantern':
+        cv.ell(0, -0.12, 0.09, 0.12, (250, 170, 60), OL, 0.01)
+        cv.line([(0, -0.24), (0, -0.3)], OL, 0.01)
+    elif kind == 'wood_chips':
+        rng = random.Random(var)
+        for k in range(8):
+            cv.ell(rng.uniform(-0.25, 0.25), -rng.uniform(0, 0.4), 0.04, 0.02, (210, 160, 100), OL, 0.004, rng.uniform(0, 3))
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
 

@@ -105,6 +105,15 @@ CAST = {
     # Captain Udaan Eagle: 1.65 m, brown feathers, WHITE head, big yellow hooked beak, yellow feet, white fan tail,
     # navy traffic-police cap with a gold badge, whistle. Strict sky-traffic cop with a kind heart.
     'eagle': dict(kind='eagle', acc='cap'),
+    # ---- mystery letter (EP016) --------------------------------------------
+    # Pip Hedgehog: 0.95 m, brown spiky back + spike halo around the head, cream face/tummy, pointy snout, pink cheeks.
+    # Very shy; curls into a spiky BALL when nervous (sp['ball'] windows) and rolls away. sp['berries'] / sp['letter_stuck'].
+    'hedgehog': dict(kind='hedgehog'),
+    # Bucky Beaver: 1.25 m, chunky brown, BIG orange front teeth, flat paddle tail, YELLOW hard hat, tool belt. Builds everything.
+    'beaver': dict(kind='beaver'),
+    # Nutty Squirrel: 0.98 m, rust-orange, giant bushy tail, ear tufts, GREEN neck scarf; hides everything and forgets where
+    # (cheeks puff up when full: sp['cheeks'] windows).
+    'squirrel': dict(kind='squirrel', acc=(70, 170, 90)),
 }
 
 

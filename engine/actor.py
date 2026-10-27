@@ -681,6 +681,7 @@ class Actor:
             return []
         p, (x, D, h) = self.pose(t)
         p['h'] = h
+        p['x'] = x
         sp = self.sp
         lit = getattr(self.story, 'lighting', False)
         if lit:

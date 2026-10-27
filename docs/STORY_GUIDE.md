@@ -283,3 +283,10 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Items: `matka`, `fly`, `feather`, `ticket`, `drop`, `raincloud_puff`, `banana_lasso`. SFX: `achoo`, `thunder`, `rain` (4 s), `drip`, `baa`, `screech`,
   `echo_ooh`. Music moods: `dreamy` (sky), `cave` (mysterious).
 - Shot tip: a hanging bat's position is its FEET at the ceiling, so `shot(on=['bat'])` frames badly - use `shot_rect` there.
+
+## 18. Mystery letter kit (EP016)
+- Cast: `hedgehog` (Pip: `sp['ball']=[(t0,t1)]` curls into a rolling spiky ball, `sp['berries']` berries stuck on the spikes,
+  `sp['letter_stuck']` the heart letter on his spikes), `beaver` (Bucky: hard hat, paddle tail), `squirrel` (Nutty: `sp['cheeks']` puffed cheeks).
+- Elements: `post_office` (flat roof deck at h 2.6*scale, stand at D-0.15), `dam(w, h, leak=)`, `lodge`, `hollow_tree(holes=, door=)`,
+  `big_mushroom(bounce=)` (cap top ~2.2*scale), `berry_bush(shake=)`, `log_bridge(x0, x1, D, fall=(t0,t1))` (walkable once fallen), `burrow`.
+- Items: `mail_bag`, `mail_cart`, `heart_letter`, `berry`, `acorn`, `drawing`, `party_lantern`, `wood_chips`.

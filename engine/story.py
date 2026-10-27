@@ -611,6 +611,7 @@ class Story:
              'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0, 'sandbags': 1.5, 'palisade': 2.5, 'team_flag': 0.1, 'catapult': 1.0,
              'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
              'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3,
+             'post_office': 2.2, 'dam': 3.2, 'lodge': 1.5, 'hollow_tree': 0.9, 'big_mushroom': 0.35, 'berry_bush': 0.6, 'burrow': 1.4,
              'dry_tree': 0.4, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
     WET_OK = ('ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
@@ -618,6 +619,8 @@ class Story:
     def water_at(self, loc, x, D):
         """'river' / 'pond' if (x, D) is open water in loc (not on a bridge or a stepping lily pad), else None"""
         for e in loc.elements:
+            if e['kind'] == 'log_bridge' and e.get('fall') and self._t_check >= e['fall'][1] and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < 0.45:
+                return None
             if e['kind'] == 'xbridge' and self._t_check >= e.get('built', -1) and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < e.get('w', 1.2) / 2 + 0.2:
                 return None
             if e['kind'] == 'pier' and e.get('x0', -60.0) - 0.1 < x < e['x1'] + 0.1 and e.get('D0', 1.0) - 0.2 < D < e['D1'] + 0.2:

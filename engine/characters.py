@@ -94,6 +94,16 @@ def spec(kind, **kw):
         # Bat (Chamgu): purple-grey fur, huge pointy ears, wing membranes from the arms to the hips.
         'bat': dict(H=1.0, leg=0.2, bodyH=0.36, bw=0.42, headR=0.25, neck=0.0, arm=0.44, limb=0.065,
                     fur=(116, 96, 146), belly=(186, 170, 210), legcol=(90, 74, 116), foot=(70, 56, 92)),
+        # ---- mystery letter (EP016)
+        # Hedgehog (Pip): small, brown spiky back + spike halo, cream face/tummy, pointy nose.
+        'hedgehog': dict(H=0.95, leg=0.16, bodyH=0.36, bw=0.48, headR=0.22, neck=0.0, arm=0.26, limb=0.075,
+                         fur=(150, 108, 72), belly=(244, 222, 186), legcol=(120, 84, 58), foot=(110, 76, 52)),
+        # Beaver (Bucky): chunky brown, big orange teeth, flat paddle tail, yellow hard hat.
+        'beaver': dict(H=1.25, leg=0.22, bodyH=0.5, bw=0.6, headR=0.25, neck=0.0, arm=0.34, limb=0.1,
+                       fur=(146, 94, 56), belly=(214, 170, 120), legcol=(120, 78, 46), foot=(70, 52, 44)),
+        # Squirrel (Nutty): rust-orange, giant bushy tail, ear tufts, cream tummy.
+        'squirrel': dict(H=0.98, leg=0.2, bodyH=0.32, bw=0.36, headR=0.22, neck=0.0, arm=0.28, limb=0.07,
+                         fur=(214, 116, 48), belly=(250, 230, 196), legcol=(196, 104, 44), foot=(170, 88, 40)),
         # Eagle (Captain Udaan): brown feathers, WHITE head, big yellow hooked beak, yellow feet, feather wing-hands.
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
@@ -1291,6 +1301,10 @@ def draw_char(cv, sp, p):
         draw_cloud(cv, sp, p)
         cv.pop()
         return
+    if k == 'hedgehog' and any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('ball', ())):
+        draw_hedgeball(cv, sp, p)
+        cv.pop()
+        return
 
     hipY = -leg
     topY = -(leg + bH)
@@ -1371,6 +1385,27 @@ def draw_char(cv, sp, p):
                 cv.ell(cx + math.cos(a) * 0.32, hipY - bH * 0.55 + math.sin(a) * 0.32, 0.09, 0.2, (250, 248, 240), OL, 0.012, a + math.pi / 2)
         elif k == 'chick':
             cv.poly([(cx - 0.08, hipY - 0.05), (cx + 0.08, hipY - 0.05), (cx + 0.14, hipY + 0.06)], fur, OL, 0.01)
+        elif k == 'hedgehog':
+            # spiky back seen around the body
+            spikes_ring(cv, sp, p, cx, (hipY + topY) / 2 - 0.05, bwx * 0.62, bH * 0.75, 18, 0.13)
+        elif k == 'beaver':
+            sx = -1 if t > 0.2 else 1
+            tc = (90, 64, 50)
+            cv.push(); cv.tr(cx + sx * 0.2, hipY - 0.02); cv.rot(-sx * (1.25 + wag * 0.3))
+            cv.ell(0, 0.28, 0.17, 0.3, tc, OL, 0.016)
+            for j in range(3):
+                cv.line([(-0.12, 0.12 + j * 0.13), (0.12, 0.18 + j * 0.13)], shade(tc, 0.8), 0.012)
+            cv.pop()
+        elif k == 'squirrel':
+            sx = -1 if t > 0.2 else 1
+            pts = bez((cx + sx * 0.06, hipY), (cx + sx * 0.55, hipY + 0.05), (cx + sx * (0.75 + wag), hipY - 0.55), (cx + sx * 0.4, hipY - 0.95), 16)
+            for j in range(len(pts) - 1):
+                cv.limb([pts[j], pts[j + 1]], OL, 0.33 + 0.07 * math.sin(j / 15 * math.pi), None, 0)
+            for j in range(len(pts) - 1):
+                cv.limb([pts[j], pts[j + 1]], fur, 0.3 + 0.07 * math.sin(j / 15 * math.pi), None, 0)
+            cv.circ(pts[-1][0] - sx * 0.05, pts[-1][1] + 0.02, 0.15, (240, 170, 110), None, 0, 14)
+            for j in range(2, len(pts) - 2, 3):
+                cv.line([pts[j], (pts[j][0] + sx * 0.06, pts[j][1] - 0.05)], shade(fur, 0.8), 0.014)
         elif k == 'goat':
             cv.poly([(cx - 0.06, hipY - 0.1), (cx + 0.06, hipY - 0.1), (cx + 0.16 + wag * 0.3, hipY - 0.32)], fur, OL, 0.012)
         elif k == 'eagle':
@@ -1567,6 +1602,8 @@ def draw_char(cv, sp, p):
             hc = shade(fur, 0.95)
         if k == 'goat':
             hc = sp['foot']
+        if k == 'hedgehog':
+            hc = sp['belly']
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
@@ -1689,6 +1726,17 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
             for j in range(3):
                 cv.circ(cx + bw * 0.08, topY + bH * (0.55 + j * 0.2), 0.03, (90, 60, 40), None, 0, 8)
         cv.line([(cx - bw * 0.58, hipY - bH * 0.12), (cx + bw * 0.58, hipY - bH * 0.12)], (110, 80, 54), 0.06)
+    elif k == 'squirrel' and sp.get('acc') and not back:
+        sc = sp['acc']
+        cv.poly([(cx - bw * 0.4, topY - 0.01), (cx + bw * 0.4, topY - 0.01), (cx + bw * 0.36, topY + 0.07), (cx - bw * 0.36, topY + 0.07)], sc, OL, 0.01)
+        cv.poly([(cx + bw * 0.05, topY + 0.04), (cx + bw * 0.25, topY + 0.04), (cx + bw * 0.18, topY + 0.2)], sc, OL, 0.01)
+    elif k == 'beaver' and not back:
+        # tool belt
+        cv.poly([(cx - bw * 0.5, hipY - bH * 0.2), (cx + bw * 0.5, hipY - bH * 0.2), (cx + bw * 0.5, hipY - bH * 0.08), (cx - bw * 0.5, hipY - bH * 0.08)],
+                (120, 80, 40), OL, 0.012)
+        cv.poly([(cx + bw * 0.2, hipY - bH * 0.08), (cx + bw * 0.36, hipY - bH * 0.08), (cx + bw * 0.34, hipY + 0.04), (cx + bw * 0.22, hipY + 0.04)],
+                (150, 100, 54), OL, 0.01)
+        cv.line([(cx + bw * 0.26, hipY - bH * 0.08), (cx + bw * 0.24, hipY - bH * 0.3)], (130, 130, 140), 0.025)
     elif k == 'goat' and sp.get('acc') and not back:
         # red neck scarf with a little brass bell
         sc = sp['acc']
@@ -1912,3 +1960,132 @@ def draw_wing(cv, sp, k, s, cx, shY, e, h, hipY, bwx):
 
 
 HEADS.update(goat=head_goat, bat=head_bat, eagle=head_eagle, cloud=None)
+
+
+# ================================================================ mystery letter cast (EP016)
+BERRY = [(220, 40, 60), (80, 60, 170), (230, 60, 90)]
+
+
+def spikes_ring(cv, sp, p, cx, cy, rx, ry, n, L, a0=-math.pi * 1.05, a1=math.pi * 0.05):
+    sc = shade(sp['fur'], 0.72)
+    for j in range(n):
+        a = lerp(a0, a1, j / (n - 1))
+        bx, by = cx + math.cos(a) * rx, cy + math.sin(a) * ry
+        tx, ty = cx + math.cos(a) * (rx + L), cy + math.sin(a) * (ry + L)
+        nx, ny = -math.sin(a) * 0.06, math.cos(a) * 0.06
+        cv.poly([(bx - nx, by - ny), (bx + nx, by + ny), (tx, ty)], sc, OL, 0.01)
+    _berries(cv, sp, p, cx, cy, rx + L * 0.5, ry + L * 0.5, a0, a1)
+
+
+def _berries(cv, sp, p, cx, cy, rx, ry, a0, a1, rot=0.0):
+    if not any(w0 <= p['t'] < w1 for (w0, w1) in sp.get('berries', ())):
+        return
+    for j in range(9):
+        a = lerp(a0, a1, (j * 0.37) % 1.0) + rot
+        cv.circ(cx + math.cos(a) * rx, cy + math.sin(a) * ry, 0.055, BERRY[j % 3], OL, 0.01, 10)
+        cv.circ(cx + math.cos(a) * rx - 0.015, cy + math.sin(a) * ry - 0.018, 0.014, (255, 220, 230), None, 0, 6)
+
+
+def draw_hedgeball(cv, sp, p):
+    """Pip rolled into a spiky ball (rolls with the distance travelled; p['x'] = world x)"""
+    r = 0.36
+    cy = -r
+    rot = p.get('x', 0.0) / (r + 0.1)
+    sc = shade(sp['fur'], 0.72)
+    cv.circ(0, cy, r, sp['fur'], OL, 0.02, 24)
+    n = 22
+    for j in range(n):
+        a = rot + j * 2 * math.pi / n
+        bx, by = math.cos(a) * r * 0.95, cy + math.sin(a) * r * 0.95
+        tx, ty = math.cos(a) * (r + 0.16), cy + math.sin(a) * (r + 0.16)
+        nx, ny = -math.sin(a) * 0.05, math.cos(a) * 0.05
+        cv.poly([(bx - nx, by - ny), (bx + nx, by + ny), (tx, ty)], sc, OL, 0.01)
+    # the little nose + a shut eye peeking out, turning with the ball
+    fa = rot + math.pi * 0.3
+    fx, fy = math.cos(fa) * r * 0.55, cy + math.sin(fa) * r * 0.55
+    cv.circ(fx, fy, r * 0.32, sp['belly'], None, 0, 14)
+    cv.circ(fx + math.cos(fa) * r * 0.28, fy + math.sin(fa) * r * 0.28, 0.035, (40, 30, 30), None, 0, 8)
+    _berries(cv, sp, p, 0, cy, r + 0.08, r + 0.08, 0, 2 * math.pi, rot)
+    if any(w0 <= p['t'] < w1 for (w0, w1) in sp.get('letter_stuck', ())):
+        cv.push(); cv.tr(math.cos(rot + 2.2) * (r + 0.06), cy + math.sin(rot + 2.2) * (r + 0.06)); cv.rot(rot)
+        cv.sc(1.6)
+        IT.draw_item(cv, 'letter', 1)
+        cv.pop()
+
+
+def head_hedgehog(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    spikes_ring(cv, sp, p, hx - t * R * 0.2, hy - R * 0.1, R * 0.95, R * 0.95, 13, R * 0.55, -math.pi * 1.1, math.pi * 0.1)
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.7 + t * R * 0.2, hy - R * 0.6, R * 0.2, f, OL, 0.012, 12)
+    cv.ell(hx, hy, R, R * 0.92, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.18, R * 0.78, R * 0.7, sp['belly'], None, 0)
+    # pointy snout
+    cv.poly([(fx - R * 0.28, hy + R * 0.2), (fx + R * 0.28, hy + R * 0.2), (fx + t * R * 0.3, hy + R * 0.72)], sp['belly'], OL, 0.012)
+    cv.circ(fx + t * R * 0.3, hy + R * 0.72, R * 0.12, (40, 30, 30), None, 0, 10)
+    eyes(cv, sp, p, hx, hy - R * 0.05, R * 0.36, R * 0.24)
+    brows(cv, sp, p, hx, hy - R * 0.45, R * 0.36, R * 0.18)
+    for s_ in (-1, 1):
+        cv.ell(fx + s_ * R * 0.55, hy + R * 0.3, R * 0.15, R * 0.09, (246, 150, 160), None, 0)
+    mouth(cv, p, hx, hy + R * 0.5, R * 0.2)
+
+
+def head_beaver(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.78 + t * R * 0.2, hy - R * 0.62, R * 0.2, f, OL, 0.014, 12)
+    cv.ell(hx, hy, R, R * 0.95, f, OL, 0.02)
+    # yellow hard hat
+    hc = (250, 200, 40)
+    cv.poly(ell_pts(hx, hy - R * 0.45, R * 0.95, R * 0.75, 0, 20, math.pi, 2 * math.pi) + [(hx + R * 0.95, hy - R * 0.45)], hc, OL, 0.016)
+    cv.poly([(hx - R * 1.15, hy - R * 0.5), (hx + R * 1.15, hy - R * 0.5), (hx + R * 1.1, hy - R * 0.38), (hx - R * 1.1, hy - R * 0.38)], shade(hc, 0.85), OL, 0.012)
+    cv.line([(hx, hy - R * 1.18), (hx, hy - R * 0.55)], shade(hc, 0.75), R * 0.1)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    cv.ell(fx, hy + R * 0.42, R * 0.6, R * 0.42, sp['belly'], None, 0)
+    cv.ell(fx, hy + R * 0.2, R * 0.16, R * 0.1, (40, 28, 24), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.36, R * 0.22)
+    brows(cv, sp, p, hx, hy - R * 0.36, R * 0.36, R * 0.16)
+    mouth(cv, p, fx, hy + R * 0.45, R * 0.22)
+    # BIG orange front teeth
+    for s_ in (-1, 1):
+        cv.poly([(fx + s_ * R * 0.01, hy + R * 0.5), (fx + s_ * R * 0.2, hy + R * 0.5), (fx + s_ * R * 0.19, hy + R * 0.86), (fx + s_ * R * 0.02, hy + R * 0.86)],
+                (250, 170, 60), OL, 0.01)
+
+
+def head_squirrel(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        ex = hx + s_ * R * 0.55 + t * R * 0.2
+        cv.poly([(ex - R * 0.25, hy - R * 0.6), (ex + s_ * R * 0.1, hy - R * 1.45), (ex + R * 0.25, hy - R * 0.6)], f, OL, 0.014)
+        cv.poly([(ex - R * 0.12, hy - R * 0.68), (ex + s_ * R * 0.08, hy - R * 1.2), (ex + R * 0.12, hy - R * 0.68)], (250, 190, 170), None, 0)
+        cv.line([(ex + s_ * R * 0.1, hy - R * 1.45), (ex + s_ * R * 0.22, hy - R * 1.7)], shade(f, 0.8), R * 0.08)
+    cv.ell(hx, hy, R, R * 0.92, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    puff = any(w0 <= p['t'] < w1 for (w0, w1) in sp.get('cheeks', ()))
+    cr = 0.42 if puff else 0.3
+    for s_ in (-1, 1):
+        cv.circ(fx + s_ * R * 0.48, hy + R * 0.38, R * cr, sp['belly'], OL if puff else None, 0.012 if puff else 0, 14)
+    cv.ell(fx, hy + R * 0.42, R * 0.4, R * 0.3, sp['belly'], None, 0)
+    cv.ell(fx, hy + R * 0.24, R * 0.12, R * 0.08, (50, 30, 26), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.14, R * 0.38, R * 0.27)
+    brows(cv, sp, p, hx, hy - R * 0.56, R * 0.38, R * 0.17)
+    mouth(cv, p, fx, hy + R * 0.5, R * 0.2)
+    for s_ in (-1, 1):
+        cv.poly([(fx + s_ * R * 0.01, hy + R * 0.56), (fx + s_ * R * 0.12, hy + R * 0.56), (fx + s_ * R * 0.11, hy + R * 0.74), (fx + s_ * R * 0.02, hy + R * 0.74)],
+                (255, 255, 250), OL, 0.006)
+
+
+HEADS.update(hedgehog=head_hedgehog, beaver=head_beaver, squirrel=head_squirrel)

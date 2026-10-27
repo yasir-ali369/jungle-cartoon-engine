@@ -1287,7 +1287,7 @@ def overlay_weather(cv, loc, t, glow):
             if on > 0.3:
                 cv.circ(bx, by, max(1.2, s * 0.03), (250, 255, 170), None, 0, 8)
                 P = cv.ap([(bx, by)])[0]
-                glow.append((P[0], P[1], max(6, s * 0.25) * cv.sf() * K * on, (220, 255, 140)))
+                glow.append((P[0], P[1], max(6, s * 0.25 * getattr(loc, 'fly_glow', 1.0)) * cv.sf() * K * on, (220, 255, 140)))
     if getattr(loc, 'snow', False):
         rng = random.Random(loc.seed * 31)
         x0, y0, x1, y1 = -300, CAM.cy - 420 / CAM.Z, 1580, CAM.cy + 420 / CAM.Z
@@ -4781,5 +4781,226 @@ def el_hollow(e, t):
         cv.poly(ell_pts(0, 0.05, 2.6, 2.8, 0, 26, math.pi, 2 * math.pi) + [(2.6, 0.05), (-2.6, 0.05)], (40, 34, 64), None, 0)
         if e.get('glow'):
             glow_at(cv, g, 0, -3.0, 0.35, (150, 190, 255))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+# ======================================================================= mystery letter kit (EP016)
+LOG_W = (156, 102, 60)
+
+
+@element('post_office')
+def el_post_office(e, t):
+    """two-storey log cabin POST OFFICE with a FLAT roof deck (stand on it at h = 2.6*scale, D - 0.15) and a sloping
+    lean-to roof on the right (from x+2.2, h 2.6 down to x+3.7, h 1.25 - slide down it). Solid r 2.2. lit=True glows."""
+    sc = e.get('scale', 1.0)
+
+    def body(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(sc)
+        wood = LOG_W
+        cv.poly([(-2.2, 0.02), (2.2, 0.02), (2.2, -2.6), (-2.2, -2.6)], wood, OL, 0.03)
+        for k in range(9):
+            y = -0.15 - k * 0.28
+            cv.line([(-2.18, y), (2.18, y)], shade(wood, 0.78), 0.035)
+            for sx in (-2.25, 2.25):
+                cv.circ(sx, y, 0.13, shade(wood, 1.15), OL, 0.012, 10)
+        # lean-to roof on the right
+        cv.poly([(2.2, -2.6), (3.8, -1.2), (3.8, -1.05), (2.2, -2.42)], (176, 64, 52), OL, 0.025)
+        cv.poly([(2.25, -2.4), (3.6, -1.22), (3.6, 0.02), (2.25, 0.02)], shade(wood, 0.9), OL, 0.025)
+        # door + windows + sign
+        cv.poly([(-0.45, 0.02), (0.45, 0.02), (0.45, -1.4), (-0.45, -1.4)], (100, 62, 36), OL, 0.025)
+        cv.circ(0.28, -0.7, 0.05, (230, 190, 80), None, 0, 8)
+        lit = e.get('lit', False)
+        for wx in (-1.35, 1.35):
+            col = (255, 214, 120) if lit else (150, 200, 230)
+            cv.poly([(wx - 0.4, -0.75), (wx + 0.4, -0.75), (wx + 0.4, -1.4), (wx - 0.4, -1.4)], col, OL, 0.025)
+            cv.line([(wx, -0.75), (wx, -1.4)], OL, 0.02)
+            if lit:
+                glow_at(cv, g, wx, -1.1, 0.7, (255, 200, 110))
+        cv.poly([(-1.3, -1.75), (1.3, -1.75), (1.3, -2.25), (-1.3, -2.25)], (60, 110, 200), OL, 0.02)
+        cv.text(0, -2.0, e.get('text', 'POST OFFICE'), 0.24, (255, 250, 230))
+        # roof deck edge
+        cv.poly([(-2.35, -2.6), (2.35, -2.6), (2.35, -2.72), (-2.35, -2.72)], shade(wood, 0.7), OL, 0.02)
+        # flag pole + red mailbox on the roof (back)
+        cv.line([(-1.9, -2.7), (-1.9, -4.3)], (120, 120, 126), 0.05)
+        wv = math.sin(t * 4) * 0.1
+        cv.poly([(-1.9, -4.3), (-1.1, -4.12 + wv), (-1.9, -3.9)], (226, 50, 60), OL, 0.012)
+        cv.pop()
+
+    def rail(cv, g):
+        frame(cv, e['x'], e['D'] - 0.3)
+        cv.sc(sc)
+        rc = shade(LOG_W, 0.8)
+        cv.line([(-2.2, -3.02), (2.2, -3.02)], rc, 0.07)
+        for k in range(9):
+            xx = -2.2 + k * 0.55
+            if 0.2 < xx < 1.2 and e.get('gap', True):
+                continue
+            cv.line([(xx, -2.66), (xx, -3.02)], rc, 0.05)
+        cv.pop()
+    return [('stand', e['D'], body), ('stand', e['D'] - 0.3, rail)]
+
+
+@element('dam')
+def el_dam(e, t):
+    """beaver dam: a wall of logs, sticks and mud (x +- w, height h) behind a pond. leak=[(t0,t1)] -> a water jet
+    sprays out of a hole forward (towards the camera). Solid."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        w, h = e.get('w', 3.5), e.get('h', 1.3)
+        rng = random.Random(e['seed'])
+        cv.poly([(-w, 0.05), (w, 0.05), (w * 0.9, -h), (-w * 0.9, -h)], (120, 84, 54), OL, 0.03)
+        for k in range(16):
+            y = -rng.uniform(0.1, h - 0.1)
+            x0 = rng.uniform(-w, w * 0.3)
+            cv.line([(x0, y), (x0 + rng.uniform(0.8, 1.8), y + rng.uniform(-0.2, 0.2))], LOG_W if k % 2 else shade(LOG_W, 0.8), 0.09)
+        for k in range(10):
+            cv.ell(rng.uniform(-w, w), -rng.uniform(0.1, h), 0.25, 0.1, (96, 70, 46), None, 0)
+        lk = _win(t, e.get('leak'))
+        if lk:
+            hx = e.get('hole', 0.6)
+            cv.circ(hx, -h * 0.55, 0.12, (40, 30, 24), None, 0, 10)
+            for k in range(9):
+                ph = (t * 3.0 + k / 9) % 1.0
+                cv.circ(hx + ph * 0.6, -h * 0.55 + ph * ph * 0.9 - ph * 0.5, 0.05 + 0.04 * ph, (170, 214, 245), (90, 150, 210), 0.006, 8)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('lodge')
+def el_lodge(e, t):
+    """beaver lodge: dome of sticks with a little door (solid r 1.5)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly(ell_pts(0, 0.05, 1.6, 1.4, 0, 26, math.pi, 2 * math.pi) + [(1.6, 0.05), (-1.6, 0.05)], (126, 88, 56), OL, 0.03)
+        rng = random.Random(e['seed'])
+        for k in range(22):
+            a = rng.uniform(math.pi * 1.05, math.pi * 1.95)
+            q = rng.uniform(0.3, 0.95)
+            x0, y0 = math.cos(a) * 1.6 * q, math.sin(a) * 1.4 * q
+            cv.line([(x0 - 0.3, y0 + 0.05), (x0 + 0.3, y0 - 0.05)], LOG_W if k % 2 else shade(LOG_W, 0.75), 0.06)
+        cv.poly(ell_pts(0, 0.05, 0.42, 0.55, 0, 16, math.pi, 2 * math.pi) + [(0.42, 0.05), (-0.42, 0.05)], (60, 40, 28), OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hollow_tree')
+def el_hollow_tree(e, t):
+    """fat old tree with round holes (squirrel houses): holes at (dx, h) list; door=True adds a round door at the bottom.
+    shake=[(t0,t1)] wobbles the crown. Solid r 0.9*scale."""
+    def fn(cv, g):
+        sh = math.sin(t * 40) * 0.04 if _win(t, e.get('shake')) else 0.0
+        frame(cv, e['x'] + sh, e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        tc = (126, 88, 58)
+        cv.poly([(-1.0, 0.05), (1.0, 0.05), (0.75, -5.0), (-0.75, -5.0)], tc, OL, 0.04)
+        for k in range(5):
+            cv.line([(-0.6 + 0.3 * k, -0.2), (-0.5 + 0.25 * k, -4.7)], shade(tc, 0.85), 0.05)
+        for (rx, sx) in ((-1.0, -1), (1.0, 1)):
+            cv.poly([(rx, 0.05), (rx + sx * 0.6, 0.05), (rx, -0.6)], tc, OL, 0.03)
+        for (hx, hh) in e.get('holes', [(-0.35, 1.4), (0.35, 2.4), (-0.3, 3.4), (0.3, 4.3)]):
+            cv.ell(hx, -hh, 0.26, 0.32, (44, 30, 24), OL, 0.025)
+            cv.ell(hx, -hh + 0.24, 0.3, 0.06, shade(tc, 1.15), None, 0)
+        if e.get('door'):
+            cv.poly(ell_pts(0, 0.03, 0.4, 0.6, 0, 16, math.pi, 2 * math.pi) + [(0.4, 0.03), (-0.4, 0.03)], (200, 70, 60), OL, 0.02)
+        for j, (ox, oy, r) in enumerate(((-1.8, -5.4, 1.5), (1.8, -5.6, 1.6), (0, -6.6, 1.9), (-0.9, -4.8, 1.1), (1.0, -4.9, 1.1))):
+            cv.circ(ox, oy, r, LEAF[j % 4], OL, 0.04, 22)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('big_mushroom')
+def el_big_mushroom(e, t):
+    """giant red toadstool with white spots (cap top at h ~ 2.2*scale; bounce=[(t0,t1)] squashes it). Solid stem r 0.35."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        col = e.get('color', (220, 54, 50))
+        sq = 1.0
+        w = _win(t, e.get('bounce'))
+        if w:
+            sq = 1 - 0.3 * math.sin(math.pi * (t - w[0]) / (w[1] - w[0]))
+        cv.poly([(-0.3, 0.03), (0.3, 0.03), (0.22, -1.6), (-0.22, -1.6)], (246, 238, 214), OL, 0.025)
+        cv.push(); cv.tr(0, -1.55); cv.sc(1.0 + (1 - sq) * 0.5, sq)
+        cv.poly(ell_pts(0, 0, 1.3, 0.75, 0, 30, math.pi, 2 * math.pi) + [(1.3, 0.1), (-1.3, 0.1)], col, OL, 0.03)
+        for (ox, oy, r) in ((-0.6, -0.3, 0.18), (0.15, -0.55, 0.16), (0.7, -0.25, 0.14), (-0.1, -0.15, 0.11), (0.45, -0.05, 0.09)):
+            cv.circ(ox, oy, r, (255, 250, 240), None, 0, 12)
+        cv.pop()
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('berry_bush')
+def el_berry_bush(e, t):
+    """round bush full of red and blue berries (solid r 0.6*scale); shake=[(t0,t1)] = something moving inside"""
+    def fn(cv, g):
+        sh = math.sin(t * 30) * 0.05 if _win(t, e.get('shake')) else 0.0
+        frame(cv, e['x'] + sh, e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        rng = random.Random(e['seed'])
+        for j, (ox, oy, r) in enumerate(((-0.55, -0.45, 0.5), (0.55, -0.45, 0.5), (0, -0.8, 0.6), (0, -0.35, 0.5))):
+            cv.circ(ox, oy, r, LEAF[(j + e['seed']) % 4], OL, 0.025, 20)
+        for k in range(16):
+            a = rng.uniform(0, math.pi * 2)
+            q = rng.uniform(0.2, 0.9)
+            cv.circ(math.cos(a) * 0.9 * q, -0.6 + math.sin(a) * 0.5 * q, 0.06, [(220, 40, 60), (80, 60, 170)][k % 2], OL, 0.008, 10)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('log_bridge')
+def el_log_bridge(e, t):
+    """a tree standing at x0 (left bank) that is chewed down at fall=(t0, t1) and falls to the right across a stream at
+    depth D, lying from x0 to x1 (walkable once it has fallen). chew=[(t0,t1)] wobbles it + chips."""
+    x0, x1, D = e['x0'], e['x1'], e['D']
+    L = x1 - x0
+
+    def fn(cv, g):
+        fw = e.get('fall')
+        a = 0.0
+        if fw and t >= fw[0]:
+            u = clamp((t - fw[0]) / (fw[1] - fw[0]))
+            a = (math.pi / 2) * u * u
+        sh = math.sin(t * 50) * 0.03 if _win(t, e.get('chew')) else 0.0
+        frame(cv, x0 + sh, D)
+        cv.rot(a)
+        tc = (132, 92, 60)
+        cv.poly([(-0.22, 0.0), (0.22, 0.0), (0.18, -L), (-0.18, -L)], tc, OL, 0.03)
+        for k in range(3):
+            cv.line([(-0.1 + 0.1 * k, -0.2), (-0.08 + 0.08 * k, -L + 0.2)], shade(tc, 0.85), 0.03)
+        if e.get('chew'):
+            cv.poly([(-0.22, -0.25), (0.0, -0.4), (0.22, -0.25), (0.22, -0.55), (0.0, -0.4), (-0.22, -0.55)], (230, 190, 140), None, 0)
+        for j, (ox, oy, r) in enumerate(((-0.6, -L - 0.3, 0.6), (0.6, -L - 0.4, 0.65), (0, -L - 0.9, 0.7))):
+            cv.circ(ox, oy, r, LEAF[j % 4], OL, 0.03, 18)
+        cv.pop()
+    return [('stand', D, fn)]
+
+
+@element('burrow')
+def el_burrow(e, t):
+    """Pip's home: grassy mound with a round green door + a little wooden board full of drawings (solid r 1.4)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.poly(ell_pts(0, 0.05, 1.7, 1.25, 0, 26, math.pi, 2 * math.pi) + [(1.7, 0.05), (-1.7, 0.05)], (110, 150, 70), OL, 0.03)
+        for k in range(7):
+            cv.circ(-1.4 + k * 0.47, -0.1 - 0.9 * math.sin(math.pi * (k + 0.5) / 7), 0.18, (250, 220, 90) if k % 2 else (240, 130, 160), None, 0, 10)
+        cv.circ(0, -0.5, 0.48, (90, 150, 90), OL, 0.025, 20)
+        cv.circ(0.25, -0.5, 0.05, (240, 200, 80), None, 0, 8)
+        cv.circ(1.0, -0.7, 0.2, (150, 200, 230), OL, 0.02, 12)
+        # drawings board
+        bx = e.get('board', 2.6)
+        cv.line([(bx - 0.9, 0.02), (bx - 0.9, -1.5)], (120, 80, 50), 0.07)
+        cv.line([(bx + 0.9, 0.02), (bx + 0.9, -1.5)], (120, 80, 50), 0.07)
+        cv.poly([(bx - 1.0, -0.7), (bx + 1.0, -0.7), (bx + 1.0, -1.55), (bx - 1.0, -1.55)], (170, 120, 70), OL, 0.02)
+        for k in range(3):
+            cv.push(); cv.tr(bx - 0.62 + k * 0.62, -0.78); cv.rot(0.08 * (k - 1)); cv.sc(1.2)
+            IT.draw_item(cv, 'drawing', 1 if k == 1 else 0)
+            cv.pop()
         cv.pop()
     return [('stand', e['D'], fn)]
