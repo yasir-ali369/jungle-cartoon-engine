@@ -228,7 +228,7 @@ def boulder_room(s, t0, seed=1507, roll_t=None):
 def part_a(s, M, P, G, B):
     t = TA
     s.music(t, 'funky')
-    s.title_card(t + 0.3, t + 4.0, 'Jungle Tales', 'Badal Wala Bandar')
+    s.title_card(t + 0.3, t + 4.0, 'Jungle Tales', 'Monkey and the Sneezing Cloud')
     # frame 1: Monkey is already yanking the dry banana plant
     M.teleport(t, -2.75, 7.25)
     M.face(t, 0.6)
@@ -1820,7 +1820,7 @@ def part_l(s, M, P, G, B, E, MC, clouds, citizens):
 
 # ============================================================================= build
 def build():
-    s = Story('Badal Wala Bandar', duration=END, seed=1515, bpm=118)
+    s = Story('Monkey and the Sneezing Cloud', duration=END, seed=1515, bpm=118)
     s.lighting = True
     dry_jungle(s, TA)
     boulder_room(s, TFL, seed=1511, roll_t=TFL + 0.6)
@@ -1890,6 +1890,6 @@ def build():
     part_k(s, M, P, G, B, E, clouds, animals)
     part_l(s, M, P, G, B, E, MC, clouds, citizens)
 
-    s.thumbnail(TA2 + 7.4, 'ACHOO = RAIN?!', 'Badal Wala Bandar', rect=(-6.2, -0.6, 8.0, 3.6, 8.6),
+    s.thumbnail(TA2 + 7.4, 'ACHOO = RAIN?!', 'Monkey and the Sneezing Cloud', rect=(-6.2, -0.6, 8.0, 3.6, 8.6),
                 faces={'monkey': dict(mouth='wow', eyes='wide', brows='up'), 'phuppu': dict(mouth='grin', eyes='happy', brows='up')})
     return s

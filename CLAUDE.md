@@ -85,6 +85,10 @@ The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
 - **NEVER use these words anywhere in title, description, tags or hashtags:** kid, kids, kid's, children,
   child, toddler, baby, preschool, nursery, "for kids", "made for kids". Use general/family-neutral words instead
   (cartoon, funny cartoon, animation, animated short, cartoon story, comedy cartoon, family cartoon).
+- **ENGLISH ONLY, US AUDIENCE (owner's rule, EP015+):** the viewers are mostly in the USA. Never use Urdu/Hindi words (episode
+  names like "Badal Wala Bandar", Roman Urdu names as keywords) in the title, description, tags, hashtags, thumbnail text, title
+  card or end card. Episode names, thumbnail subtitles and on-screen titles are English. Pick keywords that rank in US YouTube
+  search (US autocomplete phrases, US spelling). Character names may appear in the story, but never as the SEO keywords.
 - **Title** (≤ 70 chars, English): **NEVER generic** (owner's wish — "Lion vs Turtle: The Great Jungle Race" style
   titles are too plain). The title must make people curious and NEED to click: a question, a mystery, a surprising
   moment or an unfinished situation from the video — but never a lie (it must really happen in the video).
