@@ -550,6 +550,24 @@ class Story:
                 gd.ellipse([X - r, Y - r, X + r, Y + r], fill=tuple(c) + (al,))
         gimg = gimg.filter(ImageFilter.GaussianBlur(max(0.6, 3.0 * gw / 640.0))).resize((W2, H2), Image.BILINEAR)
         g = np.asarray(gimg).astype(np.float32)
+        fog = 0.0
+        for (f0, f1, fa) in getattr(loc, 'fog', ()):
+            if f0 <= t < f1:
+                fog = max(fog, fa * min(1.0, (t - f0) / 1.5, (f1 - t) / 1.5))
+        if fog > 0:
+            yy = np.linspace(1.0, 0.75, H2, dtype=np.float32)[:, None, None]
+            drift = 0.08 * np.sin(np.linspace(0, 6.0, W2, dtype=np.float32)[None, :, None] + t * 0.7)
+            a = np.clip(fog * yy + drift * fog, 0, 0.92)
+            arr = arr * (1 - a) + np.array([232, 236, 240], np.float32) * a
+        if getattr(loc, 'sunbeams', False):
+            if not hasattr(self, '_beams') or self._beams.shape[:2] != (H2, W2):
+                yb, xb = np.mgrid[0:H2, 0:W2].astype(np.float32)
+                u = (xb / W2 + yb / H2 * 0.45)
+                m = np.zeros((H2, W2), np.float32)
+                for c0, wdt in ((0.18, 0.05), (0.42, 0.08), (0.63, 0.04), (0.86, 0.07)):
+                    m += np.clip(1 - np.abs(u - c0) / wdt, 0, 1) ** 1.5
+                self._beams = (m * np.clip(1.2 - yb / H2, 0, 1))[..., None]
+            arr = arr + self._beams * np.array([60, 52, 30], np.float32) * (0.85 + 0.15 * math.sin(t * 0.8))
         grade = np.array(SKIES[loc.sky]['grade'], np.float32)
         arr = arr * grade
         arr = arr + g[..., :3] * (g[..., 3:4] / 255.0) * (1.1 if loc.sky == 'night' else 0.85)
@@ -614,8 +632,8 @@ class Story:
              'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
              'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3,
              'post_office': 2.2, 'dam': 3.2, 'lodge': 1.5, 'hollow_tree': 0.9, 'big_mushroom': 0.35, 'berry_bush': 0.6, 'burrow': 1.4,
-             'dry_tree': 0.4, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
-    WET_OK = ('ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+             'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
+    WET_OK = ('red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):

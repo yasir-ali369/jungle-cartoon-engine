@@ -290,3 +290,21 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Elements: `post_office` (flat roof deck at h 2.6*scale, stand at D-0.15), `dam(w, h, leak=)`, `lodge`, `hollow_tree(holes=, door=)`,
   `big_mushroom(bounce=)` (cap top ~2.2*scale), `berry_bush(shake=)`, `log_bridge(x0, x1, D, fall=(t0,t1))` (walkable once fallen), `burrow`.
 - Items: `mail_bag`, `mail_cart`, `heart_letter`, `berry`, `acorn`, `drawing`, `party_lantern`, `wood_chips`.
+
+## 19. California kit (EP017)
+- Cast: `snappy` (crocodile v2 with option `snout=True`: long snout, nostrils, zig-zag teeth, eye bumps, spiky tail; `shorts=` flower
+  board shorts, `shades_up=True`; loose tooth: `sp['wobble']=[(t0,t1)]` wobbles it, `sp['tooth_out']=t` = gap from t), `coco` (pigeon),
+  `rex` (red-tailed hawk with a ranger hat, `acc_off` hides the hat), `kiri` (black kite, forked tail), `pchick` (grey chick). The birds
+  are kind 'eagle' with `bird='pigeon'|'hawk'|'kite'`.
+- New gaits: `sprint` (arms windmill), `waddle`, `skip`, `bobwalk` (pigeon head bob), `ride` (board, no steps), `glide` (wings spread).
+- Riding: `actor.attach` entries may have callable dx/h and a 7th field False = no blend-in (see `ride_on` / `hop_off` in ep017).
+- Music: `s.music(t, mood, lead=, drums=, bass=, scale=, chords=, key=+N, bpm=+N | bpm_set=)` = per-section variation (anti-repetition).
+- Elements: `boardwalk(D0,D1)`, `lifeguard_tower`, `beach_umbrella(blue=)`, `smile_poster`, `skate_ramp(w,r)` + `props.ramp_h(e,x)`,
+  `victorian_row(D)`, `cable_rails(D)`, `red_bridge(x,D)` (bay, tower, cables, far railing), `bay_rail(D, cables=[x..])`, `redwood(scale)`,
+  `vine_rows(Ds, x0, x1, shake=)`, `joshua_tree(night=)`, `hill_letters(text, sunset=, night=)` + `props.letter_top(e,k)` (top h 3.42),
+  `tiki_torch`, `lantern_glow(item, on=t)`. Location extras: `loc.fog=[(t0,t1,amount)]` (white fog overlay), `loc.sunbeams=True`.
+- Items: surfboard (var 1 standing), wave_curl (var 0-9 animation), tooth, skateboard, crumb, sandwich, bottle_cap, spoon, button, key,
+  grapes, grape_tub, firefly_jar, ranger_lantern, sand_castle, corn_cob (var 1 bitten), nest_shiny, cable_car (+ `cable_front` in front of a
+  rider on the step), air_balloon (var +10 burner flame) + `balloon_front` (front basket wall in front of the riders).
+- SFX: gapwhistle, tune, coo, kree, kite_call, wave, surf, gulls, foghorn, skate, cablebell, clang, traffic, burner, crickets, wind, peck,
+  chomp, ouch, sizzle.

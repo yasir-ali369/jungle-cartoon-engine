@@ -114,6 +114,23 @@ CAST = {
     # Nutty Squirrel: 0.98 m, rust-orange, giant bushy tail, ear tufts, GREEN neck scarf; hides everything and forgets where
     # (cheeks puff up when full: sp['cheeks'] windows).
     'squirrel': dict(kind='squirrel', acc=(70, 170, 90)),
+    # ---- California kit (EP017)
+    # Snappy Crocodile: lime-green surfer, orange flower board shorts, seashell necklace, sunglasses on the head,
+    # one LOOSE front tooth (sp['wobble'] windows) that comes out at sp['tooth_out'] -> gap tooth.
+    'snappy': dict(kind='crocodile', fur=(118, 196, 72), belly=(236, 236, 160), foot=(100, 172, 60), shorts=(250, 128, 40),
+                   shades_up=True, snout=True, H=1.85, headR=0.27, bw=0.56),
+    # Coco Pigeon: grey city pigeon, purple-green shiny neck, orange eye rings, pink feet, collects shiny things.
+    'coco': dict(kind='eagle', bird='pigeon', H=1.15, leg=0.24, bodyH=0.5, bw=0.56, headR=0.24, arm=0.42, limb=0.1,
+                 fur=(150, 158, 178), belly=(176, 184, 202), legcol=(150, 158, 178), foot=(240, 130, 130)),
+    # Ranger Rex Hawk: red-tailed hawk, brown + cream streaked tummy, park ranger hat, dive-bomber.
+    'rex': dict(kind='eagle', bird='hawk', H=1.6, leg=0.34, bodyH=0.6, bw=0.58, headR=0.25, arm=0.55, limb=0.12,
+                fur=(136, 88, 52), belly=(236, 214, 178), legcol=(136, 88, 52), foot=(250, 200, 60)),
+    # Kiri the Kite (black kite): dark brown, pale streaky head, yellow beak, long FORKED tail, glides in circles.
+    'kiri': dict(kind='eagle', bird='kite', H=1.45, leg=0.32, bodyH=0.56, bw=0.52, headR=0.23, arm=0.6, limb=0.11,
+                 fur=(96, 68, 52), belly=(120, 88, 66), legcol=(96, 68, 52), foot=(250, 200, 60)),
+    # Coco's two chicks: grey fluff balls
+    'pchick': dict(kind='chick', H=0.62, fur=(196, 200, 214), belly=(220, 224, 234), legcol=(240, 130, 130), foot=(240, 130, 130)),
+
 }
 
 

@@ -1,7 +1,7 @@
 # Story ideas waiting to be made
 
 ## EP017 idea — "Snappy and the Flying Tooth" (owner asked for: crocodile, clearly visible birds — pigeon, hawk, kite bird —
-## and a unique California-style environment). Status: idea given 2026-10-27, waiting for the owner's go.
+## and a unique California-style environment). Status: MADE as EP017 (stories/ep017_flying_tooth.py).
 - Cast (all NEW, upright on two legs): Snappy Crocodile (main, surfer, lime-green, orange board shorts, gap after the tooth),
   Coco Pigeon (grey, shiny purple-green neck, head-bob walk, collects shiny things), Ranger Rex Hawk (brown, red tail,
   ranger hat + sunglasses, dive-bombs and always crash-lands), Kiri Kite-bird (black kite, forked tail, glides in circles, gets dizzy).

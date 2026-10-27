@@ -5004,3 +5004,422 @@ def el_burrow(e, t):
             cv.pop()
         cv.pop()
     return [('stand', e['D'], fn)]
+
+
+# ======================================================================= California kit (EP017)
+@element('boardwalk')
+def el_boardwalk(e, t):
+    """wooden beach boardwalk planks (decal) from x0..x1, D0..D1"""
+    x0, x1, D0, D1 = e.get('x0', -40.0), e.get('x1', 40.0), e['D0'], e['D1']
+
+    def fn(cv, g):
+        ground_poly(cv, [(x0, D0), (x1, D0), (x1, D1), (x0, D1)], (206, 164, 112))
+        x = x0
+        while x < x1:
+            cv.line([proj(x, D0)[:2], proj(x, D1)[:2]], (170, 128, 84), max(1.0, proj(0, D0)[2] * 0.012), cap=False)
+            x += 0.7
+        for Dd in (D0, D1):
+            cv.line([proj(x0, Dd)[:2], proj(x1, Dd)[:2]], (140, 100, 64), max(1.5, proj(0, Dd)[2] * 0.03), cap=False)
+    return [('decal', D1 + 0.1, fn)]
+
+
+@element('lifeguard_tower')
+def el_lifeguard_tower(e, t):
+    """beach lifeguard tower on stilts: blue-and-white hut (floor at 2.0 m), red cross, ramp to the left, flag on the roof.
+    Solid (r 1.2)."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        wood = (196, 176, 150)
+        for x in (-1.0, 1.0):
+            cv.line([(x, 0.0), (x * 0.8, -2.0)], wood, 0.14)
+        cv.line([(-1.0, -0.8), (1.0, -1.6)], wood, 0.07)
+        cv.line([(1.0, -0.8), (-1.0, -1.6)], wood, 0.07)
+        # ramp
+        cv.poly([(-1.0, -2.0), (-1.0, -1.85), (-3.0, 0.0), (-2.7, 0.0)], (176, 150, 120), OL, 0.016)
+        cv.poly([(-1.4, -2.1), (1.4, -2.1), (1.4, -1.9), (-1.4, -1.9)], (176, 150, 120), OL, 0.018)
+        cv.poly([(-1.2, -2.1), (1.2, -2.1), (1.2, -3.6), (-1.2, -3.6)], (90, 170, 220), OL, 0.024)
+        for k in range(5):
+            cv.line([(-1.2, -2.3 - k * 0.3), (1.2, -2.3 - k * 0.3)], (250, 250, 250), 0.05)
+        cv.poly([(-0.7, -2.5), (0.7, -2.5), (0.7, -3.3), (-0.7, -3.3)], (190, 230, 248), OL, 0.016)
+        cv.poly([(-0.12, -2.65), (0.12, -2.65), (0.12, -3.15), (-0.12, -3.15)], (230, 50, 50), None, 0)
+        cv.poly([(-0.3, -2.78), (0.3, -2.78), (0.3, -3.02), (-0.3, -3.02)], (230, 50, 50), None, 0)
+        cv.poly([(-1.5, -3.6), (1.5, -3.6), (0.9, -4.1), (-0.9, -4.1)], (250, 210, 60), OL, 0.022)
+        cv.line([(0.9, -4.1), (0.9, -5.0)], (90, 90, 96), 0.04)
+        w = math.sin(t * 4) * 0.1
+        cv.poly([(0.9, -5.0), (1.55 + w, -4.85), (0.9, -4.6)], (230, 50, 50), OL, 0.01)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('beach_umbrella')
+def el_beach_umbrella(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cols = [(240, 80, 80), (250, 250, 250)] if not e.get('blue') else [(70, 150, 230), (250, 230, 120)]
+        cv.line([(0, 0.05), (0.15, -2.1)], (220, 220, 226), 0.05)
+        pts = ell_pts(0.15, -2.1, 1.4, 0.6, 0, 20, math.pi, 2 * math.pi)
+        cv.poly(pts + [(1.55, -2.1)], cols[0], OL, 0.02)
+        for k in range(5):
+            a0, a1 = math.pi + k * math.pi / 5, math.pi + (k + 0.5) * math.pi / 5
+            cv.poly([(0.15, -2.7)] + ell_pts(0.15, -2.1, 1.4, 0.6, 0, 4, a0, a1), cols[1], None, 0)
+        cv.poly(pts + [(1.55, -2.1)], None, OL, 0.02)
+        cv.ell(0.4, 0.0, 0.9, 0.15, (220, 120, 160), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+def ramp_h(e, x):
+    """height of the skate half-pipe surface at x (for riding: rise(...) along it)"""
+    w, r = e.get('w', 7.0), e.get('r', 2.2)
+    dx = abs(x - e['x']) - (w / 2 - r)
+    if dx <= 0:
+        return 0.15
+    dx = min(dx, r)
+    return 0.15 + r - math.sqrt(max(0.0, r * r - dx * dx))
+
+
+@element('skate_ramp')
+def el_skate_ramp(e, t):
+    """concrete skate half-pipe seen from the front: flat middle, curved walls left and right (width w, radius r) with
+    metal coping and graffiti. Ride with ride()+rise(h=ramp_h(e,x)). Characters stand in front at D-0.1."""
+    def fn(cv, g):
+        w, r = e.get('w', 7.0), e.get('r', 2.2)
+        frame(cv, e['x'], e['D'])
+        c = (196, 196, 204)
+        for sx in (-1, 1):
+            pts = [(sx * (w / 2 - r), 0.0)]
+            for k in range(13):
+                a = k / 12 * math.pi / 2
+                pts.append((sx * (w / 2 - r + math.sin(a) * r), -(r - math.cos(a) * r) - 0.15))
+            pts += [(sx * (w / 2 + 0.3), -r - 0.15), (sx * (w / 2 + 0.3), 0.0)]
+            cv.poly(pts, c, OL, 0.02)
+            cv.line([(sx * (w / 2 - 0.02), -r - 0.15), (sx * (w / 2 + 0.3), -r - 0.15)], (150, 150, 160), 0.07)
+            cv.circ(sx * (w / 2 - 0.35), -1.0, 0.35, (240, 110, 180), None, 0, 14)
+            cv.text(sx * (w / 2 - 0.55), -0.5, 'SKATE' if sx < 0 else 'FUN!', 0.26, (60, 90, 200))
+        cv.poly([(-(w / 2 - r), 0.0), (w / 2 - r, 0.0), (w / 2 - r, -0.15), (-(w / 2 - r), -0.15)], shade(c, 0.95), OL, 0.016)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('victorian_row')
+def el_victorian_row(e, t):
+    """pastel painted houses (bay windows, pointy gables, white trim) climbing a steep hill to the RIGHT, at depth D.
+    rise = metres up per metre to the right."""
+    def fn(cv, g):
+        x0, x1, D = e.get('x0', -26.0), e.get('x1', 26.0), e['D']
+        rise = e.get('rise', 0.12)
+        cols = [(250, 190, 200), (170, 214, 236), (250, 226, 150), (190, 224, 170), (220, 190, 240), (250, 200, 150)]
+        x = x0
+        k = 0
+        night = e.get('night', False)
+        # the hill under the houses
+        pts = [proj(x0 - 3, D + 0.5, (x0 - 3) * rise + 6)[:2], proj(x1 + 3, D + 0.5, (x1 + 3) * rise + 6)[:2],
+               proj(x1 + 3, D + 0.5, -1)[:2], proj(x0 - 3, D + 0.5, -1)[:2]]
+        while x < x1:
+            w = 3.0
+            base = max(0.0, (x - x0) * rise)
+            frame(cv, x + w / 2, D, base)
+            c = cols[k % len(cols)]
+            h = 5.2 + (k % 2) * 0.6
+            cv.poly([(-w / 2, 0.0 + base), (w / 2, 0.0 + base), (w / 2, -h), (-w / 2, -h)], c, OL, 0.025)
+            cv.poly([(-w / 2 - 0.15, -h), (w / 2 + 0.15, -h), (0, -h - 1.4)], shade(c, 0.85), OL, 0.025)
+            cv.circ(0, -h - 0.55, 0.28, (250, 250, 246), OL, 0.012, 14)
+            # bay window
+            cv.poly([(-0.9, -1.4), (0.9, -1.4), (0.7, -3.4), (-0.7, -3.4)], (250, 250, 246), OL, 0.018)
+            for j in range(3):
+                wx = -0.55 + j * 0.55
+                lit = (255, 220, 140) if night else (170, 214, 236)
+                cv.poly([(wx - 0.2, -1.7), (wx + 0.2, -1.7), (wx + 0.2, -3.1), (wx - 0.2, -3.1)], lit, OL, 0.012)
+                if night:
+                    glow_at(cv, g, wx, -2.4, 0.4, (255, 210, 130))
+            cv.poly([(-0.45, -3.8), (0.45, -3.8), (0.45, -4.7), (-0.45, -4.7)], (170, 214, 236) if not night else (255, 220, 140), OL, 0.014)
+            cv.poly([(-1.4, 0.0 + base), (-0.6, 0.0 + base), (-0.6, -1.3), (-1.4, -1.3)], shade(c, 0.65), OL, 0.014)
+            for j in range(4):
+                cv.line([(-1.5, base - j * 0.12 + 0.0), (-0.5, base - j * 0.12)], (250, 250, 246), 0.05)
+            cv.pop()
+            x += w
+            k += 1
+    return [('stand', e['D'], fn)]
+
+
+@element('cable_rails')
+def el_cable_rails(e, t):
+    """street with cable-car tracks: two steel rails + the cable slot between them, along x at depth D"""
+    def fn(cv, g):
+        D = e['D']
+        for dD in (-0.55, 0.0, 0.55):
+            col = (90, 90, 96) if dD else (60, 60, 66)
+            cv.line([proj(-60, D + dD)[:2], proj(60, D + dD)[:2]], col, max(1.0, proj(0, D + dD)[2] * (0.04 if dD else 0.025)), cap=False)
+        for x in range(-40, 41, 2):
+            cv.line([proj(x, D - 0.6)[:2], proj(x, D + 0.6)[:2]], (150, 146, 140), max(1.0, proj(0, D)[2] * 0.012), cap=False)
+    return [('decal', e['D'] + 0.7, fn)]
+
+
+@element('red_bridge')
+def el_red_bridge(e, t):
+    """standing ON a giant red suspension bridge: far bay (water moving) + far hills beyond D 14, far railing at D 12.9,
+    a huge red tower (two legs, cross beams) at x, D 12.6, the main cable swooping from the tower top to both sides with
+    vertical hangers down to the railing. Road D 9-12.4 is drawn by the story (road element)."""
+    out = []
+    tx, tD = e['x'], e.get('D', 12.6)
+    red = (200, 72, 48)
+    night = e.get('night', False)
+
+    def far(cv, g):
+        # bay water and far shore beyond the railing
+        ground_poly(cv, [(-80, 13.0), (80, 13.0), (80, 60), (-80, 60)], (86, 150, 190))
+        for k in range(30):
+            x = ((k * 5.3 + t * 0.8) % 100) - 50
+            D = 16 + (k * 7.1) % 30
+            cv.line([proj(x, D)[:2], proj(x + 1.4, D)[:2]], (170, 210, 232), max(1.0, proj(0, D)[2] * 0.03), cap=False)
+        pts = [proj(x, 50, 3.5 + 2.2 * math.sin(x * 0.12) + 1.2 * math.sin(x * 0.31))[:2] for x in range(-80, 81, 4)]
+        cv.poly(pts + [proj(80, 50, -0.5)[:2], proj(-80, 50, -0.5)[:2]], (120, 150, 120), None, 0)
+        # far second tower in the haze
+        frame(cv, tx - 34, 40)
+        for sx in (-1, 1):
+            cv.poly([(sx * 2.0 - 0.6, 0), (sx * 2.0 + 0.6, 0), (sx * 1.8 + 0.5, -22), (sx * 1.8 - 0.5, -22)], mix(red, (200, 210, 220), 0.45), None, 0)
+        cv.poly([(-2.4, -12), (2.4, -12), (2.4, -13), (-2.4, -13)], mix(red, (200, 210, 220), 0.45), None, 0)
+        cv.pop()
+    out.append(('decal', 59.0, far))
+
+    def tower(cv, g):
+        frame(cv, tx, tD)
+        H = 26.0
+        for sx in (-1, 1):
+            cv.poly([(sx * 2.4 - 0.55, 0.2), (sx * 2.4 + 0.55, 0.2), (sx * 2.1 + 0.45, -H), (sx * 2.1 - 0.45, -H)], red, OL, 0.04)
+            for y in range(2, int(H), 3):
+                cv.line([(sx * 2.4 - 0.3, -y), (sx * 2.4 - 0.3, -y - 1.8)], shade(red, 0.82), 0.06)
+        for y in (-7.0, -14.0, -20.5, -25.5):
+            cv.poly([(-2.6, y), (2.6, y), (2.6, y - 0.9), (-2.6, y - 0.9)], red, OL, 0.03)
+            for xx in (-1.2, 0.0, 1.2):
+                cv.poly([(xx - 0.3, y - 0.15), (xx + 0.3, y - 0.15), (xx + 0.3, y - 0.75), (xx - 0.3, y - 0.75)], shade(red, 0.7), None, 0)
+        if night:
+            glow_at(cv, g, 0, -H - 0.2, 1.4, (255, 80, 60))
+        cv.pop()
+        # main cables from the tower top swooping left and right, down to the deck far away
+        for side in (-1, 1):
+            pts = []
+            for k in range(41):
+                u = k / 40
+                x = tx + side * u * 60
+                h = 2.0 + (26 - 2.0) * (1 - u) ** 2 * 0.95 + 26 * 0.05 * (1 - u)
+                pts.append(proj(x, tD + 0.1, h)[:2])
+            cv.line(pts, red, max(2.0, proj(0, tD)[2] * 0.22), cap=False)
+            for k in range(1, 16):
+                u = k / 16
+                x = tx + side * u * 45
+                h = 2.0 + (26 - 2.0) * (1 - u * 45 / 60) ** 2 * 0.95 + 26 * 0.05 * (1 - u * 45 / 60)
+                cv.line([proj(x, tD + 0.1, h)[:2], proj(x, tD + 0.25, 1.1)[:2]], shade(red, 0.9), max(1.5, proj(0, tD)[2] * 0.08), cap=False)
+    out.append(('stand', tD + 0.3, tower))
+
+    def rail(cv, g):
+        D = tD + 0.3
+        for hh in (1.1, 0.6):
+            cv.line([proj(-60, D, hh)[:2], proj(60, D, hh)[:2]], red, max(1.5, proj(0, D)[2] * 0.06), cap=False)
+        for x in range(-40, 41):
+            cv.line([proj(x, D, 0)[:2], proj(x, D, 1.1)[:2]], shade(red, 0.85), max(1.0, proj(0, D)[2] * 0.035), cap=False)
+    out.append(('stand', tD + 0.32, rail))
+    return out
+
+
+@element('bay_rail')
+def el_bay_rail(e, t):
+    """the bridge's near railing (red, 1.1 m) along x at depth D (between the sidewalk and the bay) - with a near hanger
+    cable going straight up at each x in cables=[...] (Snappy can hang on one)"""
+    red = (200, 72, 48)
+    D = e['D']
+
+    def fn(cv, g):
+        for hh in (1.1, 0.55):
+            cv.line([proj(-60, D, hh)[:2], proj(60, D, hh)[:2]], red, max(2.0, proj(0, D)[2] * 0.05), cap=False)
+        for x in range(-40, 41):
+            cv.line([proj(x * 1.0, D, 0)[:2], proj(x * 1.0, D, 1.1)[:2]], shade(red, 0.85), max(1.0, proj(0, D)[2] * 0.03), cap=False)
+        for cx in e.get('cables', []):
+            cv.line([proj(cx, D, 0)[:2], proj(cx, D, 30)[:2]], shade(red, 0.9), max(2.0, proj(0, D)[2] * 0.12), cap=False)
+    return [('stand', D, fn)]
+
+
+@element('redwood')
+def el_redwood(e, t):
+    """GIANT redwood trunk (reddish-brown, deep vertical bark grooves, flared base) going far above the frame; a few
+    short branches with dark green needles high up. Solid (r 1.3 * scale)."""
+    def fn(cv, g):
+        s_ = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s_)
+        c = (150, 74, 50)
+        H = 40.0
+        cv.poly([(-1.9, 0.1), (1.9, 0.1), (1.2, -2.0), (1.0, -H), (-1.0, -H), (-1.2, -2.0)], c, OL, 0.04)
+        rng = random.Random(e['seed'])
+        for k in range(9):
+            x = -0.85 + k * 0.21 + rng.uniform(-0.05, 0.05)
+            cv.line([(x * 1.5, -0.2), (x * 1.15, -2.2), (x, -H)], shade(c, 0.75 if k % 2 else 0.85), 0.07)
+        cv.ell(-0.4, -1.0, 0.35, 0.5, (70, 40, 30), None, 0)
+        for (y, sx, L) in ((-9.5, -1, 2.8), (-12.0, 1, 3.4), (-15.5, -1, 3.0), (-18.0, 1, 2.6)):
+            cv.line([(sx * 0.9, y), (sx * (0.9 + L), y - 0.6)], shade(c, 0.85), 0.16)
+            for j in range(4):
+                cv.ell(sx * (1.3 + j * L / 4), y - 0.8 + j * 0.05, 0.8, 0.45, (40, 96, 56) if j % 2 else (52, 112, 64), OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('vine_rows')
+def el_vine_rows(e, t):
+    """vineyard: rows of grapevines on wooden posts + wire, running left-right at depths Ds=[...], each 1.3 m tall with
+    leaves and purple grape bunches. gap=(x0, x1) leaves an opening in the front row. shake=[(t0,t1,x0,x1,D)] rustles a row."""
+    out = []
+    for i, D in enumerate(e.get('Ds', [7.0, 10.0, 13.0])):
+        def fn(cv, g, D=D, i=i):
+            x0, x1 = e.get('x0', -30.0), e.get('x1', 30.0)
+            gp = e.get('gap')
+            rng = random.Random(e['seed'] + i)
+            x = x0
+            while x < x1:
+                if gp and i == 0 and gp[0] < x < gp[1]:
+                    x += 0.6
+                    continue
+                sh = 0.0
+                for (s0, s1, sx0, sx1, sD) in e.get('shake', ()):
+                    if s0 <= t < s1 and sx0 <= x <= sx1 and abs(sD - D) < 0.5:
+                        sh = math.sin(t * 30 + x) * 0.08
+                frame(cv, x + sh, D)
+                if int(round((x - x0) / 0.6)) % 5 == 0:
+                    cv.line([(0, 0.05), (0, -1.45)], (130, 96, 60), 0.07)
+                cv.ell(0, -0.95, 0.42, 0.5, (70, 140, 60) if rng.random() < 0.5 else (86, 156, 66), OL, 0.018)
+                cv.ell(0.15, -1.2, 0.28, 0.25, (100, 170, 76), None, 0)
+                if rng.random() < 0.45:
+                    cv.push(); cv.tr(rng.uniform(-0.2, 0.2), -0.55); cv.sc(1.3); IT.draw_item(cv, 'grapes'); cv.pop()
+                cv.pop()
+                x += 0.6
+            cv.line([proj(x0, D, 1.3)[:2], proj(x1, D, 1.3)[:2]], (90, 90, 96), max(1.0, proj(0, D)[2] * 0.01), cap=False)
+        out.append(('stand', D, fn))
+    return out
+
+
+@element('joshua_tree')
+def el_joshua_tree(e, t):
+    """desert Joshua tree: shaggy trunk, crooked arms ending in spiky green pom-poms. Solid (r 0.35)."""
+    def fn(cv, g):
+        s_ = e.get('scale', 1.0)
+        frame(cv, e['x'], e['D'])
+        cv.sc(s_)
+        c = (120, 96, 70)
+        night = e.get('night', False)
+        if night:
+            c = shade(c, 0.6)
+        rng = random.Random(e['seed'])
+        arms = [((0, -2.0), (-1.0, -2.8), (-1.3, -3.8)), ((0, -2.0), (0.9, -3.0), (1.0, -3.6)), ((0, -2.0), (0.2, -3.2), (-0.1, -4.4))]
+        cv.limb([(0, 0.05), (0, -2.0)], c, 0.32, OL, 0.02)
+        for (a, b, d) in arms:
+            cv.limb([a, b, d], c, 0.2, OL, 0.018)
+            for k in range(11):
+                ang = -math.pi / 2 + (k - 5) * 0.28
+                L = 0.55 + rng.uniform(-0.05, 0.08)
+                cv.line([d, (d[0] + math.cos(ang) * L, d[1] + math.sin(ang) * L)], (110, 150, 70) if not night else (60, 90, 60), 0.06)
+            cv.circ(d[0], d[1], 0.18, (100, 140, 64) if not night else (56, 84, 56), None, 0, 10)
+        for k in range(6):
+            cv.line([(-0.16, -0.3 - k * 0.3), (0.16, -0.45 - k * 0.3)], shade(c, 0.75), 0.03)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hill_letters')
+def el_hill_letters(e, t):
+    """giant white letters on a hillside (e.g. SUNNY HILLS) at depth D: each letter 3.4 m tall on two little legs, a metal
+    ladder behind the first letter (climb it at x+0.9). The hill slope is drawn behind them."""
+    def fn(cv, g):
+        x0, D = e['x'], e['D']
+        txt = e.get('text', 'SUNNY HILLS')
+        night = e.get('night', False)
+        sunset = e.get('sunset', False)
+        hill = (186, 150, 96) if not night else (70, 62, 70)
+        if sunset:
+            hill = (196, 136, 92)
+        pts = [proj(x0 - 8, D + 0.6, -0.5)[:2], proj(x0 - 8, D + 0.6, 2.0)[:2]]
+        for k in range(21):
+            x = x0 - 8 + k * (len(txt) * 2.2 + 16) / 20
+            pts.append(proj(x, D + 0.6, 2.0 + 3.0 * math.sin(k / 20 * math.pi) + 0.4 * math.sin(k * 1.7))[:2])
+        pts.append(proj(x0 + len(txt) * 2.2 + 8, D + 0.6, -0.5)[:2])
+        cv.poly(pts, hill, None, 0)
+        x = x0
+        white = (250, 250, 246) if not night else (200, 206, 226)
+        for k, ch in enumerate(txt):
+            if ch == ' ':
+                x += 1.6
+                continue
+            frame(cv, x + 1.0, D)
+            cv.line([(-0.5, 0.0), (-0.5, -0.5)], (110, 110, 118), 0.07)
+            cv.line([(0.5, 0.0), (0.5, -0.5)], (110, 110, 118), 0.07)
+            if k == 0:
+                for j in range(9):
+                    cv.line([(0.75, -0.4 * j), (1.15, -0.4 * j)], (140, 140, 150), 0.04)
+                cv.line([(0.75, 0.0), (0.75, -3.8)], (140, 140, 150), 0.05)
+                cv.line([(1.15, 0.0), (1.15, -3.8)], (140, 140, 150), 0.05)
+            for (ox, oy) in ((-0.09, 0.0), (0.09, 0.0), (0.0, -0.09), (0.0, 0.09), (0.12, 0.12)):
+                cv.text(ox, -2.1 + oy, ch, 3.6, (120, 110, 104) if not night else (40, 40, 60))
+            cv.text(0, -2.1, ch, 3.6, white)
+            cv.pop()
+            x += 2.2
+    return [('stand', e['D'], fn)]
+
+
+def letter_top(e, k=0):
+    """standing point on top of letter k of hill_letters e"""
+    x = e['x']
+    for j, ch in enumerate(e.get('text', 'SUNNY HILLS')):
+        if j == k:
+            return (x + 1.0, e['D'] - 0.15, 3.42)
+        x += 1.6 if ch == ' ' else 2.2
+    return (x, e['D'], 3.8)
+
+
+@element('tiki_torch')
+def el_tiki_torch(e, t):
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.line([(0, 0.05), (0, -1.7)], (130, 90, 56), 0.06)
+        cv.poly([(-0.12, -1.7), (0.12, -1.7), (0.1, -1.95), (-0.1, -1.95)], (170, 120, 70), OL, 0.012)
+        f = 0.06 * math.sin(t * 13 + e['seed'])
+        cv.poly([(-0.1, -1.95), (0.1, -1.95), (f, -2.35)], (255, 170, 50), None, 0)
+        cv.poly([(-0.05, -1.95), (0.05, -1.95), (f * 0.5, -2.2)], (255, 240, 150), None, 0)
+        glow_at(cv, g, 0, -2.1, 0.22, (255, 180, 80))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('smile_poster')
+def el_smile_poster(e, t):
+    """contest poster on a post: big grinning face with shiny teeth, a trophy, a setting sun and the text
+    BIG SMILE CONTEST / TONIGHT (solid post)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        cv.sc(e.get('scale', 1.0))
+        cv.line([(0, 0.05), (0, -1.3)], (140, 100, 60), 0.12)
+        cv.poly([(-1.1, -1.2), (1.1, -1.2), (1.1, -3.2), (-1.1, -3.2)], (255, 246, 214), OL, 0.03)
+        cv.text(0, -3.0, 'BIG SMILE', 0.36, (220, 60, 60))
+        cv.text(0, -2.68, 'CONTEST', 0.3, (60, 90, 200))
+        cv.circ(-0.45, -1.95, 0.42, (250, 210, 60), OL, 0.02, 24)
+        cv.poly(ell_pts(-0.45, -1.88, 0.3, 0.2, 0, 16, 0, math.pi) + [(-0.75, -1.88)], (255, 255, 255), OL, 0.015)
+        for sx in (-1, 1):
+            cv.circ(-0.45 + sx * 0.15, -2.1, 0.05, OL, None, 0, 8)
+        cv.push(); cv.tr(0.55, -1.55); cv.sc(2.2); IT.draw_item(cv, 'trophy'); cv.pop()
+        cv.text(0, -1.38, 'SUNSET', 0.22, (200, 110, 40))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('lantern_glow')
+def el_lantern_glow(e, t):
+    """a glowing lantern item (kind=ranger_lantern | firefly_jar) standing at (x, D, h) from on=t (warm glow)"""
+    def fn(cv, g):
+        if t < e.get('on', -1):
+            return
+        frame(cv, e['x'], e['D'], e.get('h', 0.0))
+        cv.sc(e.get('scale', 1.0))
+        IT.draw_item(cv, e.get('item', 'ranger_lantern'))
+        glow_at(cv, g, 0, -0.18, 0.14 if e.get('item') != 'firefly_jar' else 0.11,
+                (255, 220, 130) if e.get('item') != 'firefly_jar' else (220, 255, 150))
+        cv.pop()
+    return [('stand', e['D'], fn)]

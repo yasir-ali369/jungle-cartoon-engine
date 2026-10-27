@@ -855,6 +855,130 @@ def sfx_sound(name):
             j = int(k * 0.5 * SR)
             out[j:j + len(base)] += lp(base, 2400 - k * 500) * (0.75 ** k)
         return out
+    # ---------------- California kit (EP017)
+    if n == 'gapwhistle':
+        # breathy whistle through a tooth gap: "FWEEEE-oo" (0.7 s), slides up then down
+        t = tt(0.7)
+        f = 1500 + 900 * np.sin(np.pi * t / 0.7) + 30 * np.sin(2 * np.pi * 6 * t)
+        tone = np.sin(2 * np.pi * np.cumsum(f) / SR)
+        air = bp(noise(len(t)), 1800, 4200) * 0.35
+        return (tone + air) * np.sin(np.pi * t / 0.7) ** 0.6 * 0.16
+    if n == 'tune':
+        # a happy whistled melody through the gap (3.2 s) - the contest winner
+        notes = [76, 79, 84, 83, 79, 81, 79, 76, 74, 76, 79, 88]
+        out = np.zeros(int(SR * 3.3))
+        dd = 3.2 / len(notes)
+        for k, m in enumerate(notes):
+            t = tt(dd * 1.1)
+            f = note(m) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t))
+            sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.25 * bp(noise(len(t)), 2000, 4500)
+            env = np.minimum(1, t * 30) * np.minimum(1, (dd * 1.1 - t) * 18)
+            j = int(k * dd * SR)
+            out[j:j + len(t)] += sig * env * 0.14
+        return out
+    if n == 'coo':
+        # pigeon "coo-rrr-coo" (0.8 s)
+        t = tt(0.8)
+        f = 300 + 80 * np.sin(np.pi * t / 0.8) + 25 * np.sin(2 * np.pi * 22 * t) * (t > 0.3)
+        sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / SR)
+        env = np.sin(np.pi * np.clip(t / 0.35, 0, 1)) * (t < 0.35) + np.sin(np.pi * np.clip((t - 0.38) / 0.42, 0, 1)) * (t >= 0.38)
+        return lp(sig, 1400) * env * 0.28
+    if n == 'kree':
+        # red-tailed hawk cry "KEEEE-rrr" (1.0 s)
+        t = tt(1.0)
+        f = 3200 - 1400 * t ** 0.7 + 200 * np.sin(2 * np.pi * 40 * t) * (t > 0.5)
+        sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * bp(noise(len(t)), 2500, 6000)
+        return sig * np.minimum(1, t * 40) * np.minimum(1, (1.0 - t) * 4) * 0.13
+    if n == 'kite_call':
+        # black kite whinny: fast falling trill (0.9 s)
+        t = tt(0.9)
+        f = 2400 - 900 * t + 300 * np.sign(np.sin(2 * np.pi * 14 * t))
+        return lp(np.sin(2 * np.pi * np.cumsum(f) / SR), 4000) * np.minimum(1, t * 30) * np.minimum(1, (0.9 - t) * 5) * 0.12
+    if n == 'wave':
+        # ocean wave: rising roar, crash, hiss back (2.4 s)
+        t = tt(2.4)
+        x = bp(noise(len(t)), 200, 3000)
+        env = np.minimum(1, t / 0.9) ** 2 * np.exp(-np.maximum(0, t - 0.9) * 2.2)
+        crash = bp(noise(len(t)), 800, 7000) * np.exp(-np.maximum(0, t - 0.9) * 5) * (t > 0.9)
+        return (x * env * 0.3 + crash * 0.22) * np.minimum(1, (2.4 - t) * 3)
+    if n == 'surf':
+        # 4 s of calm surf / waves washing in (ambience)
+        t = tt(4.0)
+        x = bp(noise(len(t)), 250, 2500) * (0.35 + 0.65 * np.sin(np.pi * t / 4.0) ** 2)
+        return x * np.minimum(1, t * 2) * np.minimum(1, (4.0 - t) * 2) * 0.18
+    if n == 'gulls':
+        out = np.zeros(int(SR * 1.6))
+        for k, (t0, f0) in enumerate(((0.0, 1500), (0.35, 1700), (0.9, 1400))):
+            t = tt(0.45)
+            f = f0 + 500 * np.sin(np.pi * t / 0.45)
+            sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(6 * np.pi * np.cumsum(f) / SR)
+            j = int(t0 * SR)
+            out[j:j + len(t)] += lp(sig, 4000) * np.sin(np.pi * t / 0.45) * 0.08
+        return out
+    if n == 'foghorn':
+        t = tt(2.4)
+        sig = np.sign(np.sin(2 * np.pi * 98 * t)) * 0.6 + np.sin(2 * np.pi * 196 * t) * 0.4
+        return lp(sig, 700) * np.minimum(1, t * 4) * np.minimum(1, (2.4 - t) * 3) * 0.22
+    if n == 'skate':
+        # skateboard wheels rolling on concrete (1.6 s) with little clacks
+        t = tt(1.6)
+        x = bp(noise(len(t)), 120, 900) * (0.8 + 0.2 * np.sin(2 * np.pi * 9 * t))
+        for c in (0.3, 0.75, 1.2):
+            j = int(c * SR)
+            d = tt(0.03)
+            x[j:j + len(d)] += np.sin(2 * np.pi * 900 * d) * np.exp(-d * 200) * 0.8
+        return x * np.minimum(1, t * 8) * np.minimum(1, (1.6 - t) * 4) * 0.3
+    if n == 'cablebell':
+        # cable car bell "ding-ding" (0.9 s)
+        out = np.zeros(int(SR * 0.95))
+        for k in range(2):
+            t = tt(0.55)
+            sig = np.sin(2 * np.pi * 1320 * t) + 0.6 * np.sin(2 * np.pi * 2770 * t) + 0.3 * np.sin(2 * np.pi * 4150 * t)
+            j = int(k * 0.28 * SR)
+            out[j:j + len(t)] += sig * np.exp(-t * 7) * 0.11
+        return out
+    if n == 'clang':
+        # cable rattling in its slot under the street (2.5 s)
+        t = tt(2.5)
+        x = bp(noise(len(t)), 300, 1800) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 2.0 * t)))
+        return x * np.minimum(1, t * 3) * np.minimum(1, (2.5 - t) * 3) * 0.14
+    if n == 'traffic':
+        # passing traffic hum (3 s)
+        t = tt(3.0)
+        x = lp(noise(len(t)), 500) * (0.4 + 0.6 * np.sin(np.pi * t / 3.0))
+        return x * 0.5 + np.sin(2 * np.pi * 70 * t) * 0.04 * np.sin(np.pi * t / 3.0)
+    if n == 'burner':
+        # hot-air balloon burner "FWOOOSH" (1.2 s)
+        t = tt(1.2)
+        x = bp(noise(len(t)), 150, 2200) * np.minimum(1, t * 10) * np.minimum(1, (1.2 - t) * 3)
+        return x * 0.45
+    if n == 'crickets':
+        t = tt(3.0)
+        chirp = (np.sin(2 * np.pi * 4.5 * t) > 0.6).astype(float)
+        return np.sin(2 * np.pi * 4300 * t) * chirp * 0.035 * np.minimum(1, t * 2) * np.minimum(1, (3.0 - t) * 2)
+    if n == 'wind':
+        t = tt(3.0)
+        x = bp(noise(len(t)), 300, 1400) * (0.4 + 0.6 * np.sin(np.pi * t / 3.0) ** 2)
+        return x * 0.25
+    if n == 'peck':
+        t = tt(0.12)
+        return np.sin(2 * np.pi * 1800 * t) * np.exp(-t * 80) * 0.3
+    if n == 'chomp':
+        out = np.zeros(int(SR * 0.4))
+        for k in range(2):
+            t = tt(0.12)
+            j = int(k * 0.2 * SR)
+            out[j:j + len(t)] += bp(noise(len(t)), 600, 3000) * np.exp(-t * 40) * 0.6
+        return out
+    if n == 'ouch':
+        # cartoon "OW!" yelp (0.5 s)
+        t = tt(0.5)
+        f = 520 + 300 * np.exp(-t * 8)
+        sig = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.5 + np.sin(2 * np.pi * np.cumsum(f) / SR)
+        return lp(sig, 2400) * np.minimum(1, t * 50) * np.exp(-t * 4) * 0.14
+    if n == 'sizzle':
+        t = tt(1.0)
+        return bp(noise(len(t)), 3000, 9000) * np.exp(-t * 3) * 0.15
     raise ValueError('unknown sfx ' + name)
 
 
@@ -863,7 +987,9 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
              'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch', 'squirt', 'crack', 'crash',
              'jingle', 'brake', 'fan', 'firework', 'beep', 'bubbles', 'slurp',
-             'achoo', 'thunder', 'rain', 'drip', 'baa', 'screech', 'echo_ooh']
+             'achoo', 'thunder', 'rain', 'drip', 'baa', 'screech', 'echo_ooh',
+             'gapwhistle', 'tune', 'coo', 'kree', 'kite_call', 'wave', 'surf', 'gulls', 'foghorn', 'skate', 'cablebell', 'clang',
+             'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle']
 
 
 def build_audio(story, path):
@@ -882,7 +1008,7 @@ def build_audio(story, path):
     for a in story.cast.values():
         tr = a.track
         for (t0, t1, pts, st) in tr.mv:
-            if st in ('slide', 'leap') or t1 - t0 < 0.2:
+            if st in ('slide', 'leap', 'ride', 'glide') or t1 - t0 < 0.2:
                 continue
             if a.kind == 'cloud':          # floats: no footsteps
                 continue

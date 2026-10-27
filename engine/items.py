@@ -17,7 +17,10 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'water_gun', 'water_balloon', 'paint_splat', 'mud_ball', 'general_cap', 'bandage', 'sapling', 'birdhouse', 'golden_mango',
               'mango_slice', 'shovel', 'sandbag', 'plank_item', 'water_jet',
               'matka', 'fly', 'feather', 'ticket', 'drop', 'raincloud_puff', 'banana_lasso',
-              'mail_bag', 'mail_cart', 'heart_letter', 'berry', 'acorn', 'drawing', 'party_lantern', 'wood_chips']
+              'mail_bag', 'mail_cart', 'heart_letter', 'berry', 'acorn', 'drawing', 'party_lantern', 'wood_chips',
+              'surfboard', 'wave_curl', 'tooth', 'skateboard', 'crumb', 'bottle_cap', 'spoon', 'button', 'key', 'grapes',
+              'firefly_jar', 'ranger_lantern', 'sand_castle', 'corn_cob', 'sandwich', 'grape_tub', 'nest_shiny', 'sunglasses_big',
+              'cable_car', 'air_balloon', 'balloon_front', 'cable_front']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -859,6 +862,151 @@ def draw_item(cv, kind, var=0):
         rng = random.Random(var)
         for k in range(8):
             cv.ell(rng.uniform(-0.25, 0.25), -rng.uniform(0, 0.4), 0.04, 0.02, (210, 160, 100), OL, 0.004, rng.uniform(0, 3))
+    # ---------------- California kit (EP017)
+    elif kind == 'surfboard':
+        # var 0 = flat board seen from the front-ish (ridden, under the feet, 1.9 m), 1 = standing upright in the sand
+        col, st = (250, 210, 60), (230, 70, 60)
+        if var == 1:
+            cv.poly(ell_pts(0, -0.95, 0.24, 0.95, 0, 28), col, OL, 0.016)
+            cv.line([(0, -0.1), (0, -1.8)], st, 0.07)
+            cv.poly([(-0.06, -0.02), (0.06, -0.02), (0, 0.12)], (40, 40, 50), None, 0)
+        else:
+            cv.poly(ell_pts(0, -0.04, 0.95, 0.09, 0, 28), col, OL, 0.016)
+            cv.line([(-0.85, -0.04), (0.85, -0.04)], st, 0.035)
+            cv.poly([(-0.7, 0.03), (-0.6, 0.03), (-0.66, 0.15)], (40, 40, 50), OL, 0.008)
+    elif kind == 'wave_curl':
+        # big curling ocean wave (behind a surfer), ~3.4 m wide, 2.4 m tall, base at y=0. var = animation phase 0..9
+        ph = var * 0.6
+        blue, deep, foam = (60, 150, 210), (40, 116, 186), (240, 250, 255)
+        pts = [(-1.9, 0.1), (-1.9, -0.6 - 0.1 * math.sin(ph)), (-1.2, -1.5), (-0.2, -2.25), (0.8, -2.4), (1.5, -2.0), (1.55, -1.5),
+               (1.15, -1.25), (1.0, -1.6), (0.5, -1.65), (0.2, -1.2), (0.5, -0.4), (1.9, 0.1)]
+        cv.poly(pts, blue, OL, 0.02)
+        cv.poly([(-1.4, 0.1), (-1.1, -1.0), (-0.2, -1.8), (0.3, -1.45), (0.1, -0.6), (1.2, 0.1)], deep, None, 0)
+        for k in range(7):
+            a = k * 0.5 + ph
+            cv.circ(0.6 + math.cos(a) * 0.75, -1.95 + math.sin(a) * 0.35, 0.18 + 0.05 * math.sin(a * 2), foam, None, 0, 12)
+        for k in range(9):
+            x = -1.9 + k * 0.48
+            cv.circ(x, 0.02 + 0.05 * math.sin(ph + k), 0.17, foam, None, 0, 10)
+        for k in range(4):
+            cv.line(qbez((-1.5 + k * 0.4, -0.3), (-1.0 + k * 0.4, -1.0 - k * 0.1), (-0.3 + k * 0.35, -1.5 - k * 0.1), 8), (130, 200, 240), 0.03)
+    elif kind == 'tooth':
+        # one shiny white crocodile tooth (~0.16 m), sparkles
+        cv.poly([(-0.05, -0.14), (0.05, -0.14), (0.06, -0.1), (0.0, 0.03), (-0.06, -0.1)], (255, 255, 248), OL, 0.01)
+        cv.ell(-0.02, -0.1, 0.012, 0.025, (220, 236, 250), None, 0)
+        for (ox, oy, r) in ((0.09, -0.16, 0.035), (-0.08, -0.03, 0.025)):
+            cv.poly([(ox, oy - r), (ox + r * 0.3, oy - r * 0.3), (ox + r, oy), (ox + r * 0.3, oy + r * 0.3), (ox, oy + r),
+                     (ox - r * 0.3, oy + r * 0.3), (ox - r, oy), (ox - r * 0.3, oy - r * 0.3)], (255, 250, 180), None, 0)
+    elif kind == 'skateboard':
+        # skateboard seen from the side (var 10 = facing left), deck at ~0.1 m
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+        cv.poly([(-0.42, -0.1), (0.42, -0.1), (0.5, -0.16), (0.46, -0.14), (-0.46, -0.14), (-0.5, -0.16)], (110, 60, 200), OL, 0.012)
+        cv.line([(-0.3, -0.13), (0.3, -0.13)], (250, 200, 50), 0.02)
+        for wx in (-0.3, 0.3):
+            cv.circ(wx, -0.04, 0.045, (250, 120, 60), OL, 0.008, 10)
+        cv.pop()
+    elif kind == 'crumb':
+        cv.ell(0, -0.02, 0.05, 0.025, (220, 170, 100), OL, 0.006)
+        cv.ell(0.06, -0.015, 0.025, 0.015, (230, 186, 120), OL, 0.004)
+    elif kind == 'sandwich':
+        cv.poly([(-0.14, -0.04), (0.14, -0.04), (0.0, -0.2)], (236, 196, 130), OL, 0.01)
+        cv.line([(-0.1, -0.06), (0.1, -0.06)], (110, 190, 80), 0.03)
+        cv.line([(-0.12, -0.04), (0.12, -0.04)], (240, 120, 100), 0.02)
+    elif kind == 'bottle_cap':
+        cv.ell(0, -0.02, 0.06, 0.025, (240, 70, 60), OL, 0.008)
+        cv.ell(0, -0.03, 0.04, 0.015, (250, 150, 140), None, 0)
+    elif kind == 'spoon':
+        cv.line([(-0.12, 0.0), (0.06, -0.04)], (200, 206, 216), 0.02)
+        cv.ell(0.1, -0.05, 0.05, 0.03, (214, 220, 230), OL, 0.008)
+    elif kind == 'button':
+        cv.circ(0, -0.04, 0.045, (80, 160, 240), OL, 0.008, 12)
+        for (ox, oy) in ((-0.012, -0.05), (0.012, -0.05), (-0.012, -0.03), (0.012, -0.03)):
+            cv.circ(ox, oy, 0.006, (40, 80, 140), None, 0, 6)
+    elif kind == 'key':
+        cv.circ(-0.06, -0.04, 0.035, None, (250, 200, 60), 0.018, 12)
+        cv.line([(-0.03, -0.04), (0.1, -0.04)], (250, 200, 60), 0.02)
+        cv.line([(0.07, -0.04), (0.07, -0.01)], (250, 200, 60), 0.015)
+    elif kind == 'grapes':
+        for (ox, oy) in ((0, -0.18), (-0.04, -0.14), (0.04, -0.14), (-0.06, -0.1), (0.0, -0.1), (0.06, -0.1), (-0.03, -0.06), (0.03, -0.06), (0, -0.02)):
+            cv.circ(ox, oy, 0.035, (130, 60, 150), OL, 0.006, 10)
+        cv.line([(0, -0.21), (0.02, -0.26)], (100, 80, 50), 0.012)
+        cv.ell(0.05, -0.24, 0.04, 0.02, (90, 160, 70), None, 0, -0.4)
+    elif kind == 'grape_tub':
+        # big wooden grape-stomping tub full of purple grapes (base at 0, 0.75 m tall, 1.3 m wide)
+        cv.poly([(-0.65, -0.72), (0.65, -0.72), (0.56, 0.0), (-0.56, 0.0)], (160, 110, 64), OL, 0.018)
+        for y in (-0.55, -0.2):
+            cv.line([(-0.64, y), (0.64, y)], (90, 90, 100), 0.04)
+        cv.ell(0, -0.72, 0.65, 0.1, (110, 50, 120), OL, 0.012)
+        for k in range(14):
+            cv.circ(-0.55 + k * 0.085, -0.76 + 0.03 * math.sin(k * 2.1), 0.05, (140, 70, 160), OL, 0.005, 8)
+    elif kind == 'firefly_jar':
+        cv.poly([(-0.1, -0.28), (0.1, -0.28), (0.11, 0.0), (-0.11, 0.0)], (210, 236, 220), OL, 0.012)
+        cv.poly([(-0.11, -0.32), (0.11, -0.32), (0.11, -0.27), (-0.11, -0.27)], (150, 110, 70), OL, 0.008)
+        for (ox, oy) in ((-0.04, -0.08), (0.05, -0.15), (-0.02, -0.21), (0.03, -0.05)):
+            cv.circ(ox, oy, 0.025, (255, 250, 140), None, 0, 8)
+    elif kind == 'ranger_lantern':
+        cv.poly([(-0.08, -0.06), (0.08, -0.06), (0.07, -0.26), (-0.07, -0.26)], (255, 230, 140), OL, 0.012)
+        cv.poly([(-0.1, -0.26), (0.1, -0.26), (0.0, -0.33)], (60, 110, 60), OL, 0.01)
+        cv.poly([(-0.1, 0.0), (0.1, 0.0), (0.08, -0.06), (-0.08, -0.06)], (60, 110, 60), OL, 0.01)
+        cv.line(qbez((-0.06, -0.33), (0, -0.42), (0.06, -0.33), 6), OL, 0.012)
+    elif kind == 'sand_castle':
+        sd = (236, 200, 130)
+        cv.poly([(-0.45, 0.0), (0.45, 0.0), (0.4, -0.3), (-0.4, -0.3)], sd, OL, 0.014)
+        for ox in (-0.3, 0.0, 0.3):
+            cv.poly([(ox - 0.12, -0.3), (ox + 0.12, -0.3), (ox + 0.1, -0.55 - (0.15 if ox == 0 else 0)), (ox - 0.1, -0.55 - (0.15 if ox == 0 else 0))], sd, OL, 0.012)
+        cv.line([(0, -0.7), (0, -0.92)], (110, 80, 50), 0.015)
+        cv.poly([(0, -0.92), (0.15, -0.86), (0, -0.8)], (240, 70, 70), None, 0)
+        if var == 1:      # squashed flat
+            pass
+    elif kind == 'corn_cob':
+        # big grilled corn on the cob (hold)
+        cv.ell(0, -0.12, 0.06, 0.17, (252, 206, 60), OL, 0.012)
+        for i in range(6):
+            cv.line([(-0.045, -0.24 + i * 0.045), (0.045, -0.24 + i * 0.045)], (214, 160, 40), 0.008)
+        for i in range(3):
+            cv.line([(-0.03, -0.22 + i * 0.08), (0.03, -0.2 + i * 0.08)], (150, 90, 40), 0.01)
+        cv.line([(0, 0.05), (0, -0.0)], (150, 110, 70), 0.025)
+        if var == 1:      # bitten
+            cv.circ(0.05, -0.2, 0.04, (250, 240, 214), None, 0, 10)
+    elif kind == 'nest_shiny':
+        # Coco's nest full of shiny lost things (var 1 = with the tooth on top glowing)
+        cv.ell(0, -0.12, 0.75, 0.22, (150, 104, 60), OL, 0.018)
+        for k in range(14):
+            a = k * 0.45
+            cv.line([(math.cos(a) * 0.7, -0.1 + math.sin(a) * 0.16), (math.cos(a + 0.8) * 0.6, -0.16 + math.sin(a + 0.8) * 0.18)], (120, 82, 46), 0.02)
+        for (ox, col) in ((-0.42, (240, 70, 60)), (-0.2, (210, 216, 226)), (0.22, (80, 160, 240)), (0.44, (250, 200, 60)), (0.0, (250, 230, 90))):
+            cv.circ(ox, -0.28, 0.06, col, OL, 0.006, 10)
+            cv.circ(ox - 0.02, -0.3, 0.018, (255, 255, 255), None, 0, 6)
+        cv.ell(0, -0.32, 0.7, 0.08, (130, 90, 50), None, 0)
+        if var == 1:
+            cv.poly([(-0.05, -0.5), (0.05, -0.5), (0.06, -0.46), (0.0, -0.33), (-0.06, -0.46)], (255, 255, 248), OL, 0.01)
+    elif kind == 'cable_car':
+        cv.push()
+        if var >= 10:
+            cv.sc(-1, 1)
+        draw_cable_car(cv)
+        cv.pop()
+    elif kind == 'cable_front':
+        # front grab pole + running board of the cable car (drawn in front of a rider standing on the step, x = rider)
+        cv.poly([(-0.7, -0.4), (0.7, -0.4), (0.7, -0.52), (-0.7, -0.52)], (120, 84, 50), OL, 0.014)
+        cv.line([(0.35, -0.5), (0.35, -2.9)], (230, 196, 70), 0.06)
+    elif kind == 'air_balloon':
+        draw_air_balloon(cv, var)
+    elif kind == 'balloon_front':
+        # front wall of the wicker basket (in front of the riders), rim at 1.1 m
+        wk = (196, 150, 90)
+        cv.poly([(-0.9, 0.0), (0.9, 0.0), (1.0, -1.1), (-1.0, -1.1)], wk, OL, 0.02)
+        for k in range(5):
+            cv.line([(-0.95 + k * 0.02, -0.25 - k * 0.2), (0.95 - k * 0.02, -0.25 - k * 0.2)], shade(wk, 0.8), 0.02)
+        for k in range(-4, 5):
+            cv.line([(k * 0.2, 0.0), (k * 0.22, -1.1)], shade(wk, 0.85), 0.012)
+        cv.limb([(-1.02, -1.1), (1.02, -1.1)], (140, 96, 56), 0.08)
+    elif kind == 'sunglasses_big':
+        for sx in (-1, 1):
+            cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
+        cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
 
@@ -1054,3 +1202,54 @@ def draw_dragon_kite(cv, var=0):
     cv.poly([(-2.3, 0.0), (-2.7, -0.2), (-2.6, 0.15)], (250, 120, 60), OL, 0.012)
     cv.pop()
     cv.line([(0, 0), (0.0, -0.75)], (120, 120, 126), 0.01)
+
+
+def draw_cable_car(cv):
+    """classic hill-street cable car facing RIGHT, ~6.4 m long: red lower body, cream upper, open ends with brass poles,
+    wooden roof, bell on the front. Floor/step at 0.45 m. Riders stand on the step (draw 'cable_front' in front of them)."""
+    red, cream, roof = (200, 50, 46), (246, 232, 196), (120, 84, 54)
+    cv.poly([(-3.2, -0.25), (3.2, -0.25), (3.2, -1.25), (-3.2, -1.25)], red, OL, 0.03)
+    cv.poly([(-1.6, -1.25), (1.6, -1.25), (1.6, -2.75), (-1.6, -2.75)], cream, OL, 0.025)
+    for k in range(4):
+        x = -1.45 + k * 0.78
+        cv.poly([(x, -1.45), (x + 0.6, -1.45), (x + 0.6, -2.35), (x, -2.35)], (170, 214, 236), OL, 0.014)
+    cv.poly([(-3.4, -2.75), (3.4, -2.75), (3.2, -3.1), (-3.2, -3.1)], roof, OL, 0.025)
+    cv.poly([(-3.0, -3.1), (3.0, -3.1), (2.8, -3.25), (-2.8, -3.25)], shade(roof, 0.85), OL, 0.016)
+    for x in (-3.0, -2.2, 2.2, 3.0):
+        cv.line([(x, -1.25), (x, -2.75)], (230, 196, 70), 0.06)
+    cv.poly([(-0.9, -2.82), (0.9, -2.82), (0.9, -3.05), (-0.9, -3.05)], (40, 60, 110), OL, 0.012)
+    cv.text(0.0, -2.94, 'HILL ST', 0.16, (250, 240, 200))
+    cv.line([(-3.25, -0.5), (3.25, -0.5)], (120, 84, 50), 0.12)
+    cv.circ(3.05, -0.95, 0.13, (255, 236, 150), OL, 0.012, 12)
+    cv.circ(2.75, -2.95, 0.14, (240, 200, 70), OL, 0.012, 12)
+    for wx in (-2.3, -1.4, 1.4, 2.3):
+        cv.circ(wx, -0.2, 0.22, (40, 40, 46), OL, 0.02, 14)
+        cv.circ(wx, -0.2, 0.08, (180, 180, 190), None, 0, 8)
+    cv.poly([(-0.6, -1.0), (0.6, -1.0), (0.6, -1.15), (-0.6, -1.15)], (250, 210, 70), None, 0)
+
+
+BALLOON_STRIPES = [((250, 90, 70), (250, 200, 60)), ((70, 150, 230), (250, 250, 250)), ((120, 200, 90), (250, 120, 160))]
+
+
+def draw_air_balloon(cv, var=0):
+    """hot-air balloon: wicker basket (base y=0, rim at 1.1 m, 2 m wide) + ropes + big striped envelope (centre ~5.6 m up,
+    radius 2.6). var 0-2 colours, +10 = burner flame on"""
+    c1, c2 = BALLOON_STRIPES[var % 10 % 3]
+    for sx in (-1, 1):
+        cv.line([(sx * 0.95, -1.1), (sx * 1.3, -3.6)], (110, 90, 70), 0.025)
+    cv.poly([(-0.6, -3.4), (0.6, -3.4), (0.5, -3.75), (-0.5, -3.75)], (90, 90, 96), OL, 0.012)
+    if var >= 10:
+        cv.poly([(-0.25, -3.75), (0.25, -3.75), (0.0, -4.6)], (255, 170, 50), None, 0)
+        cv.poly([(-0.12, -3.75), (0.12, -3.75), (0.0, -4.3)], (255, 240, 150), None, 0)
+    cy = -6.2
+    body = [(-1.4, -3.8)] + [(math.cos(a) * 2.6, cy + math.sin(a) * 2.7) for a in [math.pi * (0.85 + 1.3 * k / 30) for k in range(31)]] + [(1.4, -3.8)]
+    cv.poly(body, c1, OL, 0.03)
+    # vertical stripes as lens shapes
+    for k in (-1.3, 0.0, 1.3):
+        cv.poly([(k * 0.55 - 0.25, -3.85)] + [(k * 1.0 + math.sin(a) * 0.55 - 0.0, cy + math.cos(a) * -2.65) for a in [math.pi * (-0.5 + j / 16) for j in range(17)]] +
+                [(k * 0.55 + 0.25, -3.85)], c2, None, 0)
+    cv.poly(body, None, OL, 0.03)
+    cv.ell(-0.9, cy - 1.2, 0.5, 0.8, shade(c1, 1.25), None, 0, 0.4)
+    cv.poly([(-1.4, -3.8), (1.4, -3.8), (0.6, -3.45), (-0.6, -3.45)], shade(c1, 0.8), OL, 0.016)
+    wk = (176, 130, 76)
+    cv.poly([(-0.9, 0.0), (0.9, 0.0), (1.0, -1.1), (-1.0, -1.1)], wk, OL, 0.02)

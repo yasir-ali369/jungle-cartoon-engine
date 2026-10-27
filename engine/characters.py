@@ -863,7 +863,74 @@ def head_turtle(cv, sp, p, hx, hy, R):
         cv.circ(fx + s_ * R * 0.55, hy + R * 0.25, R * 0.12, (240, 160, 150), None, 0, 8)
 
 
+def head_croc2(cv, sp, p, hx, hy, R):
+    """Snappy (EP017): unmistakable crocodile - eyes on bumps on top, LONG wide snout with nostrils at the end, zig-zag
+    teeth along both jaws (one loose front tooth / gap), scaly ridge bumps."""
+    t = p['turn']
+    back = p['back'] > 0.5
+    g = sp['fur']
+    dk = shade(g, 0.8)
+    # back ridge bumps behind the head
+    for j in range(3):
+        cv.circ(hx - t * R * 0.4 + (j - 1) * R * 0.32, hy - R * 0.62, R * 0.16, dk, OL, 0.012, 10)
+    cv.ell(hx, hy - R * 0.1, R * 0.95, R * 0.72, g, OL, 0.022)
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.46 + t * R * 0.3, hy - R * 0.62, R * 0.36, g, OL, 0.018, 18)
+    if back:
+        return
+    fx = hx + t * R * 0.75
+    sy0, sy1 = hy + R * 0.05, hy + R * 1.45
+    sw = R * (0.72 - 0.1 * abs(t))
+    # long snout
+    pts = [(hx + t * R * 0.2 - sw * 1.05, sy0), (hx + t * R * 0.2 + sw * 1.05, sy0)]
+    pts += [(fx + sw * 0.85 + math.cos(a) * sw * 0.1, sy1 - R * 0.25 + math.sin(a) * R * 0.25) for a in [i * 0.3 for i in range(0, 6)]]
+    pts += ell_pts(fx, sy1 - R * 0.2, sw * 0.9, R * 0.3, 0, 12, 0, math.pi)
+    pts += [(fx - sw * 0.85, sy1 - R * 0.25)]
+    cv.poly(pts, shade(g, 1.06), OL, 0.022)
+    # scale dots on the snout
+    for (ox, oy) in ((-0.3, 0.35), (0.25, 0.5), (-0.05, 0.75), (0.35, 0.9), (-0.38, 0.95)):
+        cv.circ(lerp(hx + t * R * 0.2, fx, oy) + ox * sw, hy + R * oy * 1.1, R * 0.05, dk, None, 0, 8)
+    # nostrils at the tip
+    for s_ in (-1, 1):
+        cv.ell(fx + s_ * sw * 0.32, sy1 - R * 0.32, R * 0.08, R * 0.055, (40, 70, 30), None, 0)
+    # jaw line + teeth along both sides
+    op = p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk', 'chew', 'cry')
+    my = sy1 - R * 0.04
+    if op:
+        oh = R * (0.32 if p['mouth'] in ('o', 'wow', 'laugh') else 0.2)
+        cv.poly(ell_pts(fx, my, sw * 0.8, oh, 0, 16, 0, math.pi) + [(fx - sw * 0.8, my)], (150, 50, 60), OL, 0.014)
+        cv.ell(fx, my + oh * 0.55, sw * 0.4, oh * 0.35, (240, 110, 120), None, 0)
+    else:
+        sm = 0.25 if p['mouth'] in ('smile', 'smirk', 'innocent') else (-0.15 if p['mouth'] in ('frown', 'cry') else 0.05)
+        cv.line(qbez((fx - sw * 0.95, my - R * sm * 0.6), (fx, my + R * sm), (fx + sw * 0.95, my - R * sm * 0.6), 12), OL, R * 0.07)
+    tout = sp.get('tooth_out')
+    wob = any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('wobble', ()))
+    for j in range(-3, 4):
+        if j == 0:
+            if tout is not None and p['t'] >= tout:
+                continue
+            ang = math.sin(p['t'] * 26) * 0.5 if wob else 0.22
+            cv.push(); cv.tr(fx, my); cv.rot(ang)
+            cv.poly([(-R * 0.1, -R * 0.02), (R * 0.1, -R * 0.02), (R * 0.01, R * 0.24)], (255, 255, 246), OL, 0.009)
+            cv.pop()
+            continue
+        tx = fx + j * sw * 0.27
+        cv.poly([(tx - R * 0.06, my - R * 0.01), (tx + R * 0.06, my - R * 0.01), (tx, my + R * 0.12)], (255, 255, 246), OL, 0.006)
+        if abs(j) == 3:
+            cv.poly([(tx - R * 0.05, my - R * 0.02), (tx + R * 0.05, my - R * 0.02), (tx, my - R * 0.14)], (255, 255, 246), OL, 0.006)
+    p2 = dict(p)
+    eyes(cv, sp, p2, hx + t * R * 0.05, hy - R * 0.62, R * 0.46, R * 0.25)
+    brows(cv, sp, p, hx + t * R * 0.05, hy - R * 0.98, R * 0.46, R * 0.22)
+    if sp.get('shades_up'):
+        for s_ in (-1, 1):
+            cv.ell(hx + s_ * R * 0.4 + t * R * 0.2, hy - R * 1.12, R * 0.27, R * 0.15, (40, 40, 60), OL, 0.012)
+            cv.ell(hx + s_ * R * 0.46 + t * R * 0.2, hy - R * 1.16, R * 0.09, R * 0.04, (120, 200, 250), None, 0)
+        cv.line([(hx - R * 0.16 + t * R * 0.2, hy - R * 1.14), (hx + R * 0.16 + t * R * 0.2, hy - R * 1.14)], (40, 40, 60), R * 0.06)
+
+
 def head_crocodile(cv, sp, p, hx, hy, R):
+    if sp.get('snout'):
+        return head_croc2(cv, sp, p, hx, hy, R)
     t = p['turn']
     back = p['back'] > 0.5
     g = sp['fur']
@@ -874,7 +941,17 @@ def head_crocodile(cv, sp, p, hx, hy, R):
         return
     fx = hx + t * R * 0.5
     cv.ell(fx, hy + R * 0.75, R * 0.75, R * 0.48, shade(g, 1.08), OL, 0.022)
+    tout = sp.get('tooth_out')
     for k in range(5):
+        if k == 2 and tout is not None:
+            if p['t'] >= tout:
+                continue            # gap where the tooth was (Snappy, EP017)
+            wob = any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('wobble', ()))
+            ang = math.sin(p['t'] * 26) * 0.45 if wob else 0.18
+            cv.push(); cv.tr(fx - R * 0.5 + k * R * 0.25 + R * 0.1, hy + R * 0.95); cv.rot(ang)
+            cv.poly([(-R * 0.13, 0), (R * 0.13, 0), (R * 0.02, R * 0.24)], (255, 255, 246), OL, 0.008)
+            cv.pop()
+            continue
         cv.poly([(fx - R * 0.5 + k * R * 0.25, hy + R * 0.95), (fx - R * 0.4 + k * R * 0.25, hy + R * 1.08), (fx - R * 0.3 + k * R * 0.25, hy + R * 0.95)], (250, 250, 240), OL, 0.006)
     for s_ in (-1, 1):
         cv.ell(fx + s_ * R * 0.25, hy + R * 0.5, R * 0.07, R * 0.05, (50, 80, 40), None, 0)
@@ -882,6 +959,12 @@ def head_crocodile(cv, sp, p, hx, hy, R):
     eyes(cv, sp, p2, hx, hy - R * 0.7, R * 0.45, R * 0.2)
     brows(cv, sp, p, hx, hy - R * 1.0, R * 0.45, R * 0.18)
     mouth(cv, p, hx, hy + R * 0.92, R * 0.38)
+    if sp.get('shades_up'):
+        # surfer sunglasses pushed up on the head
+        for s_ in (-1, 1):
+            cv.ell(hx + s_ * R * 0.4 + t * R * 0.2, hy - R * 1.08, R * 0.24, R * 0.15, (40, 40, 60), OL, 0.012)
+            cv.ell(hx + s_ * R * 0.46 + t * R * 0.2, hy - R * 1.12, R * 0.08, R * 0.04, (120, 200, 250), None, 0)
+        cv.line([(hx - R * 0.18 + t * R * 0.2, hy - R * 1.1), (hx + R * 0.18 + t * R * 0.2, hy - R * 1.1)], (40, 40, 60), R * 0.06)
 
 
 def head_bear(cv, sp, p, hx, hy, R):
@@ -1370,6 +1453,14 @@ def draw_char(cv, sp, p):
             pts = bez((cx + 0.15, hipY), (cx + 0.5, hipY + 0.2), (cx + 0.6 + wag, hipY - 0.2), (cx + 0.45, hipY - 0.45), 12)
             cv.limb(pts, fur, 0.05)
             cv.circ(pts[-1][0], pts[-1][1], 0.07, (196, 112, 44), OL, 0.012)
+        elif k == 'crocodile' and sp.get('snout'):
+            sx = -1 if t > 0.2 else 1
+            pts = [(cx - sx * 0.1, hipY - 0.2), (cx + sx * 0.2, hipY - 0.05), (cx + sx * (0.95 + wag), hipY + 0.05), (cx + sx * 0.25, hipY + 0.18)]
+            cv.poly(pts, fur, OL, 0.018)
+            for j in range(4):
+                u = 0.25 + j * 0.18
+                bx, byy = lerp(cx + sx * 0.2, cx + sx * (0.95 + wag), u), lerp(hipY - 0.05, hipY + 0.05, u)
+                cv.poly([(bx - 0.05, byy), (bx + 0.05, byy), (bx, byy - 0.1 * (1 - u * 0.6))], shade(fur, 0.8), OL, 0.008)
         elif k == 'crocodile':
             cv.poly([(cx - 0.15, hipY - 0.1), (cx + 0.15, hipY - 0.1), (cx + 0.55 + wag, hipY + 0.42), (cx + 0.3, hipY + 0.45)], fur, OL, 0.018)
         elif k == 'turtle' and not back:
@@ -1408,6 +1499,22 @@ def draw_char(cv, sp, p):
                 cv.line([pts[j], (pts[j][0] + sx * 0.06, pts[j][1] - 0.05)], shade(fur, 0.8), 0.014)
         elif k == 'goat':
             cv.poly([(cx - 0.06, hipY - 0.1), (cx + 0.06, hipY - 0.1), (cx + 0.16 + wag * 0.3, hipY - 0.32)], fur, OL, 0.012)
+        elif k == 'eagle' and sp.get('bird') == 'pigeon':
+            for j in range(5):
+                a = math.pi * (0.3 + 0.1 * j)
+                cv.ell(cx + math.cos(a) * 0.18, hipY - 0.04 + math.sin(a) * 0.12, 0.055, 0.14, sp['fur'], OL, 0.01, a - math.pi / 2)
+            cv.line([(cx - 0.14, hipY + 0.17), (cx + 0.14, hipY + 0.17)], (60, 64, 80), 0.05)
+        elif k == 'eagle' and sp.get('bird') == 'hawk':
+            # rusty RED tail = red-tailed hawk
+            for j in range(5):
+                a = math.pi * (0.3 + 0.1 * j)
+                cv.ell(cx + math.cos(a) * 0.22, hipY - 0.04 + math.sin(a) * 0.16, 0.065, 0.19, (206, 90, 50), OL, 0.012, a - math.pi / 2)
+        elif k == 'eagle' and sp.get('bird') == 'kite':
+            # long FORKED tail (black kite): two points sticking out below the body, wiggling
+            sw = wag * 0.4
+            for s_ in (-1, 1):
+                cv.poly([(cx - 0.12, hipY - 0.08), (cx + 0.12, hipY - 0.08), (cx + s_ * 0.34 + sw, hipY + 0.52),
+                         (cx + s_ * 0.16 + sw, hipY + 0.4)], shade(sp['fur'], 0.85), OL, 0.012)
         elif k == 'eagle':
             # white fan tail
             for j in range(5):
@@ -1726,6 +1833,23 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
             for j in range(3):
                 cv.circ(cx + bw * 0.08, topY + bH * (0.55 + j * 0.2), 0.03, (90, 60, 40), None, 0, 8)
         cv.line([(cx - bw * 0.58, hipY - bH * 0.12), (cx + bw * 0.58, hipY - bH * 0.12)], (110, 80, 54), 0.06)
+    elif k == 'crocodile' and sp.get('shorts'):
+        # surfer board shorts with white flowers + a shark-tooth... no: a seashell necklace
+        sc = sp['shorts']
+        cv.poly([(cx - bw * 0.52, hipY - bH * 0.2), (cx + bw * 0.52, hipY - bH * 0.2), (cx + bw * 0.56, hipY + 0.2),
+                 (cx + bw * 0.06, hipY + 0.2), (cx, hipY + 0.08), (cx - bw * 0.06, hipY + 0.2), (cx - bw * 0.56, hipY + 0.2)], sc, OL, 0.016)
+        for (ox, oy) in ((-0.32, 0.02), (0.28, 0.1), (-0.12, 0.14), (0.4, -0.05)):
+            fxx, fyy = cx + ox * bw, hipY + oy
+            for j in range(5):
+                a = j * 1.2566
+                cv.circ(fxx + math.cos(a) * 0.035, fyy + math.sin(a) * 0.035, 0.026, (255, 250, 236), None, 0, 8)
+            cv.circ(fxx, fyy, 0.02, (250, 200, 50), None, 0, 8)
+        cv.line([(cx - bw * 0.52, hipY - bH * 0.18), (cx + bw * 0.52, hipY - bH * 0.18)], shade(sc, 0.75), 0.03)
+        if not back:
+            pts = qbez((cx - bw * 0.3, topY + 0.02), (cx, topY + bH * 0.3), (cx + bw * 0.3, topY + 0.02), 10)
+            cv.line(pts, (240, 220, 180), 0.014)
+            for j in range(2, 9, 2):
+                cv.circ(pts[j][0], pts[j][1] + 0.02, 0.03, (250, 170, 150) if j % 4 else (120, 200, 230), OL, 0.006, 8)
     elif k == 'squirrel' and sp.get('acc') and not back:
         sc = sp['acc']
         cv.poly([(cx - bw * 0.4, topY - 0.01), (cx + bw * 0.4, topY - 0.01), (cx + bw * 0.36, topY + 0.07), (cx - bw * 0.36, topY + 0.07)], sc, OL, 0.01)
@@ -1883,7 +2007,76 @@ def head_bat(cv, sp, p, hx, hy, R):
         cv.ell(fx + s * R * 0.62, hy + R * 0.25, R * 0.14, R * 0.09, (236, 140, 170), None, 0)
 
 
+def head_bird(cv, sp, p, hx, hy, R):
+    """EP017 birds on the eagle body: pigeon (grey, shiny purple-green neck, small dark beak with a white bump, pink-orange
+    eyes ring), hawk (brown, cream face, hooked dark beak, ranger hat), kite (dark brown, pale grey head, yellow beak, sharp brows)"""
+    b = sp['bird']
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    if b == 'pigeon':
+        cv.ell(hx, hy + R * 0.65, R * 0.92, R * 0.45, (120, 90, 160), OL, 0.016)       # shiny neck (purple)
+        cv.ell(hx + R * 0.25, hy + R * 0.72, R * 0.5, R * 0.25, (80, 170, 130), None, 0)  # green sheen
+        cv.ell(hx, hy, R * 0.92, R * 0.95, shade(f, 0.95), OL, 0.02)
+        if back:
+            return
+        fx = hx + t * R * 0.5
+        for s_ in (-1, 1):
+            ex = hx + s_ * R * 0.4 * (1 - 0.35 * abs(t)) + t * R * 0.24
+            cv.circ(ex, hy - R * 0.1, R * 0.31, (250, 140, 70), None, 0, 14)          # orange eye ring
+        eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.24)
+        brows(cv, sp, p, hx, hy - R * 0.48, R * 0.4, R * 0.18)
+        cv.poly([(fx - R * 0.16, hy + R * 0.2), (fx + R * 0.16, hy + R * 0.2), (fx + t * R * 0.15, hy + R * 0.58)], (70, 60, 66), OL, 0.012)
+        cv.ell(fx, hy + R * 0.22, R * 0.15, R * 0.08, (250, 250, 250), OL, 0.008)
+        if p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk'):
+            cv.poly([(fx - R * 0.1, hy + R * 0.38), (fx + R * 0.1, hy + R * 0.38), (fx, hy + R * 0.5)], (150, 50, 60), None, 0)
+        return
+    if b == 'hawk':
+        cv.ell(hx, hy, R * 0.95, R, f, OL, 0.022)
+        if not back:
+            cv.ell(hx + t * R * 0.3, hy + R * 0.28, R * 0.7, R * 0.62, (246, 232, 206), None, 0)   # cream face
+        if not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
+            # park ranger hat: wide tan brim, pinched crown, green band
+            cv.ell(hx, hy - R * 0.78, R * 1.5, R * 0.3, (196, 160, 100), OL, 0.016)
+            cv.poly([(hx - R * 0.62, hy - R * 0.82), (hx + R * 0.62, hy - R * 0.82), (hx + R * 0.48, hy - R * 1.5), (hx, hy - R * 1.36),
+                     (hx - R * 0.48, hy - R * 1.5)], (206, 172, 112), OL, 0.016)
+            cv.poly([(hx - R * 0.62, hy - R * 0.82), (hx + R * 0.62, hy - R * 0.82), (hx + R * 0.6, hy - R * 0.98), (hx - R * 0.6, hy - R * 0.98)],
+                    (60, 110, 60), None, 0)
+        if back:
+            return
+        fx = hx + t * R * 0.45
+        eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.24)
+        brows(cv, sp, p, hx, hy - R * 0.44, R * 0.42, R * 0.24)
+        beak = (70, 66, 76)
+        cv.poly([(fx - R * 0.26, hy + R * 0.14), (fx + R * 0.26, hy + R * 0.14), (fx + R * 0.28, hy + R * 0.38),
+                 (fx + R * 0.08, hy + R * 0.72), (fx - R * 0.02, hy + R * 0.58), (fx - R * 0.24, hy + R * 0.4)], beak, OL, 0.014)
+        cv.ell(fx, hy + R * 0.17, R * 0.26, R * 0.08, (250, 200, 60), OL, 0.008)
+        if p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk'):
+            cv.poly([(fx - R * 0.18, hy + R * 0.42), (fx + R * 0.2, hy + R * 0.42), (fx, hy + R * 0.56)], (150, 50, 50), None, 0)
+        return
+    # kite
+    hc = (196, 186, 176)
+    cv.ell(hx, hy, R * 0.92, R, hc, OL, 0.02)
+    for j in range(6):
+        a = math.pi * (0.15 + 0.14 * j)
+        cv.line([(hx + math.cos(a) * R * 0.3, hy - math.sin(a) * R * 0.3), (hx + math.cos(a) * R * 0.8, hy - math.sin(a) * R * 0.8)],
+                shade(hc, 0.8), R * 0.06)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.4, R * 0.24)
+    brows(cv, sp, p, hx, hy - R * 0.46, R * 0.42, R * 0.22)
+    beak = (250, 206, 60)
+    cv.poly([(fx - R * 0.24, hy + R * 0.14), (fx + R * 0.24, hy + R * 0.14), (fx + R * 0.24, hy + R * 0.36),
+             (fx + R * 0.04, hy + R * 0.66), (fx - R * 0.04, hy + R * 0.52), (fx - R * 0.22, hy + R * 0.38)], beak, OL, 0.014)
+    cv.poly([(fx + R * 0.0, hy + R * 0.48), (fx + R * 0.2, hy + R * 0.4), (fx + R * 0.04, hy + R * 0.66)], (60, 56, 60), None, 0)
+    if p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk'):
+        cv.poly([(fx - R * 0.16, hy + R * 0.4), (fx + R * 0.18, hy + R * 0.4), (fx, hy + R * 0.52)], (150, 50, 50), None, 0)
+
+
 def head_eagle(cv, sp, p, hx, hy, R):
+    if sp.get('bird'):
+        return head_bird(cv, sp, p, hx, hy, R)
     t = p['turn']
     back = p['back'] > 0.5
     wh = (252, 250, 246)

@@ -155,6 +155,31 @@ class Actor:
     def tiptoe(self, t0, t1, *pts):
         return self.walk(t0, t1, *pts, style='tiptoe')
 
+    # ---- more gaits (EP017 anti-repetition): each looks different
+    def sprint(self, t0, t1, *pts):
+        """panic sprint: arms windmilling, big forward lean, fast legs"""
+        return self.walk(t0, t1, *pts, style='sprint')
+
+    def waddle(self, t0, t1, *pts):
+        """side-to-side waddle (short steps, body rocking, arms out)"""
+        return self.walk(t0, t1, *pts, style='waddle')
+
+    def skip(self, t0, t1, *pts):
+        """happy skipping: bouncy steps, arms swinging high"""
+        return self.walk(t0, t1, *pts, style='skip')
+
+    def bobwalk(self, t0, t1, *pts):
+        """pigeon walk: head bobs forward/back with every step, wings tucked"""
+        return self.walk(t0, t1, *pts, style='bob')
+
+    def ride(self, t0, t1, *pts):
+        """standing on a board / riding: no steps, arms out for balance, gentle sway"""
+        return self.walk(t0, t1, *pts, style='ride')
+
+    def glide(self, t0, t1, *pts):
+        """bird glide: wings spread wide and still, gentle bank (use with rise for height)"""
+        return self.walk(t0, t1, *pts, style='glide')
+
     def slide(self, t0, t1, *pts):
         """move without stepping (sliding on ice / being pushed)"""
         return self.walk(t0, t1, *pts, style='slide')
@@ -309,9 +334,15 @@ class Actor:
         return None
 
     def world_pos(self, t):
-        for (t0, t1, car, dx, dD, hh) in self.attach:
+        for at in self.attach:
+            t0, t1, car, dx, dD, hh = at[:6]
             if t0 <= t < t1:
                 cx, cD, ch = car.world_pos(t)
+                # EP017: offsets may be functions of time; 7th field False = no blend-in from the own track
+                dx = dx(t) if callable(dx) else dx
+                hh = hh(t) if callable(hh) else hh
+                if len(at) > 6 and not at[6]:
+                    return cx + dx, cD + dD, ch + hh
                 k = seg(t, t0, t0 + 0.3)
                 bx, bD, bh = self._free_pos(t0)
                 return lerp(bx, cx + dx, k), lerp(bD, cD + dD, k), lerp(bh, ch + hh, k)
@@ -369,7 +400,7 @@ class Actor:
                 back = 1.0 if (vD / spd > 0.3 and w > 0.4) else (0.0 if w > 0.4 else back0)
             amt = clamp(spd / 0.9)
         ph = tr.phase(t)
-        p = default_pose(t=t, turn=turn, back=back, walk=ph, wamt=amt if style not in ('slide', 'leap', 'hop') else 0.0)
+        p = default_pose(t=t, turn=turn, back=back, walk=ph, wamt=amt if style not in ('slide', 'leap', 'hop', 'ride', 'glide') else 0.0)
         p['bob'] = abs(math.sin(ph)) * 0.025 * sp['H'] * p['wamt']
         if style == 'run':
             p['lean'] = 0.12 * clamp(vx / max(spd, 1e-6)) if spd > 0.1 else 0
@@ -383,6 +414,39 @@ class Actor:
         elif style in ('hop', 'leap'):
             p['armL'] = (1.0, 0.3)
             p['armR'] = (1.0, 0.3)
+        elif style == 'sprint' and moving:
+            dirx = clamp(vx / max(spd, 1e-6))
+            p['lean'] = 0.22 * dirx
+            p['armL'] = (2.2 + 1.0 * math.sin(ph * 2), 0.4)
+            p['armR'] = (2.2 + 1.0 * math.sin(ph * 2 + math.pi), 0.4)
+            p['bob'] *= 2.6
+            p['walk'] = ph * 1.4
+        elif style == 'waddle' and moving:
+            p['lean'] = math.sin(ph) * 0.14
+            p['tilt'] = -math.sin(ph) * 0.08
+            p['armL'] = (0.9 + 0.2 * math.sin(ph), 0.2)
+            p['armR'] = (0.9 - 0.2 * math.sin(ph), 0.2)
+            p['wamt'] *= 0.6
+        elif style == 'skip' and moving:
+            p['bob'] = -abs(math.sin(ph)) * 0.16 * sp['H']
+            p['armL'] = (1.6 + 0.9 * math.sin(ph), 0.3)
+            p['armR'] = (1.6 - 0.9 * math.sin(ph), 0.3)
+        elif style == 'bob' and moving:
+            p['tilt'] = 0.16 * math.sin(ph * 2) * clamp(vx / max(spd, 1e-6))
+            p['lean'] = 0.08 * clamp(vx / max(spd, 1e-6))
+            p['armL'] = (0.35, 0.1)
+            p['armR'] = (0.35, 0.1)
+        elif style == 'ride':
+            p['armL'] = (1.5 + 0.12 * math.sin(t * 3.1), 0.25)
+            p['armR'] = (1.5 - 0.12 * math.sin(t * 2.7), 0.25)
+            p['lean'] = 0.06 * math.sin(t * 1.9)
+            p['bob'] = 0.02 * sp['H'] * (1 + math.sin(t * 5.0))
+        elif style == 'glide':
+            dirx = clamp(vx / max(spd, 1e-6)) if spd > 0.1 else 0.0
+            p['armL'] = (2.0, -0.1)
+            p['armR'] = (2.0, -0.1)
+            p['lean'] = 0.1 * dirx + 0.05 * math.sin(t * 1.3)
+            p['liftfeet'] = 1.0
         # blink
         u = (t + (zlib.crc32(self.name.encode()) % 97) * 0.13) % 3.4
         p['blink'] = 1.0 if u < 0.11 else 0.0
@@ -688,8 +752,8 @@ class Actor:
             p['light'] = self.story.light_dir(t)
         out = []
         sortD = D
-        for (t0, t1, car, dx, dD, hh) in self.attach:
-            if t0 <= t < t1:
+        for at in self.attach:
+            if at[0] <= t < at[1]:
                 sortD = D - 0.05
 
         def body(cv, g):
