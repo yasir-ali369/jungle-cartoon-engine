@@ -15,7 +15,8 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'car', 'truck', 'pumpkin', 'orange', 'bone', 'photo', 'hat', 'sunglasses', 'police_cap', 'pigeon', 'shopping_bag', 'newspaper', 'cone',
               'big_kite', 'dragon_kite', 'mini_kite', 'peach', 'trophy_big',
               'water_gun', 'water_balloon', 'paint_splat', 'mud_ball', 'general_cap', 'bandage', 'sapling', 'birdhouse', 'golden_mango',
-              'mango_slice', 'shovel', 'sandbag', 'plank_item', 'water_jet']
+              'mango_slice', 'shovel', 'sandbag', 'plank_item', 'water_jet',
+              'matka', 'fly', 'feather', 'ticket', 'drop', 'raincloud_puff', 'banana_lasso']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -756,6 +757,46 @@ def draw_item(cv, kind, var=0):
         for k in range(5):
             a = -0.9 + k * 0.45
             cv.limb(qbez((0, 0), (math.sin(a) * 0.05, -0.05), (math.sin(a) * 0.1, -0.12), 6), (124, 74, 168), 0.035, OL, 0.008)
+    elif kind == 'matka':
+        # clay water pot (base on the ground / in the hands), var 1 = tipped (empty, a fly comes out)
+        c = (196, 106, 60)
+        cv.ell(0, -0.2, 0.2, 0.19, c, OL, 0.014)
+        cv.poly([(-0.09, -0.36), (0.09, -0.36), (0.12, -0.44), (-0.12, -0.44)], c, OL, 0.012)
+        cv.ell(0, -0.44, 0.12, 0.03, (90, 50, 30), OL, 0.008)
+        cv.line([(-0.17, -0.22), (0.17, -0.22)], (240, 220, 180), 0.02)
+        cv.line([(-0.15, -0.16), (0.15, -0.16)], (240, 220, 180), 0.012)
+    elif kind == 'fly':
+        # a tiny buzzing fly (var = flap phase)
+        f = 0.5 + 0.5 * math.sin(var * 2.3)
+        cv.ell(0, 0, 0.03, 0.022, (30, 30, 34), None, 0)
+        for sx in (-1, 1):
+            cv.ell(sx * 0.03, -0.025, 0.028, 0.012 + 0.012 * f, (220, 230, 245), OL, 0.004, sx * 0.4)
+    elif kind == 'feather':
+        cv.line([(0, 0.02), (0.02, -0.34)], (240, 230, 210), 0.012)
+        cv.poly(qbez((0.0, -0.05), (-0.12, -0.2), (0.02, -0.36), 8) + qbez((0.02, -0.36), (0.12, -0.2), (0.01, -0.05), 8), (150, 104, 64), OL, 0.008)
+        cv.ell(0.02, -0.3, 0.03, 0.05, (250, 248, 240), None, 0)
+    elif kind == 'ticket':
+        # sky-traffic ticket (challan)
+        cv.poly([(-0.09, -0.02), (0.09, -0.02), (0.09, -0.26), (-0.09, -0.26)], (252, 246, 220), OL, 0.01)
+        cv.poly([(-0.09, -0.22), (0.09, -0.22), (0.09, -0.26), (-0.09, -0.26)], (220, 60, 60), None, 0)
+        for k in range(4):
+            cv.line([(-0.06, -0.18 + k * 0.04), (0.06 - (k % 2) * 0.03, -0.18 + k * 0.04)], (110, 110, 120), 0.008)
+    elif kind == 'drop':
+        # a single big water drop (falls from the stalactites); var 1 = splash ring
+        if var == 1:
+            cv.line(ell_pts(0, 0, 0.12, 0.035, 0, 14), (170, 220, 250), 0.014)
+        else:
+            cv.poly(qbez((0, -0.12), (-0.07, -0.02), (0, 0.0), 6) + qbez((0, 0.0), (0.07, -0.02), (0, -0.12), 6), (150, 210, 250), (70, 130, 200), 0.008)
+    elif kind == 'raincloud_puff':
+        # small loose puff of cloud (sneeze cloudlet)
+        for (ox, oy, r) in ((-0.1, 0, 0.09), (0, -0.05, 0.12), (0.1, 0, 0.09)):
+            cv.circ(ox, oy - 0.1, r, (250, 252, 255), OL, 0.01, 14)
+    elif kind == 'banana_lasso':
+        # banana-peel tied rope: a loop flying out to the upper right (var = swing phase)
+        a = math.sin(var * 0.5) * 0.2
+        cv.line(qbez((0, -0.05), (0.5, -0.6 + a), (0.9, -0.9), 12), (200, 160, 100), 0.025)
+        cv.line(ell_pts(1.0, -1.0, 0.18, 0.12, 0.3 + a, 18), (200, 160, 100), 0.025)
+        cv.poly([(0.8, -0.86), (0.95, -0.82), (0.86, -0.72)], (250, 220, 70), OL, 0.008)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
 

@@ -266,3 +266,20 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Music moods (more exciting, pick per situation): `funky` (slap bass + brass), `chase` (fast drums + brass), `carnival` (organ),
   `heroic` (march + brass), `bossa` (vibes, calm/indoors), `party` (steel drum dance). SFX: `jingle` (ice cream truck), `brake`, `fan`,
   `firework`, `beep`, `bubbles`, `slurp`.
+
+## 17. Cloud kingdom kit (EP015)
+- Cast: `phuppu` (baby cloud, kind `cloud`: floats by itself, no legs/footsteps, puff arms follow the arm gestures; `sp['rain'] = [(t0,t1)]`
+  pours rain under it down to the ground - see `sneeze()` in ep015), `mamacloud` (big cloud mum), `eagle` (Captain Udaan: wings drawn
+  along the arms, `sp['acc_off']` takes the police cap off), `goat` (Baku: curled horns, beard, red scarf + bell), `bat` (Chamgu: wing
+  membranes open with raised arms; hang upside down = `rise` to the ceiling height + `mode('upside')` + `ok_water`).
+  Cloud extras: `s.extra('cloud', x, D, fur=..., H=...)` (rain clouds / city people). Riding: `carried_by(eagle, dx=-0.38, dD=0.05, h=1.02)` + `sit`.
+- Grounds: `ground='dry'` (cracked brown earth, dry far trees), `'cloudland'` (Cloud City: soft walkable cloud floor everywhere except
+  `sky_gap` holes not covered by a `cloud_bridge`), `'rocky'` (stony hillside), `'cave'` (inside a mountain: dark violet, use sky='night').
+  `rain=[(t0,t1)]` on a location now works as time windows.
+- Elements: `cracks(r, wet=t)`, `dry_tree(scale, green=t)` (crown grows back), `wilt(plant=banana|flower|bush, green=t)`, `riverbed(D0, D1,
+  fill=(t0,t1), flow)` (empty river that fills), `puddle(r, grow=, ripple=)`, `cloud_castle`, `cloud_house(door, lit)`, `cloud_tramp(bounce=)` (top h 0.45),
+  `rain_fountain(dry=, wet=)`, `cloud_arch(text)`, `sky_gap(r, rd, dry)`, `cloud_bridge(x0, x1, D)`, `rock_cave_mouth`, `crystal(color 0-3)`, `stalagmite(h)`,
+  `cave_back(D, veins, ceil)` (wall + stalactites + drips), `ceiling_rock(h, w)`, `boulder_wall(scale, wobble=, roll=(t0,t1,dx))`, `hollow(glow)`.
+- Items: `matka`, `fly`, `feather`, `ticket`, `drop`, `raincloud_puff`, `banana_lasso`. SFX: `achoo`, `thunder`, `rain` (4 s), `drip`, `baa`, `screech`,
+  `echo_ooh`. Music moods: `dreamy` (sky), `cave` (mysterious).
+- Shot tip: a hanging bat's position is its FEET at the ceiling, so `shot(on=['bat'])` frames badly - use `shot_rect` there.

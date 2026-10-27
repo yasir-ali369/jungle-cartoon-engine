@@ -8,7 +8,7 @@ is not in the list with close suggestions. #hashtags are skipped; character name
 import difflib, gzip, os, re, sys
 
 OK_WORDS = {'junglezone', 'pando', 'kiki', 'kaalu', 'gappu', 'sheru', 'golu', 'chhupa', 'chhupi', 'tolu', 'meeko', 'silku', 'chamko',
-            'pingo', 'bobo', 'wally', 'frosty', 'chooza', 'youtube', 'redpanda', 'emoji', 'hashtags', 'hashtag', 'jpg', 'shhh', 'shh'}
+            'pingo', 'bobo', 'wally', 'frosty', 'chooza', 'phuppu', 'chamgu', 'baku', 'udaan', 'badal', 'wala', 'bandar', 'youtube', 'redpanda', 'emoji', 'hashtags', 'hashtag', 'jpg', 'shhh', 'shh'}
 _WORDS = None
 
 

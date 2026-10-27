@@ -90,6 +90,21 @@ CAST = {
     'redpanda': dict(kind='redpanda', bow=(250, 210, 50)),
     'magpie': dict(kind='parrot', magpie=True, H=1.3, leg=0.3, bodyH=0.48, bw=0.46, headR=0.21, arm=0.4, limb=0.11,
                    fur=(40, 44, 58), belly=(250, 250, 252), foot=(80, 80, 92)),
+    # ---- cloud kingdom (EP015) -----------------------------------------------
+    # Phuppu: baby cloud, 1.25 m puffy white cloud with big eyes, pink cheeks, tiny puff arms, no legs (floats).
+    # Sneezes when scared or tickled -> a little rain shower pours out of him (sp['rain'] windows). Sweet and shy.
+    'phuppu': dict(kind='cloud'),
+    # Mama Badal: big soft cloud mum (2.0 m), slightly lavender-white, long lashes look via 'female'.
+    'mamacloud': dict(kind='cloud', H=2.0, fur=(244, 242, 255), female=True),
+    # Chamgu Bat: 1.0 m, purple-grey fur, HUGE pointy ears with pink insides, pig nose, two tiny fangs when he smiles,
+    # dark-purple wing membranes from his arms to his hips. Lives in the crystal cave, sees the world upside down.
+    'bat': dict(kind='bat'),
+    # Baku Goat: 1.6 m mountain goat, cream fur with a brown patch over the right eye, big curled horns, white beard,
+    # dark hooves, RED neck scarf with a brass bell. Stubborn: headbutts every problem.
+    'goat': dict(kind='goat', acc=(214, 44, 44)),
+    # Captain Udaan Eagle: 1.65 m, brown feathers, WHITE head, big yellow hooked beak, yellow feet, white fan tail,
+    # navy traffic-police cap with a gold badge, whistle. Strict sky-traffic cop with a kind heart.
+    'eagle': dict(kind='eagle', acc='cap'),
 }
 
 

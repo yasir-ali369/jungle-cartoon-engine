@@ -84,6 +84,19 @@ def spec(kind, **kw):
                       shirt=(220, 80, 70), hair=(50, 34, 24)),
         'smallmonkey': dict(H=0.95, leg=0.27, bodyH=0.28, bw=0.28, headR=0.15, arm=0.4, limb=0.065,
                             fur=(190, 150, 96), belly=(240, 216, 176), foot=(190, 150, 96)),
+        # ---- cloud kingdom (EP015)
+        # Baby cloud (Phuppu): a floating puffy cloud with a face and tiny puff arms, no legs. H = top of the puffs.
+        'cloud': dict(H=1.25, leg=0.36, bodyH=0.62, bw=1.05, headR=0.3, neck=0.0, arm=0.3, limb=0.13,
+                      fur=(252, 253, 255), belly=(236, 242, 252), foot=(252, 253, 255)),
+        # Mountain goat (Baku): cream fur, brown patches, curled horns, little beard, dark hooves.
+        'goat': dict(H=1.6, leg=0.46, bodyH=0.5, bw=0.5, headR=0.23, neck=0.06, arm=0.44, limb=0.1,
+                     fur=(240, 232, 212), belly=(252, 250, 244), legcol=(226, 214, 190), foot=(70, 56, 48)),
+        # Bat (Chamgu): purple-grey fur, huge pointy ears, wing membranes from the arms to the hips.
+        'bat': dict(H=1.0, leg=0.2, bodyH=0.36, bw=0.42, headR=0.25, neck=0.0, arm=0.44, limb=0.065,
+                    fur=(116, 96, 146), belly=(186, 170, 210), legcol=(90, 74, 116), foot=(70, 56, 92)),
+        # Eagle (Captain Udaan): brown feathers, WHITE head, big yellow hooked beak, yellow feet, feather wing-hands.
+        'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
+                      fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
     base.update(S[kind])
     base.update(kw)
@@ -1274,6 +1287,10 @@ def draw_char(cv, sp, p):
         draw_snake(cv, sp, p)
         cv.pop()
         return
+    if k == 'cloud':
+        draw_cloud(cv, sp, p)
+        cv.pop()
+        return
 
     hipY = -leg
     topY = -(leg + bH)
@@ -1354,6 +1371,13 @@ def draw_char(cv, sp, p):
                 cv.ell(cx + math.cos(a) * 0.32, hipY - bH * 0.55 + math.sin(a) * 0.32, 0.09, 0.2, (250, 248, 240), OL, 0.012, a + math.pi / 2)
         elif k == 'chick':
             cv.poly([(cx - 0.08, hipY - 0.05), (cx + 0.08, hipY - 0.05), (cx + 0.14, hipY + 0.06)], fur, OL, 0.01)
+        elif k == 'goat':
+            cv.poly([(cx - 0.06, hipY - 0.1), (cx + 0.06, hipY - 0.1), (cx + 0.16 + wag * 0.3, hipY - 0.32)], fur, OL, 0.012)
+        elif k == 'eagle':
+            # white fan tail
+            for j in range(5):
+                a = math.pi * (0.3 + 0.1 * j)
+                cv.ell(cx + math.cos(a) * 0.22, hipY - 0.06 + math.sin(a) * 0.14, 0.06, 0.16, (250, 248, 242), OL, 0.012, a - math.pi / 2)
 
     by_shell = (hipY + topY) / 2
     if not back:
@@ -1387,8 +1411,11 @@ def draw_char(cv, sp, p):
         fdx = fx + (0.035 * (1 if t >= 0 else -1) if abs(t) > 0.3 else 0)
         if k in ('rhino', 'elephant', 'hippo'):
             cv.ell(fdx, fy - 0.03, lw * 0.75, lw * 0.4, ft, OL, 0.02)
-        elif k in ('giraffe', 'zebra', 'deer'):
+        elif k in ('giraffe', 'zebra', 'deer', 'goat'):
             cv.ell(fdx, fy - 0.02, lw * 0.6, lw * 0.4, ft, OL, 0.015)
+        elif k == 'eagle':
+            for j in (-1, 0, 1):
+                cv.ell(fdx + j * lw * 0.45, fy - 0.01, lw * 0.22, lw * 0.4, ft, OL, 0.01, j * 0.4)
         elif k == 'rabbit':
             ox = s * 0.04 + (0.06 * (1 if t >= 0 else -1) * abs(t))
             cv.ell(fdx + ox, fy - 0.03, lw * 1.35, lw * 0.55, ft, OL, 0.016, s * 0.12)
@@ -1520,6 +1547,8 @@ def draw_char(cv, sp, p):
         lion_dis = k == 'lion' and any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('disguise', ()))
         if lion_dis:
             sleeve = (206, 176, 120)
+        if k in ('bat', 'eagle'):
+            draw_wing(cv, sp, k, s, cx, shY, e, h, hipY, bwx)
         cv.limb([(sx, shY), e], sleeve, aw)
         fore = sleeve if (k in ('rabbit',) or lion_dis) else (sp['sleeve'] if k == 'panda' else fur)
         cv.limb([e, h], fore, aw * 0.92)
@@ -1536,6 +1565,8 @@ def draw_char(cv, sp, p):
             hc = (250, 248, 240)
         if k == 'chick':
             hc = shade(fur, 0.95)
+        if k == 'goat':
+            hc = sp['foot']
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
@@ -1658,6 +1689,12 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
             for j in range(3):
                 cv.circ(cx + bw * 0.08, topY + bH * (0.55 + j * 0.2), 0.03, (90, 60, 40), None, 0, 8)
         cv.line([(cx - bw * 0.58, hipY - bH * 0.12), (cx + bw * 0.58, hipY - bH * 0.12)], (110, 80, 54), 0.06)
+    elif k == 'goat' and sp.get('acc') and not back:
+        # red neck scarf with a little brass bell
+        sc = sp['acc']
+        cv.poly([(cx - bw * 0.42, topY - 0.02), (cx + bw * 0.42, topY - 0.02), (cx + bw * 0.38, topY + 0.09), (cx - bw * 0.38, topY + 0.09)], sc, OL, 0.012)
+        cv.circ(cx + t * 0.06, topY + 0.15, 0.06, (240, 190, 60), OL, 0.012, 12)
+        cv.circ(cx + t * 0.06, topY + 0.19, 0.016, (90, 60, 30), None, 0, 6)
     elif k == 'elephant' and sp.get('acc'):
         cv.poly([(cx - bw * 0.4, topY + 0.05), (cx + bw * 0.4, topY + 0.05), (cx, topY + 0.25)], sp['acc'], OL, 0.015)
     elif k in ('fox', 'hippo', 'zebra', 'deer', 'smallmonkey', 'panda') and sp.get('acc'):
@@ -1665,3 +1702,213 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
             cv.poly([(cx - 0.1, topY + 0.05), (cx - 0.02, topY + 0.1), (cx - 0.1, topY + 0.15)], sp['acc'], OL, 0.01)
             cv.poly([(cx + 0.1, topY + 0.05), (cx + 0.02, topY + 0.1), (cx + 0.1, topY + 0.15)], sp['acc'], OL, 0.01)
             cv.circ(cx, topY + 0.1, 0.025, sp['acc'], OL, 0.008, 8)
+
+
+# ================================================================ cloud kingdom cast (EP015)
+def draw_cloud(cv, sp, p):
+    """baby cloud (and the grey rain clouds): puffy floating cloud body with a face and tiny puff arms, no legs.
+    sp['rain'] = [(t0, t1)] -> rain pours out under it down to the ground (p['h'] = height above the ground)."""
+    t = p['t']
+    tu = p['turn']
+    back = p['back'] > 0.5
+    k = sp['H'] / 1.25
+    hov = sp.get('hover', 0.4) * k
+    bob = math.sin(t * 2.4 + sp['H']) * 0.035 * k
+    cy = -(hov + 0.42 * k) + bob
+    col = sp['fur']
+    W = 0.52 * k
+    puffs = [(-0.95, 0.14, 0.42), (-0.52, -0.2, 0.5), (0.04, -0.34, 0.58), (0.56, -0.16, 0.5), (0.97, 0.15, 0.4),
+             (0.0, 0.14, 0.56), (-0.56, 0.22, 0.42), (0.56, 0.22, 0.42)]
+    # rain under the cloud
+    for (a0, a1) in sp.get('rain', ()):
+        if a0 <= t < a1:
+            gy = p.get('h', 0.0)
+            top = cy + 0.25 * W
+            L = max(0.3, gy - top)
+            for i in range(40):
+                rx = (((i * 37) % 41) / 40.0 - 0.5) * 1.8 * W
+                ph = ((t * 2.2) + (i * 0.618)) % 1.0
+                yy = top + ph * L
+                cv.line([(rx, yy), (rx - 0.012, yy + 0.13 * k)], (96, 156, 230), 0.036 * k)
+            # splash ring on the ground
+            if gy > 0.2:
+                for i in range(4):
+                    u = (t * 1.7 + i * 0.25) % 1.0
+                    cv.line(ell_pts(((i * 0.37) % 1 - 0.5) * W * 1.4, gy, 0.05 + 0.14 * u, 0.02 + 0.04 * u, 0, 12),
+                            mix((150, 200, 240), (255, 255, 255), u), 0.012)
+            break
+    for (ox, oy, r) in puffs:
+        cv.circ(ox * W, cy + oy * W, r * W + 0.028, OL, None, 0, 24)
+    for (ox, oy, r) in puffs:
+        cv.circ(ox * W, cy + oy * W, r * W, col, None, 0, 24)
+    # soft shading underneath + highlight on top
+    cv.ell(0, cy + 0.5 * W, 0.8 * W, 0.08 * W, shade(col, 0.93), None, 0)
+    cv.circ(-0.35 * W, cy - 0.45 * W, 0.18 * W, shade(col, 1.06), None, 0, 14)
+    fx = tu * 0.2 * W
+    fy = cy + 0.02 * W
+    # little puff arms
+    for s, key in ((-1, 'armL'), (1, 'armR')):
+        a1, a2 = p[key]
+        a1 = a1 + 0.75 * (1 - clamp(a1 / 2.6))
+        sx = s * 0.9 * W
+        shY = fy + 0.05 * W
+        al = sp['arm'] * k
+        e = (sx + s * math.sin(a1) * al * 0.5, shY + math.cos(a1) * al * 0.5)
+        h = (e[0] + s * math.sin(a1 + a2) * al * 0.5, e[1] + math.cos(a1 + a2) * al * 0.5)
+        cv.limb([(sx, shY), e, h], col, sp['limb'] * k, OL, 0.022)
+        cv.circ(h[0], h[1], sp['limb'] * 0.75 * k, col, OL, 0.02, 14)
+    if back:
+        return
+    R = 0.3 * k
+    eyes(cv, sp, p, fx, fy - R * 0.12, R * 0.52, R * 0.3)
+    brows(cv, sp, p, fx, fy - R * 0.62, R * 0.52, R * 0.22)
+    for s_ in (-1, 1):
+        cv.ell(fx + s_ * R * 0.95, fy + R * 0.32, R * 0.2, R * 0.12, (250, 170, 190), None, 0)
+    mouth(cv, p, fx - tu * R * 0.1, fy + R * 0.4, R * 0.42)
+
+
+def head_goat(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    horn = (176, 150, 116)
+    # curled horns sweeping back
+    for s in (-1, 1):
+        bx = hx + s * R * 0.38 + t * R * 0.15
+        pts = bez((bx, hy - R * 0.7), (bx + s * R * 0.2, hy - R * 1.6), (bx + s * R * 1.3, hy - R * 1.5), (bx + s * R * 1.05, hy - R * 0.7), 14)
+        cv.limb(pts, horn, R * 0.22, OL, 0.012)
+        for j in range(3, 12, 3):
+            a, b = pts[j], pts[j + 1]
+            cv.line([(a[0] - R * 0.08, a[1]), (a[0] + R * 0.08, a[1] + R * 0.05)], shade(horn, 0.8), R * 0.04)
+    # floppy sideways ears
+    for s in (-1, 1):
+        cv.ell(hx + s * R * 1.0 + t * R * 0.2, hy - R * 0.25, R * 0.42, R * 0.17, f, OL, 0.015, s * 0.35)
+        cv.ell(hx + s * R * 1.02 + t * R * 0.2, hy - R * 0.24, R * 0.26, R * 0.08, (240, 170, 170), None, 0, s * 0.35)
+    cv.ell(hx, hy, R * 0.82, R * 0.95, f, OL, 0.02)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    # brown patch over the right eye + tuft
+    cv.ell(fx + R * 0.32, hy - R * 0.2, R * 0.34, R * 0.3, (170, 120, 80), None, 0, 0.3)
+    for (ox, a) in ((-0.12, -0.4), (0.0, 0.0), (0.12, 0.4)):
+        x0 = hx + ox * R
+        cv.poly(qbez((x0 - R * 0.07, hy - R * 0.85), (x0 + math.sin(a) * R * 0.25, hy - R * 1.25), (x0 + R * 0.07, hy - R * 0.85), 8), f, OL, 0.01)
+    # long muzzle + beard
+    cv.ell(fx, hy + R * 0.55, R * 0.5, R * 0.38, sp['belly'], OL, 0.014)
+    cv.poly([(fx - R * 0.2, hy + R * 0.85), (fx + R * 0.2, hy + R * 0.85), (fx + R * 0.02, hy + R * 1.45)], (222, 210, 186), OL, 0.012)
+    for s in (-1, 1):
+        cv.ell(fx + s * R * 0.16, hy + R * 0.42, R * 0.07, R * 0.05, (80, 60, 56), None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.15, R * 0.4, R * 0.24)
+    brows(cv, sp, p, hx, hy - R * 0.55, R * 0.4, R * 0.2)
+    mouth(cv, p, hx, hy + R * 0.66, R * 0.24)
+
+
+def head_bat(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s in (-1, 1):
+        bx = hx + s * R * 0.5 + t * R * 0.2
+        cv.poly([(bx - s * R * 0.32, hy - R * 0.55), (bx + s * R * 0.62, hy - R * 1.75), (bx + s * R * 0.62, hy - R * 0.3)], f, OL, 0.016)
+        cv.poly([(bx - s * R * 0.12, hy - R * 0.62), (bx + s * R * 0.5, hy - R * 1.45), (bx + s * R * 0.48, hy - R * 0.45)], (236, 160, 186), None, 0)
+    cv.ell(hx, hy, R, R * 0.92, f, OL, 0.02)
+    for (ox, a) in ((-0.1, -0.4), (0.06, 0.3)):
+        x0 = hx + ox * R
+        cv.poly(qbez((x0 - R * 0.07, hy - R * 0.86), (x0 + math.sin(a) * R * 0.3, hy - R * 1.22), (x0 + R * 0.07, hy - R * 0.86), 8), f, OL, 0.01)
+    if back:
+        return
+    fx = hx + t * R * 0.35
+    cv.ell(fx, hy + R * 0.32, R * 0.6, R * 0.45, sp['belly'], None, 0)
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.4, R * 0.3)
+    brows(cv, sp, p, hx, hy - R * 0.58, R * 0.4, R * 0.2)
+    # little pig nose
+    cv.ell(fx, hy + R * 0.18, R * 0.16, R * 0.1, (196, 120, 150), OL, 0.008)
+    for s in (-1, 1):
+        cv.circ(fx + s * R * 0.06, hy + R * 0.18, R * 0.03, (80, 40, 60), None, 0, 6)
+    mouth(cv, p, hx, hy + R * 0.44, R * 0.26)
+    if p['mouth'] in ('smile', 'grin', 'laugh', 'smirk', 'tongue', 'innocent'):
+        mx = fx + t * R * 0.1
+        for s in (-1, 1):
+            cv.poly([(mx + s * R * 0.14 - R * 0.04, hy + R * 0.47), (mx + s * R * 0.14 + R * 0.04, hy + R * 0.47),
+                     (mx + s * R * 0.14, hy + R * 0.6)], (255, 255, 255), OL, 0.006)
+    for s in (-1, 1):
+        cv.ell(fx + s * R * 0.62, hy + R * 0.25, R * 0.14, R * 0.09, (236, 140, 170), None, 0)
+
+
+def head_eagle(cv, sp, p, hx, hy, R):
+    t = p['turn']
+    back = p['back'] > 0.5
+    wh = (252, 250, 246)
+    # white head with a few feather spikes at the back
+    for j in range(4):
+        a = math.pi * (0.85 + 0.12 * j)
+        cv.poly([(hx + math.cos(a) * R * 0.7, hy + math.sin(a) * R * 0.7 - R * 0.1), (hx + math.cos(a) * R * 1.3 - t * R * 0.3, hy + math.sin(a) * R * 1.15),
+                 (hx + math.cos(a + 0.3) * R * 0.8, hy + math.sin(a + 0.3) * R * 0.8)], wh, OL, 0.012)
+    cv.ell(hx, hy, R * 0.95, R, wh, OL, 0.022)
+    if sp.get('acc') == 'cap' and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
+        # traffic police cap: navy crown, black visor, gold badge
+        cv.poly([(hx - R * 0.95, hy - R * 0.55), (hx + R * 0.95, hy - R * 0.55), (hx + R * 1.15, hy - R * 1.15), (hx - R * 1.15, hy - R * 1.15)],
+                (40, 58, 120), OL, 0.016)
+        cv.poly([(hx - R * 0.95, hy - R * 0.62), (hx + R * 0.95, hy - R * 0.62), (hx + R * 0.95, hy - R * 0.5), (hx - R * 0.95, hy - R * 0.5)],
+                (250, 250, 250), None, 0)
+        if not back:
+            cv.poly([(hx - R * 0.85 + t * R * 0.3, hy - R * 0.55), (hx + R * 0.85 + t * R * 0.3, hy - R * 0.55), (hx + R * 0.6 + t * R * 0.5, hy - R * 0.32),
+                     (hx - R * 0.6 + t * R * 0.5, hy - R * 0.32)], (30, 30, 36), OL, 0.012)
+            cv.circ(hx + t * R * 0.3, hy - R * 0.86, R * 0.16, (250, 200, 50), OL, 0.01, 10)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    eyes(cv, sp, p, hx, hy - R * 0.12, R * 0.4, R * 0.24)
+    # thick brows give the eagle his serious police look (still follow the expression)
+    brows(cv, sp, p, hx, hy - R * 0.44, R * 0.42, R * 0.24)
+    # big yellow hooked beak
+    beak = (250, 196, 50)
+    cv.poly([(fx - R * 0.3, hy + R * 0.12), (fx + R * 0.3, hy + R * 0.12), (fx + R * 0.32, hy + R * 0.4),
+             (fx + R * 0.1, hy + R * 0.78), (fx - R * 0.02, hy + R * 0.62), (fx - R * 0.28, hy + R * 0.42)], beak, OL, 0.014)
+    cv.line([(fx - R * 0.22, hy + R * 0.44), (fx + R * 0.24, hy + R * 0.44)], shade(beak, 0.7), R * 0.05)
+    if p['mouth'] in ('o', 'wow', 'grin', 'laugh', 'talk'):
+        cv.poly([(fx - R * 0.2, hy + R * 0.48), (fx + R * 0.22, hy + R * 0.48), (fx, hy + R * 0.62)], (120, 40, 40), None, 0)
+
+
+def draw_wing(cv, sp, k, s, cx, shY, e, h, hipY, bwx):
+    """bat membrane / eagle feather wing from the shoulder along the arm, back to the waist"""
+    hip = (cx + s * bwx * 0.45, hipY - sp['bodyH'] * 0.2)
+    if k == 'bat':
+        mc = (82, 64, 112)
+        dx, dy = h[0] - e[0], h[1] - e[1]
+        L = math.hypot(dx, dy) + 1e-6
+        ux, uy = dx / L, dy / L
+        ext = 0.3 + 0.7 * clamp((shY - h[1] + 0.1) / 0.4)
+        f1 = (h[0] + ux * 0.3 * ext, h[1] + uy * 0.3 * ext)
+        ox, oy = s * 0.75, 0.66 if ext > 0.6 else 0.2
+        f2 = (h[0] + ox * 0.36 * ext, h[1] + oy * 0.36 * ext)
+        mid = ((h[0] + hip[0]) / 2, (h[1] + hip[1]) / 2)
+        f3 = (mid[0] + s * 0.3 * ext, mid[1] + 0.1 * ext)
+        def sc(a, b):
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            return (lerp(m[0], h[0], 0.25), lerp(m[1], h[1], 0.25))
+        pts = [(cx + s * bwx * 0.4, shY), e, h, f1, sc(f1, f2), f2, sc(f2, f3), f3, sc(f3, hip), hip]
+        cv.poly(pts, mc, OL, 0.014)
+        for f in (f1, f2, f3):
+            cv.line([h, f], shade(mc, 0.7), 0.014)
+    else:
+        fc = shade(sp['fur'], 0.85)
+        pts = [(cx + s * bwx * 0.4, shY), e, h]
+        for j in range(1, 5):
+            u = j / 4.0
+            bx = lerp(h[0], hip[0], u)
+            by = lerp(h[1], hip[1], u)
+            dx, dy = h[0] - e[0], h[1] - e[1]
+            L = math.hypot(dx, dy) + 1e-6
+            pts.append((bx + dx / L * 0.12, by + dy / L * 0.12))
+            pts.append((lerp(bx, cx, 0.08), lerp(by, (shY + hipY) / 2, 0.08)))
+        cv.poly(pts, fc, OL, 0.014)
+        # feather fingers at the wing tip
+        dx, dy = h[0] - e[0], h[1] - e[1]
+        a0 = math.atan2(dy, dx)
+        for j in (-1, 0, 1):
+            a = a0 + j * 0.35
+            cv.ell(h[0] + math.cos(a) * 0.12, h[1] + math.sin(a) * 0.12, 0.13, 0.045, shade(sp['fur'], 0.7), OL, 0.01, a)
+
+
+HEADS.update(goat=head_goat, bat=head_bat, eagle=head_eagle, cloud=None)

@@ -20,7 +20,29 @@ def glow_at(cv, glow, x, y, r_local, col):
     glow.append((P[0], P[1], r_local * cv.sf() * K, col))
 
 # ======================================================================= background
+def draw_cave_background(cv, loc, t):
+    """inside a mountain cave (EP015): dark violet rock all around, rough rock humps far back, dark stony floor"""
+    for i in range(12):
+        ya, yb = lerp(-1600, H0 + 2, i / 12), lerp(-1600, H0 + 2, (i + 1) / 12) + 1
+        cv.poly([(-3000, ya), (4300, ya), (4300, yb), (-3000, yb)], mix((22, 18, 40), (58, 46, 84), i / 12), None, 0)
+    pts = [proj(x, 75, h * 0.9)[:2] for x, h in loc.hills]
+    pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
+    cv.poly(pts, (50, 40, 74), None, 0)
+    pts = [proj(x, 45, h * 0.8)[:2] for x, h in loc.canopy]
+    pts = [(pts[0][0], H0 + 60)] + pts + [(pts[-1][0], H0 + 60)]
+    cv.poly(pts, (44, 36, 64), None, 0)
+    depths = [40, 20, 12, 8, 5, 3, 1.0]
+    prev = H0 - 4
+    for i, D in enumerate(depths):
+        y = proj(0, D, 0)[1]
+        cv.poly([(-3000, prev), (4300, prev), (4300, y + 1), (-3000, y + 1)], mix((62, 52, 80), (96, 82, 104), i / 6), None, 0)
+        prev = y
+    cv.poly([(-3000, prev), (4300, prev), (4300, 3000), (-3000, 3000)], (96, 82, 104), None, 0)
+
+
 def draw_background(cv, loc, t):
+    if loc.ground == 'cave':
+        return draw_cave_background(cv, loc, t)
     sk = SKIES[loc.sky]
     bands = sk['bands'] + [(H0 + 2, sk['bands'][-1][1])]
     for i in range(len(bands) - 1):
@@ -62,6 +84,23 @@ def draw_background(cv, loc, t):
         nt = 0.45 if loc.sky == 'night' else 1.0
         hc = mix(hc, shade((196, 120, 90), nt), 0.7)
         cc = mix(cc, shade((176, 100, 74), nt), 0.75)
+    if loc.ground == 'dry':
+        hc = mix(hc, (196, 170, 120), 0.65)
+        cc = mix(cc, (160, 140, 84), 0.6)
+    if loc.ground == 'rocky':
+        hc = mix(hc, (130, 126, 130), 0.55)
+        cc = mix(cc, (104, 112, 96), 0.45)
+    if loc.ground == 'cloudland':
+        # far banks of big fluffy clouds instead of hills / forest
+        hc = (246, 238, 252) if loc.sky != 'sunset' else (252, 214, 214)
+        cc = (236, 230, 250) if loc.sky != 'sunset' else (246, 200, 206)
+        for ph, Dd, base, amp in ((0.0, 75, 20, 6.0), (1.7, 45, 11, 3.0)):
+            for x in range(-120, 121, 9 if Dd > 50 else 5):
+                h = base + amp * math.sin(x * 0.11 + ph + loc.seed)
+                bx, by, sc_ = proj(x, Dd, h)
+                c = hc if Dd > 50 else cc
+                cv.circ(bx, by + sc_ * 2.0, sc_ * (5.5 if Dd > 50 else 3.4), shade(c, 0.95), None, 0, 20)
+                cv.circ(bx, by + sc_ * 1.6, sc_ * (5.0 if Dd > 50 else 3.0), c, None, 0, 20)
     pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
     pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
     cv.poly(pts, hc, None, 0)
@@ -93,6 +132,13 @@ def draw_background(cv, loc, t):
         gcols = [mix(c, (210, 168, 116) if loc.sky != 'night' else (90, 70, 70), 0.85) for c in gcols]
     elif loc.ground == 'tea':
         gcols = [mix(c, (120, 160, 70), 0.35) for c in gcols]
+    elif loc.ground == 'dry':
+        gcols = [mix(c, (206, 170, 110) if loc.sky != 'night' else (90, 76, 60), 0.78) for c in gcols]
+    elif loc.ground == 'rocky':
+        gcols = [mix(c, (140, 132, 122) if loc.sky != 'night' else (60, 60, 70), 0.72) for c in gcols]
+    elif loc.ground == 'cloudland':
+        base = {'day': (214, 226, 250), 'sunset': (246, 206, 214), 'night': (110, 120, 176)}.get(loc.sky, (214, 226, 250))
+        gcols = [shade(base, 1.0 - 0.025 * i) for i in range(len(gcols))]
     depths = [40, 20, 12, 8, 5, 3, 1.0]
     prev = H0 - 4
     for D, c in zip(depths, gcols):
@@ -168,6 +214,8 @@ def far_pine(cv, loc, x, D, h, r):
 
 
 def far_tint(loc, c, k=0.35):
+    if loc.ground == 'dry' and c[1] > c[0] + 20:
+        c = mix(c, (176, 150, 80), 0.6)
     tgt = (120, 160, 130) if loc.sky in ('day', 'rainy') else ((170, 130, 120) if loc.sky == 'sunset' else (40, 60, 80))
     return mix(c, tgt, k)
 
@@ -200,7 +248,25 @@ def far_palm(cv, loc, x, D, h, r, t):
 
 def grass_tuft(cv, x, D, r, loc):
     frame(cv, x, D)
-    if loc.ground == 'clouds':
+    if loc.ground == 'cave':
+        c = (120, 104, 124)
+        cv.ell(0, -0.03, 0.07 + r * 0.06, 0.04 + r * 0.02, c, None, 0)
+        cv.ell(0.14, -0.02, 0.04, 0.025, shade(c, 0.85), None, 0)
+        cv.pop()
+        return
+    if loc.ground in ('dry', 'rocky'):
+        if loc.ground == 'rocky' and r < 0.5:
+            c = (150, 144, 140) if loc.sky != 'night' else (80, 80, 90)
+            cv.ell(0, -0.04, 0.12 + r * 0.1, 0.06, c, OL, 0.012)
+            cv.pop()
+            return
+        c = mix((196, 168, 90), (170, 140, 70), r) if loc.ground == 'dry' else (110, 140, 70)
+        for j in range(4):
+            a = -0.7 + j * 0.45
+            cv.line([(j * 0.04 - 0.06, 0), (j * 0.04 - 0.06 + math.sin(a) * 0.2, -0.1 - r * 0.06)], c, 0.022)
+        cv.pop()
+        return
+    if loc.ground in ('clouds', 'cloudland'):
         c = (255, 255, 255) if loc.sky != 'night' else (150, 166, 206)
         k = math.sin(r * 9 + D) * 0.2
         for j, (ox, rr) in enumerate(((-0.35, 0.28), (0.0, 0.38), (0.35, 0.26))):
@@ -1232,7 +1298,10 @@ def overlay_weather(cv, loc, t, glow):
             y = y0 + ((ph * (y1 - y0) + t * sp) % (y1 - y0))
             r = rng.uniform(1.4, 3.4)
             cv.circ(x, y, r, (255, 255, 255), None, 0, 8)
-    if loc.rain:
+    rn = loc.rain
+    if isinstance(rn, (list, tuple)):
+        rn = any(a <= t < b for (a, b) in rn)
+    if rn:
         rng = random.Random(int(t * 30))
         x0, y0, x1, y1 = -200, CAM.cy - 400 / CAM.Z, 1480, CAM.cy + 400 / CAM.Z
         for i in range(160):
@@ -4234,3 +4303,483 @@ def el_fireworks(e, t):
                 if u < 0.25:
                     cv.circ(p[0], p[1], p[2] * 1.2 * (1 - u * 4), (255, 250, 220), None, 0, 16)
     return [('stand', D, fn)]
+
+
+# ======================================================================= cloud kingdom kit (EP015)
+def _win(t, wins):
+    for w in wins or ():
+        if w[0] <= t < w[1]:
+            return w
+    return None
+
+
+def _grow(t, w, dur=None):
+    """0..1 progress of a (t0, t1) window (1 after it)"""
+    if not w:
+        return 0.0
+    a, b = w[0], w[1]
+    return clamp((t - a) / max(1e-6, b - a))
+
+
+# ---------------------------------------------------------------- dry jungle
+@element('cracks')
+def el_cracks(e, t):
+    """cracked dry earth patch (decal) x, D, r; wet=t -> darkens and the cracks fade (rain)"""
+    def fn(cv, g):
+        r = e.get('r', 2.0)
+        rng = random.Random(e['seed'])
+        wet = clamp((t - e['wet']) / 3.0) if e.get('wet') is not None else 0.0
+        col = mix((150, 112, 70), (110, 90, 60), wet)
+        for k in range(14):
+            x0 = e['x'] + rng.uniform(-r, r)
+            D0 = e['D'] + rng.uniform(-r * 0.45, r * 0.45)
+            pts = [(x0, D0)]
+            for j in range(4):
+                x0 += rng.uniform(-0.5, 0.5)
+                D0 += rng.uniform(-0.25, 0.25)
+                pts.append((x0, D0))
+            P = [proj(x, D)[:2] for x, D in pts]
+            cv.line(P, mix(col, (150, 120, 80), wet), max(1.0, proj(x0, D0)[2] * 0.03 * (1 - wet * 0.7)))
+    return [('decal', e['D'] + 0.3, fn)]
+
+
+@element('dry_tree')
+def el_dry_tree(e, t):
+    """thirsty bare tree with a few brown leaves (solid r 0.4); green=t -> a big green crown grows back in 2.5 s"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        tc = (120, 86, 56)
+        cv.poly([(-0.32, 0.02), (0.32, 0.02), (0.18, -2.6), (-0.18, -2.6)], tc, OL, 0.03)
+        for (sx, y0, x1, y1) in ((-1, -2.2, -1.4, -3.4), (1, -2.4, 1.3, -3.6), (-1, -2.6, -0.5, -3.9), (1, -2.0, 1.6, -2.8)):
+            cv.line([(0, y0), (x1, y1)], tc, 0.12)
+            cv.line([(x1 * 0.7, (y0 + y1) / 2 - 0.2), (x1 * 0.9, y1 - 0.4)], tc, 0.06)
+        u = clamp((t - e['green']) / 2.5) if e.get('green') is not None else 0.0
+        if u > 0:
+            for j, (ox, oy, r) in enumerate(((-1.2, -3.4, 1.1), (1.2, -3.5, 1.2), (0, -4.1, 1.4), (-0.4, -3.0, 0.9), (0.6, -3.0, 0.9))):
+                cv.circ(ox, oy, r * u, LEAF[j % 4], OL, 0.03, 20)
+            for j in range(5):
+                if u > 0.8:
+                    cv.circ(-1.0 + j * 0.5, -3.2 - (j % 2) * 0.7, 0.12, (240, 110, 130), OL, 0.012, 10)
+        else:
+            rng = random.Random(e['seed'])
+            for k in range(6):
+                cv.ell(rng.uniform(-1.3, 1.3), rng.uniform(-3.7, -2.6), 0.13, 0.07, (170, 120, 60), OL, 0.01, rng.uniform(-1, 1))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('wilt')
+def el_wilt(e, t):
+    """small plant: drooping and brown, green=t -> stands up green in 2 s. plant='banana'|'flower'|'bush'"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        u = clamp((t - e['green']) / 2.0) if e.get('green') is not None else 0.0
+        kind = e.get('plant', 'banana')
+        stem = mix((150, 120, 70), (80, 140, 60), u)
+        leaf = mix((176, 140, 70), (70, 170, 70), u)
+        if kind == 'banana':
+            cv.poly([(-0.12, 0.02), (0.12, 0.02), (0.08, -1.6), (-0.08, -1.6)], stem, OL, 0.02)
+            for j, sx in enumerate((-1, 1, -1, 1)):
+                droop = lerp(1.2, 0.2, u)
+                tip = (sx * (0.9 - 0.1 * j), -1.6 + droop * 0.9 - 0.25 * j)
+                cv.poly(qbez((0, -1.55), (sx * 0.5, -2.1 + droop * 0.6), tip, 10) + qbez(tip, (sx * 0.4, -1.8 + droop * 0.7), (0, -1.45), 10),
+                        shade(leaf, 1 + 0.06 * j), OL, 0.016)
+            if u > 0.5:
+                for k in range(4):
+                    cv.ell(0.22 + 0.05 * k, -1.3 + k * 0.06, 0.05, 0.12, (250, 210, 60), OL, 0.008, -0.6)
+        elif kind == 'flower':
+            bend = lerp(0.6, 0.0, u)
+            top = (bend * 0.35, -0.6 + bend * 0.25)
+            cv.line(qbez((0, 0), (0, -0.4), top, 8), stem, 0.035)
+            fc = mix((150, 110, 80), (240, 90, 140), u)
+            for k in range(5):
+                a = k * 1.256
+                cv.circ(top[0] + math.cos(a) * 0.08, top[1] + math.sin(a) * 0.08, 0.06, fc, OL, 0.008, 10)
+            cv.circ(top[0], top[1], 0.05, (250, 210, 60), OL, 0.008, 10)
+        else:
+            for k in range(5):
+                a = -0.9 + k * 0.45
+                cv.line(qbez((0, 0), (math.sin(a) * 0.2, -0.3), (math.sin(a) * (0.5 + 0.2 * (1 - u)), -0.55 * (0.5 + 0.5 * u)), 8), leaf, 0.05)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('riverbed')
+def el_riverbed(e, t):
+    """empty cracked river bed across the scene from D0 to D1 (decal); fill=(t0, t1) -> water flows in from the left
+    and it becomes a moving river (flow). Counts as WATER for the logic check once it fills."""
+    def fn(cv, g):
+        D0, D1 = e['D0'], e['D1']
+        ground_poly(cv, [(-60, D0 - 0.3), (60, D0 - 0.3), (60, D1 + 0.3), (-60, D1 + 0.3)], (176, 140, 92))
+        ground_poly(cv, [(-60, D0), (60, D0), (60, D1), (-60, D1)], (150, 116, 76))
+        rng = random.Random(e['seed'])
+        for k in range(26):
+            x = rng.uniform(-25, 25)
+            D = rng.uniform(D0 + 0.2, D1 - 0.2)
+            cv.line([proj(x, D)[:2], proj(x + rng.uniform(0.3, 0.9), D + rng.uniform(-0.2, 0.2))[:2]], (110, 84, 56), max(1.0, proj(x, D)[2] * 0.025))
+        fw = e.get('fill')
+        if fw and t >= fw[0]:
+            u = clamp((t - fw[0]) / max(0.1, fw[1] - fw[0]))
+            xr = lerp(-30, 60, u)
+            pts = [(-60, D0), (xr, D0)] + [(xr + 0.6 * math.sin(k * 1.3 + t * 3), lerp(D0, D1, k / 6)) for k in range(7)] + [(-60, D1)]
+            ground_poly(cv, pts, (74, 152, 204))
+            fl = e.get('flow', 0.9)
+            for k in range(50):
+                x = ((rng.uniform(-30, 30) + t * fl * 2.0) % 60) - 30
+                if x > xr:
+                    continue
+                D = rng.uniform(D0 + 0.15, D1 - 0.15)
+                cv.line([proj(x, D)[:2], proj(x + 0.5, D)[:2]], (214, 238, 252), max(1.0, proj(x, D)[2] * 0.03), cap=False)
+    return [('decal', e['D1'] + 0.5, fn)]
+
+
+@element('puddle')
+def el_puddle(e, t):
+    """rain puddle (decal) that grows during grow=(t0, t1); rain ripples while it rains (ripple=[(t0,t1)])"""
+    def fn(cv, g):
+        u = _grow(t, e.get('grow')) if e.get('grow') else 1.0
+        if u <= 0:
+            return
+        r = e.get('r', 0.8) * u
+        ground_poly(cv, circle_pts(e['x'], e['D'], r, 30) and [(e['x'] + r * math.cos(a), e['D'] + r * 0.45 * math.sin(a)) for a in [i * math.pi / 15 for i in range(30)]],
+                    (110, 170, 214))
+        if _win(t, e.get('ripple')):
+            rng = random.Random(e['seed'])
+            for k in range(5):
+                ph = (t * 1.4 + k * 0.21) % 1.0
+                cx, cD = e['x'] + rng.uniform(-r * 0.6, r * 0.6), e['D'] + rng.uniform(-r * 0.2, r * 0.2)
+                cv.line([proj(cx + ph * 0.3 * math.cos(a), cD + ph * 0.12 * math.sin(a))[:2] for a in [i * math.pi / 8 for i in range(17)]],
+                        mix((220, 240, 255), (110, 170, 214), ph), 1.2)
+    return [('decal', e['D'] + 0.5, fn)]
+
+
+# ---------------------------------------------------------------- cloud city
+CLOUD_W = (252, 250, 255)
+CLOUD_S = (226, 222, 244)
+
+
+def puff_blob(cv, puffs, col=CLOUD_W, ol=True, w=0.03):
+    if ol:
+        for (ox, oy, r) in puffs:
+            cv.circ(ox, oy, r + w, OL, None, 0, 22)
+    for (ox, oy, r) in puffs:
+        cv.circ(ox, oy, r, col, None, 0, 22)
+
+
+@element('cloud_castle')
+def el_cloud_castle(e, t):
+    """fluffy cloud palace: cloud towers with blue cone roofs, golden flags and round windows (background, D 16-30)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        roof = e.get('roof', (110, 150, 230))
+        for (tx, th, tw) in ((-3.2, 5.0, 1.0), (3.2, 5.4, 1.0), (0.0, 7.6, 1.4), (-1.7, 4.0, 0.9), (1.8, 4.2, 0.9)):
+            cv.poly([(tx - tw, 0.05), (tx + tw, 0.05), (tx + tw, -th), (tx - tw, -th)], CLOUD_W, OL, 0.035)
+            puff_blob(cv, [(tx - tw * 0.8, -th, tw * 0.45), (tx, -th - 0.1, tw * 0.55), (tx + tw * 0.8, -th, tw * 0.45)])
+            cv.poly([(tx - tw * 0.95, -th - 0.3), (tx + tw * 0.95, -th - 0.3), (tx, -th - 2.0 - tw)], roof, OL, 0.03)
+            cv.line([(tx, -th - 2.0 - tw), (tx, -th - 2.7 - tw)], (120, 90, 60), 0.05)
+            wv = math.sin(t * 4 + tx) * 0.1
+            cv.poly([(tx, -th - 2.7 - tw), (tx + 0.7, -th - 2.55 - tw + wv), (tx, -th - 2.4 - tw)], (250, 200, 50), OL, 0.015)
+            for k in range(2):
+                cv.circ(tx, -th * (0.35 + 0.35 * k), tw * 0.28, (120, 170, 230), OL, 0.02, 16)
+                cv.circ(tx - tw * 0.08, -th * (0.35 + 0.35 * k) - tw * 0.08, tw * 0.08, (230, 244, 255), None, 0, 8)
+        cv.poly(ell_pts(0, 0.05, 1.0, 1.7, 0, 24, math.pi, 2 * math.pi) + [(1.0, 0.05), (-1.0, 0.05)], (250, 210, 120), OL, 0.03)
+        puff_blob(cv, [(-4.5 + k * 1.5, 0.1 - (k % 2) * 0.2, 0.8) for k in range(7)])
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cloud_house')
+def el_cloud_house(e, t):
+    """little round cloud house with a coloured door + window (solid r 1.3)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        dc = e.get('door', (250, 160, 190))
+        puff_blob(cv, [(-1.0, -0.8, 0.8), (1.0, -0.8, 0.8), (0, -1.5, 1.1), (-0.5, -0.5, 0.7), (0.5, -0.5, 0.7), (0, -2.4, 0.6)])
+        cv.poly(ell_pts(0, 0.02, 0.4, 0.9, 0, 18, math.pi, 2 * math.pi) + [(0.4, 0.02), (-0.4, 0.02)], dc, OL, 0.02)
+        cv.circ(0.22, -0.4, 0.05, (250, 210, 60), None, 0, 8)
+        cv.circ(-0.85, -1.2, 0.3, (130, 180, 236), OL, 0.02, 16)
+        cv.line([(-1.15, -1.2), (-0.55, -1.2)], OL, 0.015)
+        if e.get('lit'):
+            glow_at(cv, g, -0.85, -1.2, 0.5, (255, 230, 150))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cloud_tramp')
+def el_cloud_tramp(e, t):
+    """bouncy cloud cushion (top at h 0.45); bounce=[(t0,t1)] squashes it. Characters hop on it (rise to h 0.45)."""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        sq = 1.0
+        w = _win(t, e.get('bounce'))
+        if w:
+            u = (t - w[0]) / (w[1] - w[0])
+            sq = 1 - 0.35 * math.sin(math.pi * u)
+        cv.push()
+        cv.sc(1 + (1 - sq) * 0.4, sq)
+        col = e.get('color', (250, 236, 250))
+        puff_blob(cv, [(-1.0, -0.25, 0.35), (-0.5, -0.32, 0.4), (0.0, -0.34, 0.42), (0.5, -0.32, 0.4), (1.0, -0.25, 0.35)], col)
+        cv.ell(0, -0.45, 1.05, 0.12, shade(col, 1.04), None, 0)
+        cv.pop()
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('rain_fountain')
+def el_rain_fountain(e, t):
+    """cloud-city fountain: a small happy cloud on a pillar rains into a round basin (solid r 0.8)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        on = e.get('dry') is None or t >= e['dry']
+        if e.get('dry') is not None and e.get('wet') is not None:
+            on = t >= e['wet']
+        cv.ell(0, -0.1, 1.0, 0.28, (230, 226, 246), OL, 0.025)
+        cv.ell(0, -0.22, 0.85, 0.18, (120, 180, 230) if on else (210, 206, 226), None, 0)
+        cv.poly([(-0.12, -0.25), (0.12, -0.25), (0.1, -2.0), (-0.1, -2.0)], (236, 232, 250), OL, 0.02)
+        puff_blob(cv, [(-0.45, -2.3, 0.3), (0, -2.5, 0.42), (0.45, -2.3, 0.3)], (252, 252, 255) if on else (196, 196, 210))
+        cv.circ(-0.13, -2.45, 0.04, OL, None, 0, 8)
+        cv.circ(0.13, -2.45, 0.04, OL, None, 0, 8)
+        if on:
+            cv.line(qbez((-0.12, -2.3), (0, -2.22), (0.12, -2.3), 6), OL, 0.02)
+            for k in range(10):
+                x = -0.5 + k * 0.11
+                ph = (t * 2.0 + k * 0.37) % 1.0
+                y = -2.2 + ph * 1.9
+                cv.line([(x, y), (x, y + 0.12)], (110, 170, 236), 0.025)
+        else:
+            cv.line(qbez((-0.12, -2.25), (0, -2.33), (0.12, -2.25), 6), OL, 0.02)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cloud_arch')
+def el_cloud_arch(e, t):
+    """big puffy cloud gate with a sign (solid at the two legs, x +- 2.2)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        for sx in (-1, 1):
+            cv.poly([(sx * 2.2 - 0.45, 0.05), (sx * 2.2 + 0.45, 0.05), (sx * 2.2 + 0.35, -3.2), (sx * 2.2 - 0.35, -3.2)], CLOUD_W, OL, 0.03)
+            puff_blob(cv, [(sx * 2.2, -0.2, 0.55)])
+        puff_blob(cv, [(-2.3 + k * 0.77, -3.6 - 0.35 * math.sin(math.pi * k / 6), 0.6) for k in range(7)])
+        txt = e.get('text', 'CLOUD CITY')
+        cv.poly([(-1.7, -3.4), (1.7, -3.4), (1.7, -4.1), (-1.7, -4.1)], (130, 180, 240), OL, 0.025)
+        cv.text(0, -3.75, txt, min(0.36, 3.0 / max(1, len(txt)) * 1.2), (255, 255, 255))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('sky_gap')
+def el_sky_gap(e, t):
+    """hole in the cloud floor (decal): blue sky and the tiny green jungle far below. Open sky for the logic check."""
+    def fn(cv, g):
+        r, rd = e.get('r', 2.0), e.get('rd', 0.9)
+        pts = [(e['x'] + r * math.cos(a), e['D'] + rd * math.sin(a)) for a in [i * math.pi / 20 for i in range(40)]]
+        ground_poly(cv, pts, (150, 200, 240))
+        in_ = [(e['x'] + r * 0.75 * math.cos(a), e['D'] + rd * 0.6 * math.sin(a) + rd * 0.15) for a in [i * math.pi / 20 for i in range(40)]]
+        ground_poly(cv, in_, (110, 170, 90) if not e.get('dry') else (190, 160, 100))
+        rng = random.Random(e['seed'])
+        for k in range(9):
+            a = rng.uniform(0, 2 * math.pi)
+            q = rng.uniform(0, 0.6)
+            x, D = e['x'] + r * q * math.cos(a), e['D'] + rd * q * math.sin(a) * 0.6 + rd * 0.15
+            P = proj(x, D)
+            cv.circ(P[0], P[1], max(1.0, P[2] * 0.08), (60, 120, 60) if not e.get('dry') else (140, 110, 70), None, 0, 8)
+        for k in range(40):
+            a = k * math.pi / 20
+            P = proj(e['x'] + r * math.cos(a), e['D'] + rd * math.sin(a))
+            cv.circ(P[0], P[1] - P[2] * 0.05, P[2] * 0.22, CLOUD_W, None, 0, 12)
+    return [('decal', e['D'] + e.get('rd', 0.9) + 0.2, fn)]
+
+
+@element('cloud_bridge')
+def el_cloud_bridge(e, t):
+    """thin fluffy cloud bridge from x0 to x1 at depth D (walkable over a sky_gap); wobble=[(t0,t1)]"""
+    def fn(cv, g):
+        x0, x1, D, w = e['x0'], e['x1'], e['D'], e.get('w', 1.2)
+        wb = 0.05 * math.sin(t * 10) if _win(t, e.get('wobble')) else 0.0
+        n = int((x1 - x0) / 0.35) + 1
+        for k in range(n + 1):
+            x = x0 + (x1 - x0) * k / n
+            P = proj(x, D + wb, 0)
+            cv.circ(P[0], P[1], P[2] * w * 0.42, OL, None, 0, 14)
+        for k in range(n + 1):
+            x = x0 + (x1 - x0) * k / n
+            P = proj(x, D + wb, 0)
+            cv.circ(P[0], P[1], P[2] * w * 0.4, CLOUD_W, None, 0, 14)
+    return [('decal', e['D'] + e.get('w', 1.2), fn)]
+
+
+# ---------------------------------------------------------------- black hill + cave
+@element('rock_cave_mouth')
+def el_rock_cave_mouth(e, t):
+    """dark-grey rocky cliff with a big black cave entrance (background-ish, D 12-20, solid wide)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        rc = (92, 88, 100)
+        cv.poly([(-9, 0.05), (-8, -4.5), (-5.5, -7.2), (-2, -8.6), (2.4, -8.2), (5.8, -6.6), (8.4, -4.2), (9.4, 0.05)], rc, OL, 0.05)
+        for (ox, oy, r) in ((-6, -2.4, 1.6), (6.2, -2.6, 1.8), (-3.8, -6.0, 1.4), (3.6, -6.1, 1.5)):
+            cv.line(qbez((ox - r, oy + r * 0.3), (ox, oy - r * 0.4), (ox + r, oy + r * 0.2), 10), shade(rc, 0.82), 0.06)
+        cv.poly(ell_pts(0, 0.05, 2.7, 3.7, 0, 30, math.pi, 2 * math.pi) + [(2.7, 0.05), (-2.7, 0.05)], (16, 12, 24), OL, 0.04)
+        cv.poly(ell_pts(0, 0.05, 1.8, 2.7, 0, 24, math.pi, 2 * math.pi) + [(1.8, 0.05), (-1.8, 0.05)], (8, 6, 14), None, 0)
+        for j in range(7):
+            ix = -2.1 + j * 0.7
+            yy = -3.7 * math.sqrt(max(0, 1 - (ix / 2.7) ** 2))
+            cv.poly([(ix - 0.15, yy), (ix + 0.15, yy), (ix, yy + 0.45 + 0.2 * (j % 2))], shade(rc, 0.8), OL, 0.012)
+        # moss + a crystal glint from inside
+        for k in range(5):
+            cv.ell(-7 + k * 3.4, -0.2, 0.9, 0.25, (90, 130, 70), None, 0)
+        pul = 0.6 + 0.4 * math.sin(t * 1.6)
+        glow_at(cv, g, 0, -1.0, 0.45 * pul, (170, 110, 255))
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+CRYS = [(150, 110, 255), (90, 200, 255), (255, 120, 210), (120, 240, 200)]
+
+
+def crystal_cluster(cv, g, sc_, col, t, seed):
+    rng = random.Random(seed)
+    for k in range(5):
+        a = -0.6 + k * 0.3 + rng.uniform(-0.1, 0.1)
+        L = (0.9 + rng.uniform(0, 0.9)) * (1.3 if k == 2 else 1.0)
+        w = 0.16 + rng.uniform(0, 0.06)
+        bx = (k - 2) * 0.15
+        tip = (bx + math.sin(a) * L, -math.cos(a) * L)
+        ca, sa = math.cos(a), math.sin(a)
+        pts = [(bx - w * ca, -w * sa * 0.2), (bx + w * ca, w * sa * 0.2), (tip[0] + w * ca * 0.8, tip[1] + w * 0.4), tip, (tip[0] - w * ca * 0.8, tip[1] + w * 0.4)]
+        cv.poly(pts, mix(col, (255, 255, 255), 0.15 + 0.1 * (k % 2)), shade(col, 0.6), 0.02)
+        cv.line([(bx, 0), (tip[0] - w * ca * 0.3, tip[1] + w * 0.4)], mix(col, (255, 255, 255), 0.6), 0.03)
+    pul = 0.7 + 0.3 * math.sin(t * 1.5 + seed)
+    glow_at(cv, g, 0, -0.8, 0.38 * pul, col)
+
+
+@element('crystal')
+def el_crystal(e, t):
+    """glowing crystal cluster (solid r 0.4*scale); color index or rgb"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        col = e.get('color', 0)
+        col = CRYS[col % 4] if isinstance(col, int) else col
+        crystal_cluster(cv, g, s, col, t, e['seed'])
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('stalagmite')
+def el_stalagmite(e, t):
+    """rock spike rising from the cave floor (solid r 0.35)"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        h = e.get('h', 1.6)
+        rc = (110, 94, 118)
+        cv.poly([(-0.45, 0.03), (0.45, 0.03), (0.12, -h * 0.8), (0.0, -h), (-0.14, -h * 0.75)], rc, OL, 0.025)
+        cv.line([(-0.15, -0.1), (-0.05, -h * 0.7)], shade(rc, 1.2), 0.05)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('cave_back')
+def el_cave_back(e, t):
+    """back wall of the crystal cave (place far, D 15-22): rock wall, glowing crystal veins, a ceiling band with
+    stalactites at the top and water drops falling from them"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        rc = (66, 54, 88)
+        cv.poly([(-45, 0.05), (45, 0.05), (45, -30), (-45, -30)], rc, None, 0)
+        rng = random.Random(e['seed'])
+        for k in range(26):
+            cv.circ(rng.uniform(-30, 30), rng.uniform(-9, -1), rng.uniform(1.0, 3.0), shade(rc, rng.uniform(0.9, 1.15)), None, 0, 18)
+        for k in range(e.get('veins', 9)):
+            x = -24 + k * 6 + rng.uniform(-1, 1)
+            y = -rng.uniform(1.0, 6.0)
+            cv.push(); cv.tr(x, y); cv.sc(rng.uniform(0.8, 1.4))
+            crystal_cluster(cv, g, 1.0, CRYS[k % 4], t, e['seed'] + k)
+            cv.pop()
+        cy = -e.get('ceil', 9.5)
+        cv.poly([(-45, cy), (45, cy), (45, -30), (-45, -30)], shade(rc, 0.7), None, 0)
+        for j in range(44):
+            ix = -30 + j * 1.4
+            L = 0.8 + 1.6 * ((j * 7 + 3) % 5) / 5
+            cv.poly([(ix - 0.35, cy), (ix + 0.35, cy), (ix + 0.05, cy + L)], shade(rc, 0.85), OL, 0.03)
+            if j % 5 == 2:
+                ph = (t * 0.5 + j * 0.13) % 1.0
+                cv.ell(ix + 0.05, cy + L + ph * (-cy - L), 0.08, 0.14, (150, 210, 250), None, 0)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('ceiling_rock')
+def el_ceiling_rock(e, t):
+    """low rock overhang (bats hang from its underside at height h); w = half width"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        h, w = e.get('h', 3.2), e.get('w', 2.5)
+        rc = (66, 54, 88)
+        cv.poly([(-w, -h), (-w * 0.6, -h + 0.25), (w * 0.6, -h + 0.25), (w, -h), (w * 1.6, -h - 8), (-w * 1.6, -h - 8)], rc, OL, 0.03)
+        for k in range(int(w * 2)):
+            ix = -w + 0.4 + k * 1.0
+            cv.poly([(ix - 0.18, -h), (ix + 0.18, -h), (ix, -h + 0.35 + 0.2 * (k % 2))], shade(rc, 0.9), OL, 0.015)
+        cv.pop()
+    return [('stand', e['D'] + 0.02, fn)]
+
+
+@element('boulder_wall')
+def el_boulder_wall(e, t):
+    """huge round boulder blocking a hollow in the cave wall (r 1.7*scale). wobble=[(t0,t1)] shakes it,
+    roll=(t0, t1, dx) rolls it sideways out of the way (it turns while it rolls), stays at the end."""
+    def fn(cv, g):
+        s = e.get('scale', 1.0)
+        x = e['x']
+        rot = 0.0
+        rl = e.get('roll')
+        if rl and t >= rl[0]:
+            u = sstep(clamp((t - rl[0]) / (rl[1] - rl[0])))
+            x += rl[2] * u
+            rot = rl[2] * u / (1.7 * s)
+        dx = math.sin(t * 40) * 0.05 if _win(t, e.get('wobble')) else 0.0
+        frame(cv, x + dx, e['D'])
+        cv.sc(s)
+        cv.tr(0, -1.6)
+        cv.rot(rot)
+        rc = (100, 86, 108)
+        cv.ell(0, 0, 1.75, 1.65, rc, OL, 0.04)
+        for (ox, oy, r) in ((-0.6, -0.5, 0.35), (0.5, 0.4, 0.3), (0.7, -0.7, 0.2), (-0.3, 0.8, 0.22)):
+            cv.circ(ox, oy, r, shade(rc, 0.85), None, 0, 14)
+        cv.line([(-1.2, -0.6), (-0.4, -1.3)], shade(rc, 1.2), 0.08)
+        for (ox, oy) in ((0.1, 0.0), (0.9, 0.9)):
+            cv.line([(ox, oy), (ox + 0.4, oy + 0.2), (ox + 0.3, oy + 0.6)], shade(rc, 0.7), 0.03)
+        cv.pop()
+    return [('stand', e['D'], fn)]
+
+
+@element('hollow')
+def el_hollow(e, t):
+    """dark round chamber in the cave wall (behind the boulder); glow=True -> soft blue glow of trapped clouds"""
+    def fn(cv, g):
+        frame(cv, e['x'], e['D'])
+        s = e.get('scale', 1.0)
+        cv.sc(s)
+        cv.poly(ell_pts(0, 0.05, 3.2, 3.4, 0, 30, math.pi, 2 * math.pi) + [(3.2, 0.05), (-3.2, 0.05)], (26, 20, 40), OL, 0.04)
+        cv.poly(ell_pts(0, 0.05, 2.6, 2.8, 0, 26, math.pi, 2 * math.pi) + [(2.6, 0.05), (-2.6, 0.05)], (40, 34, 64), None, 0)
+        if e.get('glow'):
+            glow_at(cv, g, 0, -3.0, 0.35, (150, 190, 255))
+        cv.pop()
+    return [('stand', e['D'], fn)]

@@ -237,6 +237,9 @@ MOODS = {
     'heroic':    dict(bpm=124, key=55, scale='major', lead='brass', drums='march', chords=[0, 5, 9, 7], bass='drive', gain=1.0),
     'bossa':     dict(bpm=98, key=62, scale='major', lead='vibes', drums='bossa', chords=[0, 2, 7, 5], bass='bossa', gain=1.3),
     'party':     dict(bpm=126, key=60, scale='major_pent', lead='steel', drums='four', chords=[0, 9, 5, 7], bass='drive', gain=0.85, stabs=True),
+    # EP015: dreamy sky music + mysterious cave music
+    'dreamy':    dict(bpm=96, key=64, scale='major', lead='bell', drums='bossa', chords=[0, 5, 9, 7], bass='pad', gain=1.1),
+    'cave':      dict(bpm=92, key=50, scale='minor_pent', lead='musicbox', drums='tick', chords=[0, 3, 8, 7], bass='pad', gain=0.95),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -785,6 +788,67 @@ def sfx_sound(name):
     if n == 'slurp':
         t = tt(0.6)
         return bp(noise(len(t)), 600, 2400) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * t)) * np.minimum(1, t * 10) * np.exp(-t * 3) * 0.3
+    if n == 'achoo':
+        # cute little sneeze "ah... ah... CHOO!" (1.1 s): two rising breaths + a bright noise burst
+        out = np.zeros(int(SR * 1.1))
+        for k, (st, d, f0) in enumerate(((0.0, 0.25, 520), (0.32, 0.25, 620))):
+            t = tt(d)
+            f = f0 * (1 + 0.5 * t / d)
+            sig = (np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15 + bp(noise(len(t)), 1500, 4000) * 0.06) * np.sin(np.pi * t / d)
+            j = int(st * SR)
+            out[j:j + len(sig)] += sig
+        t = tt(0.4)
+        f = 900 * np.exp(-t * 3)
+        sig = (bp(noise(len(t)), 1200, 7000) * 0.5 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.25) * np.exp(-t * 9)
+        j = int(0.66 * SR)
+        out[j:j + len(sig)] += sig[:len(out) - j]
+        return out
+    if n == 'thunder':
+        # rumbling thunder with a crack at the start (3 s)
+        t = tt(3.0)
+        x = lp(noise(len(t)), 220) * 3.0
+        env = np.exp(-t * 1.1) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * t) ** 2)
+        crack = hp(noise(len(t)), 1500) * np.exp(-t * 25) * 0.5
+        return (x * env + crack) * 0.6
+    if n == 'rain':
+        # 4 s of steady rain (soft noise + random drop ticks)
+        t = tt(4.0)
+        x = bp(noise(len(t)), 900, 6000) * 0.12
+        r = np.random.default_rng(3)
+        for k in range(120):
+            i0 = int(r.uniform(0, 3.9) * SR)
+            d = tt(0.02)
+            x[i0:i0 + len(d)] += np.sin(2 * np.pi * r.uniform(2000, 4500) * d) * np.exp(-d * 300) * 0.1
+        return x * np.minimum(1, t * 3) * np.minimum(1, (4.0 - t) * 3)
+    if n == 'drip':
+        # water drop "plip" in a cave
+        t = tt(0.3)
+        f = 900 + 1400 * np.exp(-t * 30)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18) * 0.35
+    if n == 'baa':
+        # goat bleat "meh-eh-eh" (0.9 s), shaky vibrato
+        t = tt(0.9)
+        f = (360 + 60 * np.sin(np.pi * t / 0.9)) * (1 + 0.06 * np.sign(np.sin(2 * np.pi * 11 * t)))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+        sig = bp(saw, 400, 2600) + 0.3 * np.sin(ph)
+        return sig * np.minimum(1, t * 20) * np.minimum(1, (0.9 - t) * 6) * 0.3
+    if n == 'screech':
+        # eagle cry "KREEEE" (0.8 s)
+        t = tt(0.8)
+        f = 2300 - 600 * t + 120 * np.sin(2 * np.pi * 18 * t)
+        sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.4 * bp(noise(len(t)), 2000, 5000)
+        return sig * np.minimum(1, t * 30) * np.minimum(1, (0.8 - t) * 5) * 0.16
+    if n == 'echo_ooh':
+        # a voice-like "hello?" hoot repeating with an echo (2.2 s)
+        out = np.zeros(int(SR * 2.2))
+        t = tt(0.4)
+        f = 420 + 160 * np.sin(np.pi * t / 0.4)
+        base = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.4) * 0.3
+        for k in range(4):
+            j = int(k * 0.5 * SR)
+            out[j:j + len(base)] += lp(base, 2400 - k * 500) * (0.75 ** k)
+        return out
     raise ValueError('unknown sfx ' + name)
 
 
@@ -792,7 +856,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'creak', 'scratch', 'slide_up', 'slide_down', 'fail', 'win', 'tada', 'ding', 'sparkle', 'gulp', 'snore', 'buzz',
              'drumroll', 'cymbal', 'zip', 'magic', 'splat', 'tick', 'knock', 'rumble', 'bird', 'ooh', 'laugh', 'cheer',
              'aww', 'giggle', 'step', 'step_heavy', 'bell_big', 'bell_soft', 'trumpet', 'squawk', 'horn', 'train_horn', 'chug', 'bark', 'woof', 'flutter', 'squelch', 'squirt', 'crack', 'crash',
-             'jingle', 'brake', 'fan', 'firework', 'beep', 'bubbles', 'slurp']
+             'jingle', 'brake', 'fan', 'firework', 'beep', 'bubbles', 'slurp',
+             'achoo', 'thunder', 'rain', 'drip', 'baa', 'screech', 'echo_ooh']
 
 
 def build_audio(story, path):
@@ -810,6 +875,8 @@ def build_audio(story, path):
         tr = a.track
         for (t0, t1, pts, st) in tr.mv:
             if st in ('slide', 'leap') or t1 - t0 < 0.2:
+                continue
+            if a.kind == 'cloud':          # floats: no footsteps
                 continue
             if a.kind == 'snake':          # no feet: a soft slither hiss instead of steps
                 mx.add(sfx_sound('slither')[:int(SR * min(t1 - t0, 3.0))], t0, 0.5, 0.0)

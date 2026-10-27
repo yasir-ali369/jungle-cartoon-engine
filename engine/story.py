@@ -308,6 +308,14 @@ class Story:
                     base = (150, 190, 214)
         if loc.ground == 'clouds':
             base = (126, 86, 52)
+        if loc.ground == 'cloudland':
+            base = (206, 196, 232) if loc.sky != 'sunset' else (226, 182, 196)
+        if loc.ground == 'dry':
+            base = (150, 116, 70)
+        if loc.ground == 'rocky':
+            base = (100, 94, 88)
+        if loc.ground == 'cave':
+            base = (52, 42, 62)
         if loc.ground == 'snow':
             base = (190, 206, 230)
             for e in loc.elements:
@@ -602,7 +610,8 @@ class Story:
              'blossom_tree': 0.4, 'acacia': 0.35, 'autumn_tree': 0.45, 'hollow_log': 1.4, 'ruin_wall': 3.0, 'statue': 0.5, 'pillar': 0.35, 'cactus': 0.35, 'scoreboard': 0.9, 'baobab': 1.4, 'pride_rock': 2.4, 'windmill': 0.8, 'hive_cliff': 1.9, 'poster': 0.9, 'drums': 0.8, 'stage': 2.2, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8, 'bell_tower': 1.3, 'traffic_light': 0.15, 'lamp_post': 0.12, 'bench': 1.0, 'building': 3.0,
              'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0, 'sandbags': 1.5, 'palisade': 2.5, 'team_flag': 0.1, 'catapult': 1.0,
              'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
-             'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3}
+             'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3,
+             'dry_tree': 0.4, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
     WET_OK = ('ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
@@ -617,6 +626,15 @@ class Story:
                 gp = e.get('gap')
                 if not (gp and gp[0] < D < gp[1]):
                     return None
+        if loc.ground == 'cloudland':
+            # cloud city: the whole floor is soft walkable cloud - except the holes (sky_gap) not covered by a cloud bridge
+            for e in loc.elements:
+                if e['kind'] == 'cloud_bridge' and e['x0'] - 0.1 < x < e['x1'] + 0.1 and abs(D - e['D']) < e.get('w', 1.2) / 2 + 0.1:
+                    return None
+            for e in loc.elements:
+                if e['kind'] == 'sky_gap' and ((x - e['x']) / e.get('r', 2.0)) ** 2 + ((D - e['D']) / e.get('rd', 0.9)) ** 2 < 0.85:
+                    return 'sky (hole in the clouds)'
+            return None
         if loc.ground == 'clouds':
             # treetop scenes: only decks and rope bridges are solid floor - everything else is open sky
             on = False
