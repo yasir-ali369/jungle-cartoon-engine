@@ -38,9 +38,19 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - **Characters big and clearly visible.** Prefer `medium`/`full`/`close` shots; use wide/`shot_rect`
   only for short establishing moments (≤ 3 s) or when the action truly needs it. Keep zooming in/out
   and changing shots every 2–4 s so the animation stays lively.
+- **HOOK CLARITY (owner's wish, EP018+ - "itni movement hai ke samajh nahi aata kya karna chah raha hai"):** fast is good,
+  CONFUSING is not. The opening must be easy to follow and logical:
+  - Shot 1 (2-3 s): show WHERE we are and WHO the main character is (one clear medium/full shot, title banner on top).
+  - ONE story thread only in the first minute: one main character + one problem. Max 2 characters acting at the same time;
+    everyone else just reacts. No unrelated side gags in the hook.
+  - Show the GOAL as a picture by ~0:20 (poster, letter, map, label on a box) so the viewer always knows what the hero wants.
+  - Every gag is a visible chain: cause -> action -> result -> reaction (hold the reaction ~1 s). No unexplained jumps,
+    nobody appears out of nowhere, nothing happens off-screen.
+  - Cuts every 2-3 s (not faster); the camera follows the main character, it never jumps between unrelated places.
+  - A flash-forward tease is allowed only ONCE, max 3 s, clearly separated (dip to black before and after).
 - **RETENTION FIRST (owner's wish, EP013+ - viewers were leaving in the first minutes):**
   - **First 30 s = non-stop action:** something big/funny is already happening in frame 1; a new action, gag, chase,
-    surprise or reveal every **3–5 s**; cuts every **1.5–2.5 s** (mix close / medium / full, quick zooms); fast fun music,
+    surprise or reveal every **3–5 s**; cuts every **2–3 s** (mix close / medium / full, quick zooms) - all inside ONE clear story thread (see HOOK CLARITY); fast fun music,
     lots of SFX; ALL main characters on screen and introduced through action (no slow walking in, no empty scenes, no
     long establishing shots, no calm talking/thinking).
   - **First 60 s:** at least 12–15 distinct actions/gags, and the main goal/conflict must be clear by ~0:40.

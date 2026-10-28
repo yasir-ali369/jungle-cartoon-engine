@@ -19,3 +19,20 @@
   bells, bossa vineyard, dreamy redwoods (wind + birds), tension flute in the desert, party steel bonfire. No plain `happy`.
   New SFX needed: coo, wave crash, fog horn, skateboard roll, cable-car bell.
 - Moral: Your smile is perfect just the way it is - and kindness beats keeping score.
+
+## EP018 idea — "The Cake Ship" (owner asked for: a moving ship at sea, travelling story, different day/night, stops at
+## different ports, a half-pirate character, a pigeon + animals not used recently, a CLEAR hook). Status: idea given 2026-10-28.
+- Cast: Ollie Otter (NEW, main - deck helper, floats on his back), Captain Bruno Bear (sailor cap, captain + baker), Gigi Giraffe
+  (lookout - her neck sticks out of the crow's nest), Postie (NEW white homing pigeon with a mail bag - NOT Coco), Captain
+  Halfbeard (NEW raccoon "half pirate": half a beard, one boot, half a hat, eye patch that slips to the other eye), Grandma Turtle (end).
+- Goal (shown as a picture): Grandma Turtle's 100th birthday on Coconut Island in 3 days. Bruno bakes a giant cake on board;
+  every port gives one ingredient (shown on Postie's letter as a picture).
+- Route: white-and-blue cliff village port (morning departure) -> open sea day (dolphins, Gigi's wrong "LAND HO") -> volcano
+  island hot-spring port at sunset (chocolate) -> night sea with glowing waves + stars (Halfbeard's night raid) -> canal city
+  port with gondolas (day 2, strawberries) -> storm at night (the cake box slides to the edge, Halfbeard saves it) ->
+  Coconut Island at sunrise (party).
+- Hook: one clear thread - ship leaves port, the cake box with the label is loaded, Halfbeard peeks from a barrel, sneaks,
+  eye patch slips, bonk into the mast, the ship tilts, the box slides, Ollie catches it at the edge; Postie's letter = the plan.
+- Running gags: eye patch slips -> walks into things (payoff: lifts it and sees the falling cake in the storm), tiny squeaky
+  "arrr" (new SFX), Gigi always spots the wrong "land" (whale, cloud, island-shaped turtle - payoff: Grandma's island).
+- Moral: Nobody is all bad - give everyone a chance to be part of the crew.
