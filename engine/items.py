@@ -20,7 +20,9 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'mail_bag', 'mail_cart', 'heart_letter', 'berry', 'acorn', 'drawing', 'party_lantern', 'wood_chips',
               'surfboard', 'wave_curl', 'tooth', 'skateboard', 'crumb', 'bottle_cap', 'spoon', 'button', 'key', 'grapes',
               'firefly_jar', 'ranger_lantern', 'sand_castle', 'corn_cob', 'sandwich', 'grape_tub', 'nest_shiny', 'sunglasses_big',
-              'cable_car', 'air_balloon', 'balloon_front', 'cable_front']
+              'cable_car', 'air_balloon', 'balloon_front', 'cable_front',
+              'sail_ship', 'cake_box', 'big_cake', 'post_letter', 'telescope', 'barrel', 'barrel_front', 'whale', 'dolphin',
+              'gondola', 'choco', 'strawberries', 'knit_hat', 'mop', 'flour', 'frosting', 'eye_patch', 'anchor']
 
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
@@ -1003,6 +1005,145 @@ def draw_item(cv, kind, var=0):
         for k in range(-4, 5):
             cv.line([(k * 0.2, 0.0), (k * 0.22, -1.1)], shade(wk, 0.85), 0.012)
         cv.limb([(-1.02, -1.1), (1.02, -1.1)], (140, 96, 56), 0.08)
+    # ---------------- ship kit (EP018)
+    elif kind == 'sail_ship':
+        cv.push()
+        if var % 100 >= 10:
+            cv.sc(-1, 1)
+        draw_sail_ship(cv, var % 10, var >= 100)
+        cv.pop()
+    elif kind == 'cake_box':
+        # wooden crate with a big label: picture of a turtle + '100' + a palm island (the GOAL)
+        c = (196, 150, 96)
+        cv.poly([(-0.55, 0.0), (0.55, 0.0), (0.55, -0.8), (-0.55, -0.8)], c, OL, 0.02)
+        for y in (-0.27, -0.54):
+            cv.line([(-0.55, y), (0.55, y)], shade(c, 0.8), 0.015)
+        cv.poly([(-0.42, -0.12), (0.42, -0.12), (0.42, -0.68), (-0.42, -0.68)], (255, 250, 234), OL, 0.015)
+        cv.ell(-0.18, -0.36, 0.13, 0.1, (124, 192, 88), OL, 0.008)
+        cv.poly(ell_pts(-0.18, -0.4, 0.14, 0.12, 0, 12, math.pi, 2 * math.pi), (150, 100, 60), OL, 0.008)
+        cv.circ(-0.03, -0.42, 0.05, (124, 192, 88), OL, 0.006, 8)
+        cv.text(0.2, -0.52, '100', 0.17, (220, 60, 60))
+        cv.poly([(0.08, -0.22), (0.34, -0.22), (0.21, -0.28)], (236, 214, 150), None, 0)
+        cv.line([(0.21, -0.25), (0.23, -0.36)], (120, 90, 60), 0.012)
+        cv.ell(0.25, -0.37, 0.07, 0.025, (60, 150, 70), None, 0)
+        cv.poly([(-0.06, -0.8), (0.06, -0.8), (0.06, -0.86), (-0.06, -0.86)], (220, 60, 60), None, 0)
+        cv.ell(-0.1, -0.86, 0.09, 0.05, (220, 60, 60), OL, 0.008, 0.4)
+        cv.ell(0.1, -0.86, 0.09, 0.05, (220, 60, 60), OL, 0.008, -0.4)
+    elif kind == 'big_cake':
+        draw_big_cake(cv, var)
+    elif kind == 'post_letter':
+        # open letter with a big picture of the next stop (var 0 = route map with 3 stops, 1 = chocolate, 2 = strawberries,
+        # 3 = turtle island)
+        cv.poly([(-0.32, -0.02), (0.32, -0.02), (0.32, -0.46), (-0.32, -0.46)], (255, 252, 240), OL, 0.012)
+        if var == 0:
+            cv.poly([(-0.28, -0.06), (0.28, -0.06), (0.28, -0.42), (-0.28, -0.42)], (170, 214, 236), None, 0)
+            pts = [(-0.24, -0.12), (-0.08, -0.32), (0.08, -0.14), (0.24, -0.34)]
+            for k in range(len(pts) - 1):
+                for j in range(4):
+                    u = j / 4
+                    cv.circ(lerp(pts[k][0], pts[k + 1][0], u), lerp(pts[k][1], pts[k + 1][1], u), 0.008, (200, 60, 60), None, 0, 6)
+            cv.poly([(-0.12, -0.32), (-0.04, -0.32), (-0.08, -0.4)], (140, 90, 70), None, 0)
+            cv.poly([(-0.09, -0.36), (-0.07, -0.36), (-0.08, -0.4)], (240, 110, 50), None, 0)
+            cv.poly([(0.04, -0.12), (0.12, -0.12), (0.12, -0.18), (0.04, -0.18)], (240, 190, 140), None, 0)
+            cv.ell(0.24, -0.36, 0.05, 0.03, (90, 160, 90), None, 0)
+            cv.text(0.24, -0.39, 'X', 0.06, (220, 40, 40))
+        elif var == 1:
+            cv.poly([(-0.16, -0.08), (0.16, -0.08), (0.16, -0.4), (-0.16, -0.4)], (110, 66, 40), OL, 0.01)
+            for x in (-0.05, 0.05):
+                cv.line([(x, -0.08), (x, -0.4)], (80, 46, 30), 0.008)
+            for y in (-0.19, -0.3):
+                cv.line([(-0.16, y), (0.16, y)], (80, 46, 30), 0.008)
+        elif var == 2:
+            for (ox, oy) in ((-0.1, -0.2), (0.0, -0.3), (0.1, -0.2), (0.0, -0.14)):
+                cv.poly([(ox - 0.06, oy - 0.04), (ox + 0.06, oy - 0.04), (ox, oy + 0.06)], (230, 50, 60), OL, 0.006)
+                cv.poly([(ox - 0.04, oy - 0.04), (ox + 0.04, oy - 0.04), (ox, oy - 0.08)], (70, 170, 70), None, 0)
+        else:
+            cv.poly([(-0.28, -0.06), (0.28, -0.06), (0.28, -0.42), (-0.28, -0.42)], (170, 214, 236), None, 0)
+            cv.poly(ell_pts(-0.04, -0.18, 0.16, 0.1, 0, 14, math.pi, 2 * math.pi), (90, 160, 90), OL, 0.006)
+            cv.circ(0.15, -0.2, 0.05, (140, 180, 110), OL, 0.006, 8)
+            cv.text(0.0, -0.33, '100', 0.1, (220, 60, 60))
+    elif kind == 'telescope':
+        cv.line([(-0.05, 0.0), (0.32, -0.12)], (180, 140, 60), 0.07)
+        cv.line([(0.3, -0.115), (0.5, -0.18)], (200, 160, 70), 0.09)
+        cv.circ(0.52, -0.19, 0.05, (170, 214, 236), OL, 0.008, 10)
+    elif kind == 'barrel':
+        cv.push(); cv.sc(1.0); _barrel(cv, var); cv.pop()
+    elif kind == 'barrel_front':
+        # only the front of the barrel (in front of someone hiding in it): body without the top
+        c = (170, 116, 66)
+        cv.poly([(-0.42, 0.0), (0.42, 0.0), (0.48, -0.42), (0.44, -0.8), (-0.44, -0.8), (-0.48, -0.42)], c, OL, 0.02)
+        for y in (-0.12, -0.7):
+            cv.line([(-0.44, y), (0.44, y)], (90, 90, 96), 0.04)
+        for x in (-0.22, 0.0, 0.22):
+            cv.line([(x, -0.02), (x, -0.78)], shade(c, 0.8), 0.012)
+        cv.line(ell_pts(0, -0.8, 0.44, 0.09, 0, 14, 0.0, math.pi), OL, 0.02)
+    elif kind == 'whale':
+        # big friendly blue whale back + head rising from the water (var 1 = blowing a spout), base at the waterline
+        b = (70, 110, 170)
+        cv.poly(ell_pts(0, 0.0, 3.2, 1.3, 0, 30, math.pi, 2 * math.pi) + [(3.2, 0.0)], b, OL, 0.05)
+        cv.poly(ell_pts(1.6, -0.3, 1.0, 0.25, 0, 16, 0, math.pi), (220, 230, 240), None, 0)
+        cv.circ(2.0, -0.8, 0.14, (255, 255, 255), OL, 0.02, 10)
+        cv.circ(2.04, -0.8, 0.07, (20, 20, 24), None, 0, 8)
+        cv.line(qbez((2.3, -0.3), (2.7, -0.15), (3.0, -0.35), 8), OL, 0.04)
+        cv.poly([(-3.0, -0.3), (-4.0, -1.4), (-3.4, -0.6), (-4.2, -0.2)], b, OL, 0.04)
+        if var == 1:
+            for k in range(7):
+                a = -math.pi / 2 + (k - 3) * 0.25
+                cv.line([(0.8, -1.3), (0.8 + math.cos(a) * 1.6, -1.3 + math.sin(a) * 2.2)], (220, 240, 252), 0.12)
+                cv.circ(0.8 + math.cos(a) * 1.7, -1.3 + math.sin(a) * 2.3, 0.12, (220, 240, 252), None, 0, 8)
+    elif kind == 'dolphin':
+        # jumping grey-blue dolphin, nose to the right, ~1.8 m
+        d = (120, 150, 190)
+        cv.poly([(-0.9, 0.05), (-0.4, -0.2), (0.4, -0.25), (0.75, -0.15), (0.95, -0.12), (0.75, -0.05), (0.4, 0.05), (-0.4, 0.1)], d, OL, 0.02)
+        cv.poly([(-0.2, -0.18), (0.0, -0.45), (0.15, -0.22)], d, OL, 0.015)
+        cv.poly([(-0.9, 0.05), (-1.15, -0.15), (-1.05, 0.05), (-1.15, 0.22)], d, OL, 0.015)
+        cv.poly([(-0.4, 0.08), (0.4, 0.04), (0.6, -0.02), (-0.3, 0.12)], (230, 236, 244), None, 0)
+        cv.circ(0.55, -0.17, 0.035, (20, 20, 24), None, 0, 8)
+        cv.line(qbez((0.62, -0.07), (0.78, -0.03), (0.9, -0.1), 6), OL, 0.012)
+    elif kind == 'gondola':
+        # long black gondola (facing right) with a red seat, base at the waterline, ~5 m
+        cv.poly([(-2.5, -0.55), (-2.0, -0.2), (2.0, -0.2), (2.6, -0.65), (2.4, -0.1), (1.8, 0.1), (-1.8, 0.1), (-2.3, -0.1)], (30, 30, 36), OL, 0.03)
+        cv.poly([(2.4, -0.6), (2.75, -0.95), (2.6, -0.5)], (220, 200, 120), OL, 0.015)
+        cv.poly([(-0.6, -0.2), (0.6, -0.2), (0.5, -0.5), (-0.5, -0.5)], (190, 40, 50), OL, 0.015)
+        cv.line([(-1.6, -0.3), (1.6, -0.3)], (220, 200, 120), 0.03)
+    elif kind == 'choco':
+        cv.poly([(-0.16, 0.0), (0.16, 0.0), (0.16, -0.32), (-0.16, -0.32)], (110, 66, 40), OL, 0.012)
+        for x in (-0.05, 0.05):
+            cv.line([(x, 0.0), (x, -0.32)], (80, 46, 30), 0.01)
+        for y in (-0.11, -0.22):
+            cv.line([(-0.16, y), (0.16, y)], (80, 46, 30), 0.01)
+        cv.poly([(-0.17, -0.0), (0.17, -0.0), (0.17, -0.12), (-0.17, -0.12)], (230, 60, 60), OL, 0.01)
+    elif kind == 'strawberries':
+        cv.poly([(-0.26, 0.0), (0.26, 0.0), (0.3, -0.18), (-0.3, -0.18)], (200, 160, 100), OL, 0.012)
+        for k in range(7):
+            ox, oy = -0.2 + k * 0.066, -0.2 - 0.05 * (k % 2)
+            cv.poly([(ox - 0.05, oy - 0.04), (ox + 0.05, oy - 0.04), (ox, oy + 0.05)], (230, 50, 60), OL, 0.006)
+            cv.poly([(ox - 0.035, oy - 0.04), (ox + 0.035, oy - 0.04), (ox, oy - 0.08)], (70, 170, 70), None, 0)
+    elif kind == 'knit_hat':
+        # pink knitted HALF hat (the missing right half of Halfbeard's tricorn), with a pompom
+        cv.poly([(0.0, 0.0), (0.42, -0.02), (0.36, -0.2), (0.0, -0.36)], (240, 140, 170), OL, 0.012)
+        for j in range(3):
+            cv.line([(0.04, -0.06 - j * 0.09), (0.36, -0.05 - j * 0.06)], (250, 190, 210), 0.012)
+        cv.circ(0.12, -0.36, 0.06, (255, 220, 236), OL, 0.008, 10)
+    elif kind == 'mop':
+        cv.line([(0.0, 0.0), (0.0, -1.2)], (190, 150, 100), 0.04)
+        for k in range(7):
+            cv.line([(-0.02, 0.0), (-0.16 + k * 0.05, 0.16)], (240, 236, 220), 0.03)
+    elif kind == 'flour':
+        rng = random.Random(var)
+        for k in range(14):
+            cv.circ(rng.uniform(-0.45, 0.45), -rng.uniform(0.0, 0.7), rng.uniform(0.06, 0.16), (252, 250, 244), None, 0, 10)
+    elif kind == 'frosting':
+        for (ox, oy, r) in ((0.0, 0.0, 0.07), (0.06, -0.03, 0.05), (-0.05, 0.03, 0.045)):
+            cv.circ(ox, oy, r, (250, 200, 220), None, 0, 10)
+    elif kind == 'eye_patch':
+        cv.ell(0, -0.04, 0.07, 0.06, (20, 20, 24), OL, 0.008)
+        cv.line([(-0.2, -0.08), (0.2, -0.08)], (20, 20, 24), 0.012)
+    elif kind == 'anchor':
+        cv.line([(0, 0.0), (0, -0.6)], (90, 90, 100), 0.06)
+        cv.circ(0, -0.65, 0.07, None, (90, 90, 100), 0.03, 10)
+        cv.line(qbez((-0.3, -0.15), (0, 0.15), (0.3, -0.15), 10), (90, 90, 100), 0.06)
+        cv.line([(-0.18, -0.48), (0.18, -0.48)], (90, 90, 100), 0.05)
     elif kind == 'sunglasses_big':
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
@@ -1253,3 +1394,74 @@ def draw_air_balloon(cv, var=0):
     cv.poly([(-1.4, -3.8), (1.4, -3.8), (0.6, -3.45), (-0.6, -3.45)], shade(c1, 0.8), OL, 0.016)
     wk = (176, 130, 76)
     cv.poly([(-0.9, 0.0), (0.9, 0.0), (1.0, -1.1), (-1.0, -1.1)], wk, OL, 0.02)
+
+
+
+def _barrel(cv, var=0):
+    c = (170, 116, 66)
+    cv.poly([(-0.42, 0.0), (0.42, 0.0), (0.48, -0.42), (0.42, -0.85), (-0.42, -0.85), (-0.48, -0.42)], c, OL, 0.02)
+    for y in (-0.12, -0.72):
+        cv.line([(-0.44, y), (0.44, y)], (90, 90, 96), 0.04)
+    for x in (-0.22, 0.0, 0.22):
+        cv.line([(x, -0.02), (x, -0.83)], shade(c, 0.8), 0.012)
+    cv.ell(0, -0.85, 0.42, 0.09, shade(c, 1.1), OL, 0.015)
+
+
+def draw_sail_ship(cv, var=0, night=False):
+    """the cake ship from outside, sailing RIGHT, ~13 m long, waterline at y=0: brown hull with a yellow stripe and
+    portholes, 2 masts with cream sails (cake emblem), red flags, crow's nest. var 1 = sails reefed (in a storm),
+    var 2 = anchored (sails down). night: lit portholes + mast lantern"""
+    hull = (130, 82, 48) if not night else (80, 56, 50)
+    cv.poly([(-6.5, -2.0), (6.8, -2.0), (5.6, 0.3), (-5.6, 0.3)], hull, OL, 0.06)
+    cv.poly([(4.8, -2.0), (7.4, -2.6), (6.8, -2.0)], hull, OL, 0.05)
+    cv.line([(-6.3, -1.5), (6.6, -1.5)], (240, 200, 70), 0.14)
+    for k in range(6):
+        x = -4.6 + k * 1.8
+        cv.circ(x, -0.8, 0.22, (255, 220, 130) if night else (170, 214, 236), OL, 0.04, 12)
+    cv.poly([(-6.6, -2.0), (-4.6, -2.0), (-4.6, -2.9), (-6.6, -2.9)], shade(hull, 1.1), OL, 0.05)
+    sc = (246, 238, 214) if not night else (170, 170, 186)
+    for (mx, H) in ((-1.8, 11.0), (2.8, 9.5)):
+        cv.line([(mx, -2.0), (mx, -H)], (110, 76, 46), 0.18)
+        if var == 0:
+            cv.poly([(mx - 2.6, -H + 1.0), (mx + 2.6, -H + 1.0), (mx + 2.3, -3.2), (mx - 2.3, -3.2)], sc, OL, 0.05)
+            cv.poly([(mx - 0.6, -H / 2 - 1.4), (mx + 0.6, -H / 2 - 1.4), (mx + 0.6, -H / 2 - 0.6), (mx - 0.6, -H / 2 - 0.6)], (250, 190, 200), OL, 0.03)
+            cv.poly([(mx - 0.45, -H / 2 - 1.4), (mx + 0.45, -H / 2 - 1.4), (mx + 0.45, -H / 2 - 1.9), (mx - 0.45, -H / 2 - 1.9)], (250, 220, 120), OL, 0.03)
+        elif var == 1:
+            cv.poly([(mx - 2.4, -H + 1.0), (mx + 2.4, -H + 1.0), (mx + 2.2, -H + 0.4), (mx - 2.2, -H + 0.4)], sc, OL, 0.04)
+        else:
+            cv.line([(mx - 2.5, -H + 1.0), (mx + 2.5, -H + 1.0)], (110, 76, 46), 0.1)
+        cv.poly([(mx, -H), (mx + 1.3, -H + 0.3), (mx, -H + 0.6)], (230, 60, 60), OL, 0.02)
+    cv.poly(ell_pts(-1.8, -7.0, 0.6, 0.18, 0, 16), (150, 104, 62), OL, 0.03)
+    cv.line([(-1.8, -11.0), (6.9, -2.4)], (110, 90, 70), 0.04)
+    cv.line([(-1.8, -11.0), (-6.4, -2.9)], (110, 90, 70), 0.04)
+    if night:
+        cv.circ(-1.5, -4.5, 0.2, (255, 230, 150), None, 0, 10)
+    # bow wave
+    for k in range(4):
+        cv.circ(5.8 + k * 0.4, 0.1 - k * 0.05, 0.25 - k * 0.04, (240, 250, 255), None, 0, 10)
+
+
+def draw_big_cake(cv, var=0):
+    """the giant birthday cake on a plate, base y=0, ~1.4 m tall when complete.
+    var = layers done: 0 empty plate, 1 sponge base, 2 + chocolate layer, 3 + strawberry layer, 4 + top with '100' + candles
+    (5 = candles blown out)"""
+    cv.ell(0, 0.02, 0.95, 0.12, (240, 240, 246), OL, 0.02)
+    y = 0.0
+    layers = [((250, 220, 150), 0.42, 0.8), ((110, 66, 40), 0.36, 0.68), ((250, 170, 190), 0.32, 0.56), ((255, 250, 244), 0.28, 0.44)]
+    for k, (c, h, w) in enumerate(layers[:min(var, 4)]):
+        cv.poly([(-w, y), (w, y), (w, y - h), (-w, y - h)], c, OL, 0.02)
+        for j in range(7):
+            x = -w + j * w * 2 / 6
+            cv.circ(x, y - h, 0.06, (255, 250, 250) if k != 1 else (90, 50, 30), None, 0, 8)
+        if k == 2:
+            for j in range(5):
+                x = -w * 0.8 + j * w * 0.4
+                cv.poly([(x - 0.05, y - h - 0.02), (x + 0.05, y - h - 0.02), (x, y - h + 0.08)], (230, 50, 60), OL, 0.006)
+        y -= h
+    if var >= 4:
+        cv.text(0, -1.2, '100', 0.22, (220, 60, 60))
+        for k in range(5):
+            x = -0.3 + k * 0.15
+            cv.poly([(x - 0.02, y), (x + 0.02, y), (x + 0.02, y - 0.22), (x - 0.02, y - 0.22)], [(240, 80, 80), (80, 160, 240), (250, 200, 60)][k % 3], None, 0)
+            if var == 4:
+                cv.poly([(x - 0.03, y - 0.22), (x + 0.03, y - 0.22), (x, y - 0.33)], (255, 190, 60), None, 0)

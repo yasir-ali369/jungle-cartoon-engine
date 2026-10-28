@@ -131,6 +131,14 @@ CAST = {
     # Coco's two chicks: grey fluff balls
     'pchick': dict(kind='chick', H=0.62, fur=(196, 200, 214), belly=(220, 224, 234), legcol=(240, 130, 130), foot=(240, 130, 130)),
 
+    # ---- ship kit (EP018)
+    'ollie': dict(kind='otter', stripes=(50, 90, 200), sailor_cap=True),                 # Ollie Otter, deck helper (main)
+    'halfbeard': dict(kind='raccoon', pirate=True, boot=-1, patch=1),                    # Captain Halfbeard, the HALF pirate
+    'postie': dict(kind='eagle', bird='pigeon', H=1.1, leg=0.24, bodyH=0.48, bw=0.54, headR=0.24, arm=0.42, limb=0.1,
+                   fur=(244, 244, 246), belly=(255, 255, 255), legcol=(244, 244, 246), foot=(240, 120, 120), white=True),
+    'captainbear': dict(kind='bear', captain=True),                                     # Captain Bruno Bear (captain + baker)
+    'granny': dict(kind='turtle', granny=True),                                          # Grandma Turtle (100 years)
+
 }
 
 

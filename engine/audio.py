@@ -184,6 +184,30 @@ def organ(f, d, g=1.0):
     return s * env * 0.12 * g
 
 
+def accordion(f, d, g=1.0):
+    """squeezebox / accordion: two slightly detuned reeds (musette) with bellows swell (EP018 sea shanty)"""
+    t = tt(d)
+    out = np.zeros(len(t))
+    for det in (1.0, 1.006):
+        ph = 2 * np.pi * f * det * t
+        out += np.sign(np.sin(ph)) * 0.35 + np.sin(2 * ph) * 0.3 + np.sin(3 * ph) * 0.2
+    out = lp(out, 3200)
+    env = np.minimum(1, t * 25) * np.minimum(1, np.maximum(0, d - t) * 14) * (0.85 + 0.15 * np.sin(2 * np.pi * 3 * t))
+    return out * env * 0.07 * g
+
+
+def banjo(f, d=0.35, g=1.0):
+    """bright twangy pluck"""
+    t = tt(max(d, 0.3))
+    s = np.sin(2 * np.pi * f * t) + 0.6 * np.sin(4 * np.pi * f * t) + 0.35 * np.sin(6 * np.pi * f * t) + 0.2 * np.sin(10 * np.pi * f * t)
+    return s * np.exp(-t * 9) * 0.22 * g
+
+
+def tambourine():
+    t = tt(0.25)
+    return hp(noise(len(t)), 5000) * np.exp(-t * 18) * 0.3
+
+
 def steel(f, d=0.6, g=1.0):
     """steel drum (beach)"""
     t = tt(d)
@@ -240,6 +264,7 @@ MOODS = {
     # EP015: dreamy sky music + mysterious cave music
     'dreamy':    dict(bpm=96, key=64, scale='major', lead='bell', drums='bossa', chords=[0, 5, 9, 7], bass='pad', gain=1.1),
     'cave':      dict(bpm=92, key=50, scale='minor_pent', lead='musicbox', drums='tick', chords=[0, 3, 8, 7], bass='pad', gain=0.95),
+    'shanty':    dict(bpm=108, key=55, scale='dorian', lead='accordion', drums='shanty', chords=[0, 0, 10, 7], bass='tuba', gain=1.0),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -337,6 +362,14 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(shaker(), t + beat / 2, g, 0.3)
             if bb in (1, 3):
                 mx.add(snare(), t, 0.5 * g)
+        elif dr == 'shanty':
+            # stomping sea-shanty: big stomp on 1 and 3, tambourine shake on the off-beats, hand clap on 2 and 4
+            if bb in (0, 2):
+                mx.add(kick(1.0), t, 0.9 * g)
+                mx.add(tom(90), t, 0.4 * g)
+            else:
+                mx.add(clap(), t, 0.55 * g, -0.1)
+            mx.add(tambourine(), t + beat / 2, 0.8 * g, 0.35)
         elif dr == 'oompah':
             mx.add(kick(0.7), t, 0.6 * g) if bb % 2 == 0 else mx.add(snare(), t, 0.4 * g)
             mx.add(hat(), t + beat / 2, g)
@@ -455,6 +488,12 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(steel(note(m + 12), max(0.4, dur)), t, 0.9 * g, -0.1)
             elif lead == 'vibes':
                 mx.add(vibes(note(m + 12), max(0.5, dur * 1.3)), t, 0.9 * g, -0.1)
+            elif lead == 'accordion':
+                mx.add(accordion(note(m), max(0.2, ln * beat * 0.95)), t, 0.9 * g, 0.05)
+            elif lead == 'banjo':
+                mx.add(banjo(note(m), dur), t, 0.9 * g, -0.1)
+                if ln >= 1:
+                    mx.add(banjo(note(m + 12), dur), t + beat * 0.25, 0.5 * g, 0.1)
             elif lead == 'pizz' and mood != 'sneaky':
                 mx.add(pizz(note(m)), t, 0.9 * g)
         k += 1
@@ -976,6 +1015,60 @@ def sfx_sound(name):
         f = 520 + 300 * np.exp(-t * 8)
         sig = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.5 + np.sin(2 * np.pi * np.cumsum(f) / SR)
         return lp(sig, 2400) * np.minimum(1, t * 50) * np.exp(-t * 4) * 0.14
+    # ---------------- ship kit (EP018)
+    if n == 'shiphorn':
+        t = tt(2.2)
+        sig = sum(np.sin(2 * np.pi * f * t) + 0.5 * np.sin(4 * np.pi * f * t) for f in (110, 138.6))
+        return lp(sig, 900) * np.minimum(1, t * 6) * np.minimum(1, (2.2 - t) * 3) * 0.16
+    if n == 'arrr':
+        # Halfbeard's tiny squeaky 'ARRR!' - meant to be scary, sounds like a squeaky toy (0.7 s)
+        t = tt(0.7)
+        f = 900 + 250 * np.sin(np.pi * t / 0.7) + 120 * np.sign(np.sin(2 * np.pi * 34 * t))
+        sig = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.4 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))
+        return lp(sig, 4000) * np.minimum(1, t * 30) * np.minimum(1, (0.7 - t) * 6) * 0.13
+    if n == 'dolphin':
+        out = np.zeros(int(SR * 1.0))
+        for k in range(3):
+            t = tt(0.22)
+            f = 2600 + 1800 * np.sin(np.pi * t / 0.22)
+            j = int(k * 0.28 * SR)
+            out[j:j + len(t)] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.22) * 0.1
+        return out
+    if n == 'spout':
+        t = tt(1.6)
+        return bp(noise(len(t)), 300, 3000) * np.minimum(1, t * 8) * np.exp(-np.maximum(0, t - 0.3) * 2.2) * 0.5
+    if n == 'shipbell':
+        out = np.zeros(int(SR * 1.6))
+        for k in range(2):
+            t = tt(1.2)
+            sig = np.sin(2 * np.pi * 880 * t) + 0.5 * np.sin(2 * np.pi * 2210 * t) + 0.25 * np.sin(2 * np.pi * 3470 * t)
+            j = int(k * 0.35 * SR)
+            out[j:j + len(t)] += sig * np.exp(-t * 4) * 0.12
+        return out
+    if n == 'chain':
+        t = tt(1.8)
+        x = np.zeros(len(t))
+        r = np.random.default_rng(7)
+        for k in range(30):
+            j = int(r.uniform(0, 1.75) * SR)
+            d = tt(0.04)
+            x[j:j + len(d)] += np.sin(2 * np.pi * r.uniform(1800, 3200) * d) * np.exp(-d * 120) * 0.3
+        return x
+    if n == 'flap':
+        t = tt(0.6)
+        return bp(noise(len(t)), 150, 900) * (np.abs(np.sin(2 * np.pi * 9 * t)) ** 2) * np.minimum(1, (0.6 - t) * 5) * 0.5
+    if n == 'stormwind':
+        t = tt(4.0)
+        x = bp(noise(len(t)), 200, 1200) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.5 * t) ** 2)
+        x += np.sin(2 * np.pi * np.cumsum(500 + 200 * np.sin(2 * np.pi * 0.7 * t)) / SR) * 0.05
+        return x * np.minimum(1, t * 2) * np.minimum(1, (4.0 - t) * 2) * 0.35
+    if n == 'knit':
+        out = np.zeros(int(SR * 1.2))
+        for k in range(8):
+            t = tt(0.05)
+            j = int(k * 0.14 * SR)
+            out[j:j + len(t)] += np.sin(2 * np.pi * 3000 * t) * np.exp(-t * 150) * 0.15
+        return out
     if n == 'sizzle':
         t = tt(1.0)
         return bp(noise(len(t)), 3000, 9000) * np.exp(-t * 3) * 0.15
@@ -989,7 +1082,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'jingle', 'brake', 'fan', 'firework', 'beep', 'bubbles', 'slurp',
              'achoo', 'thunder', 'rain', 'drip', 'baa', 'screech', 'echo_ooh',
              'gapwhistle', 'tune', 'coo', 'kree', 'kite_call', 'wave', 'surf', 'gulls', 'foghorn', 'skate', 'cablebell', 'clang',
-             'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle']
+             'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle',
+             'shiphorn', 'arrr', 'dolphin', 'spout', 'shipbell', 'chain', 'flap', 'stormwind', 'knit']
 
 
 def build_audio(story, path):

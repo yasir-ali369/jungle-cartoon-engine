@@ -105,6 +105,13 @@ def spec(kind, **kw):
         'squirrel': dict(H=0.98, leg=0.2, bodyH=0.32, bw=0.36, headR=0.22, neck=0.0, arm=0.28, limb=0.07,
                          fur=(214, 116, 48), belly=(250, 230, 196), legcol=(196, 104, 44), foot=(170, 88, 40)),
         # Eagle (Captain Udaan): brown feathers, WHITE head, big yellow hooked beak, yellow feet, feather wing-hands.
+        # ---- ship kit (EP018)
+        # Otter (Ollie): brown, cream face + tummy, tiny round ears, whiskers, long thick tapering tail, webbed feet.
+        'otter': dict(H=1.15, leg=0.24, bodyH=0.42, bw=0.44, headR=0.23, neck=0.02, arm=0.32, limb=0.09,
+                      fur=(140, 92, 60), belly=(240, 220, 186), legcol=(120, 78, 50), foot=(96, 62, 42)),
+        # Raccoon (Halfbeard): grey, black bandit mask, white muzzle, pointy ears, big ringed tail.
+        'raccoon': dict(H=1.2, leg=0.26, bodyH=0.42, bw=0.44, headR=0.24, neck=0.02, arm=0.34, limb=0.09,
+                        fur=(150, 150, 160), belly=(214, 214, 220), legcol=(96, 96, 106), foot=(60, 60, 68)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -1499,6 +1506,24 @@ def draw_char(cv, sp, p):
                 cv.line([pts[j], (pts[j][0] + sx * 0.06, pts[j][1] - 0.05)], shade(fur, 0.8), 0.014)
         elif k == 'goat':
             cv.poly([(cx - 0.06, hipY - 0.1), (cx + 0.06, hipY - 0.1), (cx + 0.16 + wag * 0.3, hipY - 0.32)], fur, OL, 0.012)
+        elif k == 'otter':
+            # long thick tail tapering to a point, lying out to the side
+            sx = -1 if t > 0.2 else 1
+            pts = bez((cx + sx * 0.06, hipY - 0.04), (cx + sx * 0.45, hipY + 0.02), (cx + sx * (0.75 + wag * 0.5), hipY - 0.02),
+                      (cx + sx * (0.95 + wag * 0.5), hipY - 0.12), 14)
+            for j in range(len(pts) - 1):
+                w_ = 0.19 * (1 - j / len(pts)) + 0.03
+                cv.limb([pts[j], pts[j + 1]], fur, w_, OL, 0.014)
+        elif k == 'raccoon':
+            # big fluffy ringed tail curving up behind
+            sx = -1 if t > 0.2 else 1
+            pts = bez((cx + sx * 0.06, hipY), (cx + sx * 0.5, hipY + 0.06), (cx + sx * (0.7 + wag), hipY - 0.35), (cx + sx * 0.5, hipY - 0.72), 14)
+            for j in range(len(pts) - 1):
+                cv.limb([pts[j], pts[j + 1]], OL, 0.24, None, 0)
+            for j in range(len(pts) - 1):
+                c = fur if (j // 2) % 2 == 0 else (54, 54, 62)
+                cv.limb([pts[j], pts[j + 1]], c, 0.21, None, 0)
+            cv.circ(pts[-1][0], pts[-1][1], 0.1, (54, 54, 62), OL, 0.012, 12)
         elif k == 'eagle' and sp.get('bird') == 'pigeon':
             for j in range(5):
                 a = math.pi * (0.3 + 0.1 * j)
@@ -1564,8 +1589,19 @@ def draw_char(cv, sp, p):
             if not back:
                 for j in (-1, 0, 1):
                     cv.line([(fdx + ox + s * lw * 0.75 + j * lw * 0.22, fy - 0.055), (fdx + ox + s * lw * 0.75 + j * lw * 0.22, fy - 0.025)], OL, 0.008)
+        elif sp.get('boot') == s:
+            # Halfbeard's ONE tall black pirate boot (the other foot is bare)
+            cv.poly([(fdx - lw * 0.75, fy - 0.0), (fdx + lw * 1.1 * s if s > 0 else fdx + lw * 0.75, fy),
+                     (fdx + lw * 0.65, fy - leg * 0.75), (fdx - lw * 0.65, fy - leg * 0.75)], (40, 34, 36), OL, 0.015)
+            cv.poly([(fdx - lw * 0.8, fy - leg * 0.72), (fdx + lw * 0.8, fy - leg * 0.72), (fdx + lw * 0.85, fy - leg * 0.88),
+                     (fdx - lw * 0.85, fy - leg * 0.88)], (70, 60, 60), OL, 0.012)
+            cv.ell(fdx + s * lw * 0.3, fy - 0.015, lw * 1.0, lw * 0.42, (40, 34, 36), OL, 0.015)
+            cv.circ(fdx, fy - leg * 0.4, lw * 0.18, (240, 200, 70), OL, 0.006, 8)
         else:
             cv.ell(fdx, fy - 0.015, lw * 0.85, lw * 0.42, ft, OL, 0.015)
+            if k == 'otter' and not back:
+                for j in (-1, 0, 1):
+                    cv.line([(fdx + j * lw * 0.35, fy - 0.03), (fdx + j * lw * 0.45, fy + 0.005)], shade(ft, 0.7), 0.008)
             if k == 'monkey' and not back:
                 for j in (-1, 0, 1):
                     cv.circ(fdx + j * lw * 0.3, fy + 0.0, lw * 0.15, shade(ft, 1.15), None, 0, 8)
@@ -1711,6 +1747,8 @@ def draw_char(cv, sp, p):
             hc = sp['foot']
         if k == 'hedgehog':
             hc = sp['belly']
+        if k == 'raccoon':
+            hc = (60, 60, 68)
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
@@ -1833,6 +1871,52 @@ def cloth(cv, sp, p, cx, by, bw, bH, hipY, topY, back):
             for j in range(3):
                 cv.circ(cx + bw * 0.08, topY + bH * (0.55 + j * 0.2), 0.03, (90, 60, 40), None, 0, 8)
         cv.line([(cx - bw * 0.58, hipY - bH * 0.12), (cx + bw * 0.58, hipY - bH * 0.12)], (110, 80, 54), 0.06)
+    elif k == 'otter' and sp.get('stripes'):
+        # blue-and-white striped sailor shirt
+        sc = sp['stripes']
+        sh = ell_pts(cx, (hipY + topY) / 2 - bH * 0.02, bw * 0.51, bH * 0.6)
+        cv.poly(sh, (250, 250, 250), OL, 0.018)
+        for j in range(5):
+            y = topY + bH * (0.18 + j * 0.18)
+            ww = bw * 0.5 * math.sqrt(max(0.0, 1 - ((y - (hipY + topY) / 2) / (bH * 0.6)) ** 2))
+            cv.line([(cx - ww, y), (cx + ww, y)], sc, 0.045, cap=False)
+        if not back:
+            cv.poly([(cx - bw * 0.22, topY + 0.01), (cx + bw * 0.22, topY + 0.01), (cx, topY + bH * 0.3)], (40, 60, 120), OL, 0.012)
+            cv.poly([(cx - 0.07, topY + bH * 0.26), (cx + 0.07, topY + bH * 0.26), (cx, topY + bH * 0.42)], (220, 50, 50), OL, 0.008)
+    elif k == 'raccoon' and sp.get('pirate'):
+        # half a pirate: red sash with a toy wooden sword, torn striped shirt on ONE side only
+        if not back:
+            cv.poly([(cx - bw * 0.5, topY + bH * 0.15), (cx, topY + bH * 0.1), (cx, hipY - bH * 0.1), (cx - bw * 0.5, hipY - bH * 0.15)],
+                    (250, 250, 246), OL, 0.014)
+            for j in range(3):
+                y = topY + bH * (0.3 + j * 0.2)
+                cv.line([(cx - bw * 0.48, y), (cx, y)], (200, 50, 50), 0.035, cap=False)
+            for j in range(4):
+                cv.poly([(cx - bw * 0.5 + j * bw * 0.12, hipY - bH * 0.15), (cx - bw * 0.44 + j * bw * 0.12, hipY - bH * 0.03),
+                         (cx - bw * 0.38 + j * bw * 0.12, hipY - bH * 0.15)], (250, 250, 246), OL, 0.008)
+        cv.poly([(cx - bw * 0.52, hipY - bH * 0.3), (cx + bw * 0.52, hipY - bH * 0.18), (cx + bw * 0.52, hipY - bH * 0.02),
+                 (cx - bw * 0.52, hipY - bH * 0.14)], (200, 40, 50), OL, 0.012)
+        if not back:
+            cv.line([(cx + bw * 0.3, hipY - bH * 0.12), (cx + bw * 0.62, hipY + 0.12)], (190, 140, 80), 0.04)
+            cv.line([(cx + bw * 0.24, hipY - bH * 0.2), (cx + bw * 0.38, hipY - bH * 0.04)], (120, 84, 50), 0.05)
+    elif k == 'bear' and sp.get('captain'):
+        # navy captain jacket with gold buttons + white collar
+        jc = (40, 58, 110)
+        for s_ in (-1, 1):
+            cv.poly([(cx + s_ * bw * 0.12, topY + bH * 0.02), (cx + s_ * bw * 0.52, topY + bH * 0.2), (cx + s_ * bw * 0.5, hipY + 0.02),
+                     (cx + s_ * bw * 0.14, hipY + 0.04)], jc, OL, 0.018)
+            if not back:
+                for j in range(3):
+                    cv.circ(cx + s_ * bw * 0.2, topY + bH * (0.35 + j * 0.2), 0.03, (250, 206, 60), OL, 0.006, 8)
+        if back:
+            cv.poly(ell_pts(cx, (hipY + topY) / 2, bw * 0.52, bH * 0.56), jc, OL, 0.018)
+    elif k == 'turtle' and sp.get('granny') and not back:
+        # pink knitted shawl
+        sc = (240, 140, 170)
+        cv.poly([(cx - bw * 0.5, topY + 0.0), (cx + bw * 0.5, topY + 0.0), (cx + bw * 0.4, topY + bH * 0.3), (cx, topY + bH * 0.55),
+                 (cx - bw * 0.4, topY + bH * 0.3)], sc, OL, 0.014)
+        for j in range(4):
+            cv.circ(cx - bw * 0.3 + j * bw * 0.2, topY + bH * 0.12, 0.022, (255, 210, 226), None, 0, 6)
     elif k == 'crocodile' and sp.get('shorts'):
         # surfer board shorts with white flowers + a shark-tooth... no: a seashell necklace
         sc = sp['shorts']
@@ -2015,15 +2099,24 @@ def head_bird(cv, sp, p, hx, hy, R):
     back = p['back'] > 0.5
     f = sp['fur']
     if b == 'pigeon':
-        cv.ell(hx, hy + R * 0.65, R * 0.92, R * 0.45, (120, 90, 160), OL, 0.016)       # shiny neck (purple)
-        cv.ell(hx + R * 0.25, hy + R * 0.72, R * 0.5, R * 0.25, (80, 170, 130), None, 0)  # green sheen
-        cv.ell(hx, hy, R * 0.92, R * 0.95, shade(f, 0.95), OL, 0.02)
+        if sp.get('white'):
+            # Postie: white homing pigeon with a blue postman cap
+            cv.ell(hx, hy, R * 0.92, R * 0.95, f, OL, 0.02)
+            if not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('acc_off', ())):
+                cv.ell(hx, hy - R * 0.72, R * 0.62, R * 0.26, (50, 90, 190), OL, 0.014)
+                cv.poly([(hx - R * 0.1 + t * R * 0.3, hy - R * 0.6), (hx + R * 0.7 + t * R * 0.3, hy - R * 0.55), (hx + R * 0.6 + t * R * 0.3, hy - R * 0.45),
+                         (hx - R * 0.1 + t * R * 0.3, hy - R * 0.5)], (30, 40, 80), OL, 0.01)
+                cv.circ(hx + t * R * 0.2, hy - R * 0.78, R * 0.08, (250, 206, 60), None, 0, 8)
+        else:
+            cv.ell(hx, hy + R * 0.65, R * 0.92, R * 0.45, (120, 90, 160), OL, 0.016)       # shiny neck (purple)
+            cv.ell(hx + R * 0.25, hy + R * 0.72, R * 0.5, R * 0.25, (80, 170, 130), None, 0)  # green sheen
+            cv.ell(hx, hy, R * 0.92, R * 0.95, shade(f, 0.95), OL, 0.02)
         if back:
             return
         fx = hx + t * R * 0.5
         for s_ in (-1, 1):
             ex = hx + s_ * R * 0.4 * (1 - 0.35 * abs(t)) + t * R * 0.24
-            cv.circ(ex, hy - R * 0.1, R * 0.31, (250, 140, 70), None, 0, 14)          # orange eye ring
+            cv.circ(ex, hy - R * 0.1, R * 0.31, (250, 140, 70) if not sp.get('white') else (250, 200, 200), None, 0, 14)  # eye ring
         eyes(cv, sp, p, hx, hy - R * 0.1, R * 0.4, R * 0.24)
         brows(cv, sp, p, hx, hy - R * 0.48, R * 0.4, R * 0.18)
         cv.poly([(fx - R * 0.16, hy + R * 0.2), (fx + R * 0.16, hy + R * 0.2), (fx + t * R * 0.15, hy + R * 0.58)], (70, 60, 66), OL, 0.012)
@@ -2282,3 +2375,140 @@ def head_squirrel(cv, sp, p, hx, hy, R):
 
 
 HEADS.update(hedgehog=head_hedgehog, beaver=head_beaver, squirrel=head_squirrel)
+
+
+
+# ================================================================ ship cast (EP018)
+def head_otter(cv, sp, p, hx, hy, R):
+    """Ollie Otter: round brown head, small round ears low on the sides, BIG cream face patch, dark round nose,
+    long white whiskers; optional sailor cap (sp['sailor_cap'])."""
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        cv.circ(hx + s_ * R * 0.85 + t * R * 0.15, hy - R * 0.45, R * 0.2, f, OL, 0.016, 12)
+        cv.circ(hx + s_ * R * 0.85 + t * R * 0.15, hy - R * 0.45, R * 0.1, shade(f, 0.7), None, 0, 8)
+    cv.ell(hx, hy, R, R * 0.92, f, OL, 0.022)
+    if sp.get('sailor_cap'):
+        cv.ell(hx, hy - R * 0.7, R * 0.78, R * 0.3, (250, 250, 250), OL, 0.016)
+        cv.poly([(hx - R * 0.72, hy - R * 0.62), (hx + R * 0.72, hy - R * 0.62), (hx + R * 0.66, hy - R * 0.48),
+                 (hx - R * 0.66, hy - R * 0.48)], (40, 60, 120), OL, 0.012)
+    if back:
+        return
+    fx = hx + t * R * 0.45
+    cv.ell(fx, hy + R * 0.25, R * 0.72, R * 0.62, sp['belly'], None, 0)
+    eyes(cv, sp, p, hx + t * R * 0.1, hy - R * 0.2, R * 0.36, R * 0.2)
+    brows(cv, sp, p, hx + t * R * 0.1, hy - R * 0.5, R * 0.36, R * 0.16)
+    cv.ell(fx, hy + R * 0.12, R * 0.2, R * 0.13, (50, 34, 30), OL, 0.008)
+    cv.ell(fx - R * 0.06, hy + R * 0.08, R * 0.06, R * 0.03, (130, 110, 110), None, 0)
+    for s_ in (-1, 1):
+        for j in (-1, 0, 1):
+            cv.line([(fx + s_ * R * 0.25, hy + R * (0.28 + j * 0.06)), (fx + s_ * R * 0.85, hy + R * (0.2 + j * 0.14))], (250, 250, 246), R * 0.03)
+        cv.circ(fx + s_ * R * 0.18, hy + R * 0.3, R * 0.03, shade(sp['belly'], 0.7), None, 0, 6)
+    mouth(cv, p, fx, hy + R * 0.45, R * 0.22)
+    if p['mouth'] in ('grin', 'laugh', 'smile', 'o', 'wow'):
+        cv.poly([(fx - R * 0.07, hy + R * 0.42), (fx + R * 0.07, hy + R * 0.42), (fx + R * 0.06, hy + R * 0.54), (fx - R * 0.06, hy + R * 0.54)],
+                (255, 255, 250), OL, 0.006)
+
+
+def _patch_side(sp, t):
+    side = sp.get('patch', 1)
+    for (tk, sd) in sp.get('patch_keys', ()):
+        if t >= tk:
+            side = sd
+    return side
+
+
+def head_raccoon(cv, sp, p, hx, hy, R):
+    """Captain Halfbeard: grey raccoon, black bandit mask, pointy ears, white muzzle; HALF a pirate: half a black
+    tricorn hat (left half only), a scruffy beard on one cheek, an eye patch that slips between the eyes
+    (sp['patch_keys'] = [(t, -1|1|0), ...]; 0 = patch up on the forehead)."""
+    t = p['turn']
+    back = p['back'] > 0.5
+    f = sp['fur']
+    for s_ in (-1, 1):
+        ex = hx + s_ * R * 0.62 + t * R * 0.15
+        cv.poly([(ex - R * 0.28, hy - R * 0.55), (ex + R * 0.28, hy - R * 0.55), (ex + s_ * R * 0.1, hy - R * 1.15)], f, OL, 0.016)
+        cv.poly([(ex - R * 0.14, hy - R * 0.6), (ex + R * 0.14, hy - R * 0.6), (ex + s_ * R * 0.06, hy - R * 0.95)], (60, 60, 68), None, 0)
+    cv.ell(hx, hy, R, R * 0.9, f, OL, 0.022)
+    if sp.get('pirate') and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('hat_off', ())):
+        # HALF a tricorn hat: only the left half (screen left)
+        hb = (34, 30, 34)
+        cv.poly([(hx - R * 1.45, hy - R * 0.55), (hx - R * 0.02, hy - R * 0.68), (hx - R * 0.02, hy - R * 1.75), (hx - R * 0.7, hy - R * 1.45),
+                 (hx - R * 1.3, hy - R * 1.2)], hb, OL, 0.018)
+        cv.line([(hx - R * 1.4, hy - R * 0.62), (hx - R * 0.04, hy - R * 0.76)], (240, 200, 70), R * 0.08)
+        # torn edge
+        for j in range(4):
+            cv.poly([(hx - R * 0.02, hy - R * (0.75 + j * 0.25)), (hx + R * 0.14, hy - R * (0.87 + j * 0.25)), (hx - R * 0.02, hy - R * (0.99 + j * 0.25))],
+                    hb, OL, 0.008)
+        cv.circ(hx - R * 0.62, hy - R * 1.12, R * 0.18, (250, 250, 246), OL, 0.008, 10)
+        cv.line([(hx - R * 0.78, hy - R * 1.24), (hx - R * 0.46, hy - R * 0.98)], (250, 250, 246), R * 0.05)
+    if sp.get('pirate') and p['t'] >= sp.get('knit_t', 1e9) and not any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('hat_off', ())):
+        # Grandma's pink knitted RIGHT half -> the hat is complete (half black, half pink)
+        kc = (240, 140, 170)
+        cv.poly([(hx + R * 0.02, hy - R * 0.68), (hx + R * 1.45, hy - R * 0.55), (hx + R * 1.3, hy - R * 1.2), (hx + R * 0.7, hy - R * 1.45),
+                 (hx + R * 0.02, hy - R * 1.75)], kc, OL, 0.018)
+        for j in range(4):
+            cv.line([(hx + R * 0.1, hy - R * (0.8 + j * 0.22)), (hx + R * 1.25, hy - R * (0.66 + j * 0.15))], (250, 190, 210), R * 0.05)
+        cv.circ(hx + R * 0.75, hy - R * 1.55, R * 0.16, (255, 220, 236), OL, 0.01, 10)
+    if back:
+        return
+    fx = hx + t * R * 0.4
+    # black bandit mask across the eyes
+    cv.poly(ell_pts(hx + t * R * 0.15, hy - R * 0.12, R * 0.9, R * 0.3, 0, 24), (54, 54, 62), None, 0)
+    cv.ell(fx, hy + R * 0.38, R * 0.55, R * 0.42, (246, 246, 250), None, 0)
+    for s_ in (-1, 1):
+        cv.ell(hx + s_ * R * 0.5 + t * R * 0.2, hy - R * 0.5, R * 0.22, R * 0.1, (246, 246, 250), None, 0)
+    side = _patch_side(sp, p['t']) if sp.get('pirate') else None
+    eyes(cv, sp, p, hx + t * R * 0.1, hy - R * 0.14, R * 0.4, R * 0.22)
+    brows(cv, sp, p, hx + t * R * 0.1, hy - R * 0.46, R * 0.4, R * 0.18, (250, 250, 250))
+    if side in (-1, 0, 1):
+        if side == 0:
+            # patch pushed up onto the forehead
+            cv.ell(hx + t * R * 0.1, hy - R * 0.62, R * 0.2, R * 0.13, (20, 20, 24), OL, 0.01)
+            cv.line([(hx - R * 0.95, hy - R * 0.55), (hx + R * 0.95, hy - R * 0.62)], (20, 20, 24), R * 0.05)
+        else:
+            ex = hx + t * R * 0.1 + side * R * 0.4 * (1 - 0.35 * abs(t)) + t * R * 0.24
+            cv.ell(ex, hy - R * 0.14, R * 0.27, R * 0.25, (20, 20, 24), OL, 0.012)
+            cv.line([(hx - R * 0.95, hy - R * (0.42 if side > 0 else 0.0)), (ex, hy - R * 0.2), (hx + R * 0.95, hy - R * (0.0 if side > 0 else 0.42))],
+                    (20, 20, 24), R * 0.05)
+    cv.ell(fx, hy + R * 0.2, R * 0.15, R * 0.1, (30, 26, 30), None, 0)
+    mouth(cv, p, fx, hy + R * 0.45, R * 0.24)
+    if sp.get('pirate'):
+        # HALF a beard: scruffy black on the right cheek only
+        for j in range(6):
+            a = 0.2 + j * 0.22
+            cv.poly([(fx + R * 0.15, hy + R * 0.5), (fx + R * (0.2 + 0.55 * math.cos(a)), hy + R * (0.5 + 0.45 * math.sin(a))),
+                     (fx + R * (0.35 + 0.4 * math.cos(a + 0.15)), hy + R * (0.48 + 0.3 * math.sin(a + 0.15)))], (44, 36, 36), None, 0)
+
+
+def head_bear_cap(cv, sp, p, hx, hy, R):
+    head_bear(cv, sp, p, hx, hy, R)
+    if sp.get('captain'):
+        cv.poly([(hx - R * 0.85, hy - R * 0.62), (hx + R * 0.85, hy - R * 0.62), (hx + R * 0.95, hy - R * 1.12), (hx - R * 0.95, hy - R * 1.12)],
+                (250, 250, 250), OL, 0.018)
+        cv.poly([(hx - R * 0.85, hy - R * 0.62), (hx + R * 0.85, hy - R * 0.62), (hx + R * 0.85, hy - R * 0.74), (hx - R * 0.85, hy - R * 0.74)],
+                (40, 58, 110), None, 0)
+        if p['back'] < 0.5:
+            t = p['turn']
+            cv.poly([(hx - R * 0.75 + t * R * 0.3, hy - R * 0.6), (hx + R * 0.75 + t * R * 0.3, hy - R * 0.6), (hx + R * 0.55 + t * R * 0.45, hy - R * 0.42),
+                     (hx - R * 0.55 + t * R * 0.45, hy - R * 0.42)], (30, 30, 36), OL, 0.012)
+            ax, ay = hx + t * R * 0.3, hy - R * 0.9
+            cv.line([(ax, ay - R * 0.12), (ax, ay + R * 0.1)], (240, 200, 60), R * 0.05)
+            cv.line(qbez((ax - R * 0.1, ay + R * 0.03), (ax, ay + R * 0.14), (ax + R * 0.1, ay + R * 0.03), 6), (240, 200, 60), R * 0.04)
+            cv.line([(ax - R * 0.06, ay - R * 0.06), (ax + R * 0.06, ay - R * 0.06)], (240, 200, 60), R * 0.04)
+
+
+def head_turtle_g(cv, sp, p, hx, hy, R):
+    if sp.get('granny'):
+        cv.circ(hx + p['turn'] * R * 0.1, hy - R * 0.95, R * 0.32, (246, 246, 250), OL, 0.014, 14)
+    head_turtle(cv, sp, p, hx, hy, R)
+    if sp.get('granny') and p['back'] < 0.5:
+        t = p['turn']
+        for s_ in (-1, 1):
+            ex = hx + s_ * R * 0.4 * (1 - 0.35 * abs(t)) + t * R * 0.24
+            cv.circ(ex, hy - R * 0.12, R * 0.3, None, (150, 110, 60), 0.014, 16)
+        cv.line([(hx - R * 0.12 + t * R * 0.24, hy - R * 0.14), (hx + R * 0.12 + t * R * 0.24, hy - R * 0.14)], (150, 110, 60), R * 0.04)
+
+
+HEADS.update(otter=head_otter, raccoon=head_raccoon, bear=head_bear_cap, turtle=head_turtle_g)

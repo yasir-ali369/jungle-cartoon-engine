@@ -747,6 +747,12 @@ class Actor:
         p['h'] = h
         p['x'] = x
         sp = self.sp
+        if any(a0 <= t < a1 for (a0, a1) in sp.get('fur_hot', ())):
+            # EP018: red-hot after the hot spring (fades back over the window)
+            sp = dict(sp)
+            for k_ in ('fur', 'belly', 'legcol'):
+                if sp.get(k_):
+                    sp[k_] = mix(sp[k_], (250, 110, 110), 0.55)
         lit = getattr(self.story, 'lighting', False)
         if lit:
             p['light'] = self.story.light_dir(t)

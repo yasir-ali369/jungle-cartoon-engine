@@ -535,6 +535,15 @@ class Story:
                 draw_subscribe(Cv(img), t - s0, sdur, self.cast[sname].sp if sname in self.cast else None)
         W2, H2 = int(1280 * out_w / 1280), int(720 * out_w / 1280)
         out = img.resize((W2, H2), Image.LANCZOS)
+        roll = getattr(loc, 'roll', None)
+        if roll:
+            # ship rolling on the waves (EP018): roll = (degrees, period) or a function t -> degrees
+            ang = roll(t) if callable(roll) else roll[0] * math.sin(2 * math.pi * t / roll[1])
+            if abs(ang) > 0.02:
+                zf = 1.0 + abs(math.radians(ang)) * 1.0 + 0.012
+                out = out.rotate(ang, resample=Image.BICUBIC, expand=False)
+                cw, ch = int(W2 / zf), int(H2 / zf)
+                out = out.crop(((W2 - cw) // 2, (H2 - ch) // 2, (W2 - cw) // 2 + cw, (H2 - ch) // 2 + ch)).resize((W2, H2), Image.BILINEAR)
         arr = np.asarray(out).astype(np.float32)
         # glow
         GL = 4
@@ -573,6 +582,10 @@ class Story:
         arr = arr + g[..., :3] * (g[..., 3:4] / 255.0) * (1.1 if loc.sky == 'night' else 0.85)
         if self.lighting:
             arr = arr * _sunlight(W2, H2, loc.sky)
+        for tf in getattr(loc, 'flashes', ()):
+            if tf <= t < tf + 0.35:
+                a_ = 0.75 * (1 - (t - tf) / 0.35)
+                arr = arr * (1 - a_) + 255.0 * a_
         arr = arr * _vignette(W2, H2)
         # fades
         for (tf, du, kind) in self.fades:
@@ -632,8 +645,8 @@ class Story:
              'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
              'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3,
              'post_office': 2.2, 'dam': 3.2, 'lodge': 1.5, 'hollow_tree': 0.9, 'big_mushroom': 0.35, 'berry_bush': 0.6, 'burrow': 1.4,
-             'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
-    WET_OK = ('red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+             'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'ship_deck': 0.25, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
+    WET_OK = ('open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):
@@ -672,6 +685,12 @@ class Story:
             k = e['kind']
             if k == 'river' and e['D0'] + 0.15 < D < e['D1'] - 0.15:
                 return 'river'
+            if k == 'open_sea' and D > e.get('D0', 11.6) + 0.1:
+                return 'sea'
+            if k == 'canal' and e['D0'] + 0.1 < D < e['D1'] - 0.1:
+                return 'canal'
+            if k == 'hot_spring' and ((x - e['x']) / e.get('r', 1.8)) ** 2 + ((D - e['D']) / e.get('rd', 0.7)) ** 2 < 0.85:
+                return 'hot spring'
             if k == 'lotus_pond':
                 r = e.get('r', 5.0)
                 rd = e.get('rd', r * 0.4)

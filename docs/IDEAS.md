@@ -21,7 +21,7 @@
 - Moral: Your smile is perfect just the way it is - and kindness beats keeping score.
 
 ## EP018 idea — "The Cake Ship" (owner asked for: a moving ship at sea, travelling story, different day/night, stops at
-## different ports, a half-pirate character, a pigeon + animals not used recently, a CLEAR hook). Status: idea given 2026-10-28.
+## different ports, a half-pirate character, a pigeon + animals not used recently, a CLEAR hook). Status: MADE as EP018 (stories/ep018_cake_ship.py).
 - Cast: Ollie Otter (NEW, main - deck helper, floats on his back), Captain Bruno Bear (sailor cap, captain + baker), Gigi Giraffe
   (lookout - her neck sticks out of the crow's nest), Postie (NEW white homing pigeon with a mail bag - NOT Coco), Captain
   Halfbeard (NEW raccoon "half pirate": half a beard, one boot, half a hat, eye patch that slips to the other eye), Grandma Turtle (end).

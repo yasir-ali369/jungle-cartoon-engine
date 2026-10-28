@@ -45,6 +45,10 @@ def draw_background(cv, loc, t):
         return draw_cave_background(cv, loc, t)
     sk = SKIES[loc.sky]
     bands = sk['bands'] + [(H0 + 2, sk['bands'][-1][1])]
+    stormy = getattr(loc, 'storm_sky', None)
+    if stormy is not None and (stormy is True or any(a <= t < b for (a, b) in stormy)):
+        # EP018: heavy storm clouds - no moon, no stars
+        bands = [(-1600, (26, 28, 40)), (-400, (40, 44, 58)), (0, (58, 62, 76)), (120, (74, 78, 90)), (H0 + 2, (74, 78, 90))]
     for i in range(len(bands) - 1):
         y0, c0 = bands[i]
         y1, c1 = bands[i + 1]
@@ -53,7 +57,7 @@ def draw_background(cv, loc, t):
             ya = lerp(y0, y1, k / n)
             yb = lerp(y0, y1, (k + 1) / n) + 1
             cv.poly([(-3000, ya), (4300, ya), (4300, yb), (-3000, yb)], mix(c0, c1, k / n), None, 0)
-    if loc.sky == 'night':
+    if loc.sky == 'night' and not (stormy is not None and (stormy is True or any(a <= t < b for (a, b) in stormy))):
         for sx, sy, r in loc.stars:
             tw = 0.6 + 0.4 * math.sin(t * 2 + r * 20)
             c = int(200 + 55 * tw)
@@ -101,12 +105,13 @@ def draw_background(cv, loc, t):
                 c = hc if Dd > 50 else cc
                 cv.circ(bx, by + sc_ * 2.0, sc_ * (5.5 if Dd > 50 else 3.4), shade(c, 0.95), None, 0, 20)
                 cv.circ(bx, by + sc_ * 1.6, sc_ * (5.0 if Dd > 50 else 3.0), c, None, 0, 20)
-    pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
-    pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
-    cv.poly(pts, hc, None, 0)
-    pts = [proj(x, 45, h)[:2] for x, h in loc.canopy]
-    pts = [(pts[0][0], H0 + 60)] + pts + [(pts[-1][0], H0 + 60)]
-    cv.poly(pts, cc, None, 0)
+    if not getattr(loc, 'open_water', False):      # EP018: out on the open sea there are no hills, only the horizon
+        pts = [proj(x, 75, h)[:2] for x, h in loc.hills]
+        pts = [(pts[0][0], H0 + 40)] + pts + [(pts[-1][0], H0 + 40)]
+        cv.poly(pts, hc, None, 0)
+        pts = [proj(x, 45, h)[:2] for x, h in loc.canopy]
+        pts = [(pts[0][0], H0 + 60)] + pts + [(pts[-1][0], H0 + 60)]
+        cv.poly(pts, cc, None, 0)
     # ground bands
     gcols = sk['ground']
     if snowy:
@@ -5423,3 +5428,407 @@ def el_lantern_glow(e, t):
                 (255, 220, 130) if e.get('item') != 'firefly_jar' else (220, 255, 150))
         cv.pop()
     return [('stand', e['D'], fn)]
+
+
+# ======================================================================= ship kit (EP018)
+SEA_COLS = {'day': ((60, 140, 200), (90, 170, 220)), 'sunset': ((90, 110, 170), (230, 150, 120)),
+            'night': ((20, 34, 80), (34, 56, 110)), 'rainy': ((60, 84, 110), (90, 110, 130)), 'storm': ((30, 40, 60), (50, 64, 84))}
+
+
+@element('open_sea')
+def el_open_sea(e, t):
+    """the open sea seen beyond the ship's rail, from D0 to the horizon. speed = how fast the water rushes past (the ship
+    sails to the RIGHT, so waves move LEFT); glow=True = glowing plankton sparkles (night); storm=True = big dark
+    waves with white caps. Counts as WATER for the logic check (like river)."""
+    D0 = e.get('D0', 11.6)
+    sk = e.get('sky', 'day')
+
+    def fn(cv, g):
+        c0, c1 = SEA_COLS['storm' if e.get('storm') else sk]
+        for k in range(8):
+            Da = D0 + (80 - D0) * (k / 8) ** 1.6
+            Db = D0 + (80 - D0) * ((k + 1) / 8) ** 1.6
+            ground_poly(cv, [(-90, Da), (90, Da), (90, Db + 0.1), (-90, Db + 0.1)], mix(c1, c0, k / 8))
+        rng = random.Random(e['seed'])
+        sp = e.get('speed', 2.0)
+        n = 160 if not e.get('storm') else 220
+        for i in range(n):
+            D = D0 + rng.random() ** 1.4 * 40
+            ln = rng.uniform(0.6, 1.6) * (1.6 if e.get('storm') else 1.0)
+            x = ((rng.uniform(-60, 60) - t * sp * rng.uniform(0.85, 1.15) + 60) % 120) - 60
+            a = proj(x, D)
+            b = proj(x + ln, D)
+            col = (220, 236, 248) if sk != 'night' else (110, 140, 200)
+            if e.get('storm'):
+                col = (200, 210, 220)
+            cv.line([a[:2], b[:2]], col, max(1.0, a[2] * (0.035 if e.get('storm') else 0.025)), cap=False)
+        if e.get('storm'):
+            for i in range(40):
+                D = D0 + 1 + rng.random() * 25
+                x = ((rng.uniform(-50, 50) - t * sp * 1.2 + 50) % 100) - 50
+                hh = 0.6 + 0.6 * math.sin(t * 2.0 + i)
+                bx, by, s_ = proj(x, D, 0)
+                cv.poly([(bx - s_ * 1.4, by), (bx - s_ * 0.3, by - s_ * hh), (bx + s_ * 0.4, by - s_ * hh * 0.9), (bx + s_ * 1.3, by)],
+                        (40, 54, 76), None, 0)
+                cv.line([(bx - s_ * 0.4, by - s_ * hh), (bx + s_ * 0.5, by - s_ * hh * 0.85)], (220, 230, 240), max(1.0, s_ * 0.06))
+        if e.get('glow'):
+            for i in range(70):
+                D = D0 + 0.3 + rng.random() ** 1.3 * 20
+                x = ((rng.uniform(-40, 40) - t * sp + 40) % 80) - 40
+                on = 0.5 + 0.5 * math.sin(t * 3 + i * 1.7)
+                if on > 0.35:
+                    bx, by, s_ = proj(x, D)
+                    cv.circ(bx, by, max(1.2, s_ * 0.05), (140, 255, 230), None, 0, 8)
+                    P = cv.ap([(bx, by)])[0]
+                    g.append((P[0], P[1], max(5, s_ * 0.25) * cv.sf() * K * on * 0.5, (90, 240, 220)))
+    return [('decal', 80.0, fn)]
+
+
+def _shift(e, t):
+    """x offset of a port background: leave=(t0, speed) slides it away to the LEFT (the ship sails off to the right),
+    arrive=(t0, t1, dist) slides it in from the right"""
+    dx = 0.0
+    lv = e.get('leave')
+    if lv and t > lv[0]:
+        u = t - lv[0]
+        dx -= lv[1] * u * u / (u + 4.0)          # slow start, then steady
+    ar = e.get('arrive')
+    if ar:
+        if t < ar[0]:
+            return dx + 1000.0          # not on the horizon yet
+        u = clamp((t - ar[0]) / max(1e-6, ar[1] - ar[0]))
+        dx += ar[2] * (1 - sstep(u))
+    return dx
+
+
+@element('cliff_village')
+def el_cliff_village(e, t):
+    """white cube houses with blue domes and doors stacked on a tan cliff, a windmill and a bell tower, beyond the water
+    at depth D (background). leave/arrive = slide (see _shift)."""
+    def fn(cv, g):
+        D = e.get('D', 34.0)
+        x0 = e.get('x', 0.0) + _shift(e, t)
+        rng = random.Random(e['seed'])
+        cliff = (214, 176, 126)
+        pts = [proj(x0 - 30, D + 1, -0.5)[:2]]
+        for k in range(31):
+            x = x0 - 30 + k * 2.0
+            pts.append(proj(x, D + 1, 7.0 + 3.0 * math.sin(k * 0.45) + 2.0 * math.sin(k * 1.3))[:2])
+        pts.append(proj(x0 + 30, D + 1, -0.5)[:2])
+        cv.poly(pts, cliff, OL, 0.6)
+        for row in range(4):
+            for c_ in range(9):
+                if rng.random() < 0.18:
+                    continue
+                x = x0 - 22 + c_ * 5.0 + rng.uniform(-1.0, 1.0) + row * 1.4
+                base = row * 2.2 + 0.4
+                w, h = rng.uniform(2.4, 3.6), rng.uniform(1.8, 2.6)
+                frame(cv, x, D, base)
+                cv.poly([(-w / 2, 0), (w / 2, 0), (w / 2, -h), (-w / 2, -h)], (250, 250, 248), OL, 0.06)
+                if rng.random() < 0.35:
+                    cv.poly(ell_pts(0, -h, w * 0.32, w * 0.3, 0, 16, math.pi, 2 * math.pi) + [(w * 0.32, -h)], (40, 100, 200), OL, 0.06)
+                cv.poly([(-0.3, 0), (0.3, 0), (0.3, -1.0), (-0.3, -1.0)], (40, 100, 200), None, 0)
+                cv.poly([(w * 0.25, -1.2), (w * 0.4, -1.2), (w * 0.4, -1.6), (w * 0.25, -1.6)], (60, 130, 220), None, 0)
+                cv.pop()
+        # windmill on top
+        frame(cv, x0 + 16, D, 9.5)
+        cv.poly([(-0.9, 0), (0.9, 0), (0.7, -3.0), (-0.7, -3.0)], (250, 250, 246), OL, 0.06)
+        cv.poly([(-0.85, -3.0), (0.85, -3.0), (0, -3.8)], (180, 110, 70), OL, 0.06)
+        a0 = t * 0.6
+        for k in range(4):
+            a = a0 + k * math.pi / 2
+            cv.line([(0, -2.8), (math.cos(a) * 2.6, -2.8 + math.sin(a) * 2.6)], (120, 90, 60), 0.12)
+            cv.poly([(math.cos(a) * 0.6, -2.8 + math.sin(a) * 0.6), (math.cos(a) * 2.6, -2.8 + math.sin(a) * 2.6),
+                     (math.cos(a + 0.3) * 2.4, -2.8 + math.sin(a + 0.3) * 2.4)], (250, 250, 240), OL, 0.04)
+        cv.pop()
+        # harbour wall + colourful fishing boats at the waterline
+        ground_poly(cv, [(x0 - 26, D - 2.0), (x0 + 26, D - 2.0), (x0 + 26, D - 0.6), (x0 - 26, D - 0.6)], (200, 190, 170))
+        for k in range(5):
+            frame(cv, x0 - 18 + k * 8, D - 2.5)
+            c = [(230, 70, 60), (60, 140, 220), (250, 200, 50), (90, 180, 110), (240, 140, 60)][k]
+            cv.poly([(-1.6, -0.3), (1.6, -0.3), (1.2, 0.2), (-1.2, 0.2)], c, OL, 0.05)
+            cv.line([(0, -0.3), (0, -2.4)], (120, 90, 60), 0.07)
+            cv.pop()
+    return [('decal', e.get('D', 34.0) + 1.5, fn)]
+
+
+@element('volcano')
+def el_volcano(e, t):
+    """big background volcano at depth D with a smoke plume (puff=[t...] = extra big smoke puffs) + green slopes"""
+    def fn(cv, g):
+        D = e.get('D', 50.0)
+        x0 = e.get('x', 0.0) + _shift(e, t)
+        sunset = e.get('sunset', False)
+        c = (120, 96, 90) if not sunset else (140, 90, 90)
+        pts = [proj(x0 - 30, D, -1)[:2], proj(x0 - 5, D, 18)[:2], proj(x0 - 2.5, D, 19)[:2], proj(x0 + 2.5, D, 19)[:2], proj(x0 + 5, D, 18)[:2],
+               proj(x0 + 30, D, -1)[:2]]
+        cv.poly(pts, c, OL, 0.6)
+        cv.poly([proj(x0 - 24, D, 1)[:2], proj(x0 - 9, D, 8)[:2], proj(x0 + 9, D, 8)[:2], proj(x0 + 24, D, 1)[:2], proj(x0 + 30, D, -1)[:2],
+                 proj(x0 - 30, D, -1)[:2]], (90, 140, 80) if not sunset else (110, 120, 70), None, 0)
+        for (a, b) in ((-3.0, -1.0), (1.0, 3.2)):
+            cv.poly([proj(x0 + a, D, 18.6)[:2], proj(x0 + b, D, 18.6)[:2], proj(x0 + (a + b) / 2 + 1.0, D, 12.0)[:2]], (240, 110, 50), None, 0)
+        for k in range(7):
+            ph = (t * 0.08 + k / 7) % 1.0
+            bx, by, s_ = proj(x0 + math.sin(ph * 4 + k) * 2 + ph * 8, D, 20 + ph * 14)
+            cv.circ(bx, by, s_ * (1.5 + ph * 3.5), (200, 196, 200) if not sunset else (220, 180, 180), None, 0, 16)
+        for tp in e.get('puff', ()):
+            if tp <= t < tp + 4.0:
+                u = (t - tp) / 4.0
+                bx, by, s_ = proj(x0, D, 20 + u * 10)
+                cv.circ(bx, by, s_ * (2 + u * 6), (110, 100, 104), None, 0, 20)
+    return [('decal', e.get('D', 50.0) + 1, fn)]
+
+
+@element('hot_spring')
+def el_hot_spring(e, t):
+    """steaming round hot-spring pool with rocks around (WATER for the logic check)"""
+    def fn(cv, g):
+        r, rd = e.get('r', 1.8), e.get('rd', 0.7)
+        x, D = e['x'], e['D']
+        for k in range(14):
+            a = k / 14 * 2 * math.pi
+            ground_poly(cv, circle_pts(x + math.cos(a) * r * 1.05, D + math.sin(a) * rd * 1.05, 0.35, 10), (140, 130, 126))
+        ground_poly(cv, [(x + math.cos(a) * r, D + math.sin(a) * rd) for a in [k / 40 * 2 * math.pi for k in range(40)]], (110, 200, 210))
+        ground_poly(cv, [(x + math.cos(a) * r * 0.6, D + math.sin(a) * rd * 0.6) for a in [k / 30 * 2 * math.pi for k in range(30)]], (150, 220, 226))
+        for k in range(6):
+            ph = (t * 0.7 + k / 6) % 1.0
+            bx, by, s_ = proj(x + math.cos(k) * r * 0.5, D + math.sin(k) * rd * 0.5)
+            cv.ell(bx, by, s_ * 0.1 * (1 + ph), s_ * 0.03 * (1 + ph), (220, 250, 250), None, 0)
+    out = [('decal', e['D'] + e.get('rd', 0.7), fn)]
+
+    def steam(cv, g):
+        frame(cv, e['x'], e['D'])
+        for k in range(6):
+            ph = (t * 0.3 + k / 6 + e['seed'] * 0.1) % 1.0
+            cv.circ(-e.get('r', 1.8) * 0.7 + k * 0.5 + math.sin(ph * 5 + k) * 0.2, -ph * 2.6, 0.2 + ph * 0.45,
+                    mix((250, 252, 255), (255, 255, 255), ph), None, 0, 12)
+        cv.pop()
+    out.append(('stand', e['D'] - e.get('rd', 0.7) - 0.05, steam))
+    return out
+
+
+@element('canal_houses')
+def el_canal_houses(e, t):
+    """canal city: a row of tall pastel houses with arched windows, balconies with flowers and striped poles,
+    standing at depth D right at the far side of a canal"""
+    def fn(cv, g):
+        D = e.get('D', 16.0)
+        x0 = e.get('x0', -30.0) + _shift(e, t)
+        rng = random.Random(e['seed'])
+        cols = [(236, 170, 120), (240, 210, 150), (210, 120, 100), (230, 196, 170), (250, 226, 190), (200, 150, 120)]
+        x = x0
+        k = 0
+        while x < x0 + 64:
+            w = rng.uniform(3.6, 5.0)
+            h = rng.uniform(7.5, 10.5)
+            c = cols[k % len(cols)]
+            frame(cv, x + w / 2, D)
+            cv.poly([(-w / 2, 0.2), (w / 2, 0.2), (w / 2, -h), (-w / 2, -h)], c, OL, 0.04)
+            cv.poly([(-w / 2 - 0.2, -h), (w / 2 + 0.2, -h), (w / 2 + 0.2, -h - 0.3), (-w / 2 - 0.2, -h - 0.3)], (170, 80, 60), OL, 0.03)
+            for r_ in range(int((h - 1.5) / 2.0)):
+                for c_ in range(2):
+                    wx = -w / 4 + c_ * w / 2
+                    y = -2.4 - r_ * 2.0
+                    cv.poly([(wx - 0.4, y), (wx + 0.4, y)] + [(wx + math.cos(a) * 0.4, y - 0.9 + math.sin(a) * 0.4) for a in
+                                                             [math.pi * j / 8 for j in range(0, -9, -1)]], (90, 130, 160), OL, 0.02)
+                    if r_ == 0:
+                        cv.poly([(wx - 0.6, y + 0.05), (wx + 0.6, y + 0.05), (wx + 0.6, y + 0.2), (wx - 0.6, y + 0.2)], (120, 90, 70), OL, 0.02)
+                        for j in range(3):
+                            cv.circ(wx - 0.4 + j * 0.4, y, 0.14, [(240, 80, 100), (250, 200, 60), (240, 120, 180)][j], None, 0, 8)
+            cv.poly([(-0.55, 0.2), (0.55, 0.2), (0.55, -1.6), (-0.55, -1.6)], (80, 60, 50), OL, 0.02)
+            cv.pop()
+            # striped mooring pole in front of the house
+            frame(cv, x + w * 0.85, D - 1.2)
+            for j in range(6):
+                cv.poly([(-0.08, -j * 0.4), (0.08, -j * 0.4), (0.08, -(j + 1) * 0.4), (-0.08, -(j + 1) * 0.4)],
+                        (250, 250, 250) if j % 2 else (40, 90, 200), None, 0)
+            cv.pop()
+            x += w
+            k += 1
+    return [('stand', e.get('D', 16.0), fn)]
+
+
+@element('canal')
+def el_canal(e, t):
+    """greenish-blue canal water between D0 and D1 with a stone edge on the near side (WATER, flows gently)"""
+    def fn(cv, g):
+        D0, D1 = e['D0'], e['D1']
+        ground_poly(cv, [(-60, D0 - 0.3), (60, D0 - 0.3), (60, D0), (-60, D0)], (190, 180, 160))
+        ground_poly(cv, [(-60, D0), (60, D0), (60, D1), (-60, D1)], (70, 150, 160))
+        rng = random.Random(e['seed'])
+        for i in range(60):
+            D = rng.uniform(D0 + 0.2, D1 - 0.2)
+            x = ((rng.uniform(-30, 30) + t * e.get('flow', 0.7) + 30) % 60) - 30
+            cv.line([proj(x, D)[:2], proj(x + 0.7, D)[:2]], (150, 210, 214), max(1.0, proj(x, D)[2] * 0.025), cap=False)
+    return [('decal', e['D1'] + 0.2, fn)]
+
+
+@element('ship_deck')
+def el_ship_deck(e, t):
+    """ON the ship: wooden deck planks (decal), the far bulwark (wooden wall + rail, 1.1 m) at D_rail with an open
+    gangway gap at gap=(x0, x1), round lifebuoys, a tall mast at mx (D 10.3) with a big sail (emblem: cake) and a
+    crow's nest (floor h 6.6, basket rim h 7.6, Gigi stands in it), rope rigging, the ship's wheel at wx (D 7.4),
+    barrels at barrels=[(x, D)], night=True dims everything and lights a lantern on the mast."""
+    out = []
+    DR = e.get('D_rail', 11.4)
+    night = e.get('night', False)
+    wood = (176, 124, 76) if not night else (96, 74, 70)
+    dark = shade(wood, 0.72)
+    gp = e.get('gap', (6.0, 8.2))
+    mx = e.get('mx', -2.0)
+
+    def deck(cv, g):
+        ground_poly(cv, [(-60, 1.0), (60, 1.0), (60, DR), (-60, DR)], wood)
+        D = 1.6
+        while D < DR:
+            cv.line([proj(-60, D)[:2], proj(60, D)[:2]], dark, max(1.0, proj(0, D)[2] * 0.02), cap=False)
+            D += 0.55
+        for x in range(-40, 41, 3):
+            for D in (2.0, 4.6, 7.3, 9.8):
+                a = proj(x + (D * 0.7) % 3, D)
+                cv.circ(a[0], a[1], max(0.8, a[2] * 0.02), dark, None, 0, 6)
+    out.append(('decal', DR + 0.05, deck))
+
+    def bulwark(cv, g):
+        segs = [(-60.0, gp[0]), (gp[1], 60.0)]
+        for (a, b) in segs:
+            p = [proj(a, DR, 0)[:2], proj(b, DR, 0)[:2], proj(b, DR, 1.1)[:2], proj(a, DR, 1.1)[:2]]
+            cv.poly(p, shade(wood, 0.9), OL, 1.2)
+            for hh in (0.35, 0.7):
+                cv.line([proj(a, DR, hh)[:2], proj(b, DR, hh)[:2]], dark, max(1.0, proj(0, DR)[2] * 0.02), cap=False)
+            cv.line([proj(a, DR, 1.12)[:2], proj(b, DR, 1.12)[:2]], shade(wood, 1.1), max(2.0, proj(0, DR)[2] * 0.08), cap=False)
+        for x in e.get('buoys', (-9.0, 3.0)):
+            bx, by, s_ = proj(x, DR - 0.02, 0.6)
+            cv.circ(bx, by, s_ * 0.36, (250, 250, 250), OL, max(1.0, s_ * 0.02))
+            for k in range(4):
+                a = k * math.pi / 2 + 0.4
+                cv.line([(bx + math.cos(a) * s_ * 0.22, by + math.sin(a) * s_ * 0.22), (bx + math.cos(a) * s_ * 0.36, by + math.sin(a) * s_ * 0.36)],
+                        (230, 60, 60), max(2.0, s_ * 0.12), cap=False)
+            cv.circ(bx, by, s_ * 0.2, wood, OL, max(1.0, s_ * 0.015))
+        # gangway gap posts
+        for x in gp:
+            cv.line([proj(x, DR, 0)[:2], proj(x, DR, 1.3)[:2]], dark, max(2.0, proj(0, DR)[2] * 0.1), cap=False)
+    out.append(('stand', DR, bulwark))
+
+    def mast(cv, g):
+        frame(cv, mx, 10.3)
+        H = 13.5
+        cv.poly([(-0.18, 0.05), (0.18, 0.05), (0.12, -H), (-0.12, -H)], (150, 104, 62) if not night else (90, 70, 66), OL, 0.03)
+        # sail
+        sc = (246, 238, 214) if not night else (150, 150, 170)
+        sw = math.sin(t * 1.3) * 0.15
+        cv.line([(-4.0, -11.2), (4.0, -11.2)], dark, 0.12)
+        cv.line([(-3.4, -4.4), (3.4, -4.4)], dark, 0.1)
+        cv.poly([(-3.9, -11.1), (3.9, -11.1), (3.4 + sw, -4.5), (-3.4 + sw, -4.5)], sc, OL, 0.04)
+        for k in (-1.3, 0.0, 1.3):
+            cv.line([(k * 1.0, -11.1), (k * 0.9 + sw * 0.6, -4.5)], shade(sc, 0.92), 0.04)
+        # cake emblem on the sail
+        cv.poly([(-0.9, -6.2), (0.9, -6.2), (0.9, -7.2), (-0.9, -7.2)], (250, 190, 200), OL, 0.03)
+        cv.poly([(-0.65, -7.2), (0.65, -7.2), (0.65, -7.9), (-0.65, -7.9)], (250, 220, 120), OL, 0.03)
+        cv.line([(0, -7.9), (0, -8.3)], (240, 80, 80), 0.06)
+        cv.circ(0, -8.4, 0.09, (255, 200, 60), None, 0, 8)
+        # flag
+        fw = math.sin(t * 5) * 0.15
+        cv.poly([(0.1, -H), (1.5 + fw, -H + 0.3), (0.1, -H + 0.7)], (230, 60, 60), OL, 0.02)
+        # crow's nest back half
+        cv.poly(ell_pts(0, -7.6, 0.85, 0.22, 0, 20), shade(wood, 0.6), OL, 0.03)
+        if night:
+            glow_at(cv, g, 0.3, -3.0, 0.16, (255, 210, 120))
+            cv.circ(0.3, -3.0, 0.14, (255, 230, 150), OL, 0.02, 10)
+        cv.pop()
+        # rigging ropes
+        for (x2, h2) in ((mx - 9.0, 1.1), (mx + 9.0, 1.1), (mx - 5.0, 1.1), (mx + 5.0, 1.1)):
+            cv.line([proj(mx, 10.3, 12.6)[:2], proj(x2, DR, h2)[:2]], (110, 90, 70), max(1.0, proj(0, 10.3)[2] * 0.02), cap=False)
+    out.append(('stand', 10.3, mast))
+
+    def nest_front(cv, g):
+        frame(cv, mx, 10.0)
+        cv.poly([(-0.85, -6.6), (0.85, -6.6), (0.85, -7.6), (-0.85, -7.6)], wood, OL, 0.03)
+        for y in (-6.85, -7.15, -7.45):
+            cv.line([(-0.85, y), (0.85, y)], dark, 0.03)
+        cv.poly([(-0.9, -6.55), (0.9, -6.55), (0.9, -6.7), (-0.9, -6.7)], dark, OL, 0.02)
+        cv.pop()
+    out.append(('stand', 9.95, nest_front))
+
+    if e.get('wx') is not None:
+        def wheel(cv, g):
+            frame(cv, e['wx'], 7.4)
+            cv.poly([(-0.12, 0.05), (0.12, 0.05), (0.1, -1.0), (-0.1, -1.0)], dark, OL, 0.02)
+            spin = e.get('spin', 0.0) * t + math.sin(t * 0.7) * 0.2
+            cv.circ(0, -1.25, 0.48, None, (120, 80, 46), 0.06, 24)
+            for k in range(8):
+                a = spin + k * math.pi / 4
+                cv.line([(0, -1.25), (math.cos(a) * 0.68, -1.25 + math.sin(a) * 0.68)], (140, 96, 58), 0.05)
+                cv.circ(math.cos(a) * 0.68, -1.25 + math.sin(a) * 0.68, 0.05, (140, 96, 58), OL, 0.01, 8)
+            cv.circ(0, -1.25, 0.1, (240, 200, 70), OL, 0.012, 10)
+            cv.pop()
+        out.append(('stand', 7.4, wheel))
+    for (bx_, bD_) in e.get('barrels', ()):
+        def barrel(cv, g, bx_=bx_, bD_=bD_):
+            frame(cv, bx_, bD_)
+            draw_barrel(cv, night)
+            cv.pop()
+        out.append(('stand', bD_, barrel))
+    return out
+
+
+def draw_barrel(cv, night=False, open_top=False):
+    c = (170, 116, 66) if not night else (100, 76, 66)
+    cv.poly([(-0.42, 0.0), (0.42, 0.0), (0.48, -0.42), (0.42, -0.85), (-0.42, -0.85), (-0.48, -0.42)], c, OL, 0.02)
+    for y in (-0.12, -0.72):
+        cv.line([(-0.44, y), (0.44, y)], (90, 90, 96), 0.04)
+    for x in (-0.22, 0.0, 0.22):
+        cv.line([(x, -0.02), (x, -0.83)], shade(c, 0.8), 0.012)
+    cv.ell(0, -0.85, 0.42, 0.09, shade(c, 0.6) if open_top else shade(c, 1.1), OL, 0.015)
+
+
+@element('lightning')
+def el_lightning(e, t):
+    """zig-zag lightning bolts in the sky at times strikes=[(t, x)] (pair with s.flash + thunder)"""
+    def fn(cv, g):
+        for (ts, x) in e.get('strikes', ()):
+            if ts <= t < ts + 0.25:
+                rng = random.Random(int(ts * 10))
+                pts = []
+                xx, hh = x, 30.0
+                while hh > 6:
+                    pts.append(proj(xx, 45, hh)[:2])
+                    xx += rng.uniform(-1.5, 1.5)
+                    hh -= rng.uniform(2, 4)
+                cv.line(pts, (255, 255, 230), 4.0)
+                cv.line(pts, (255, 255, 255), 1.8)
+    return [('decal', 79.0, fn)]
+
+
+@element('island_turtle')
+def el_island_turtle(e, t):
+    """far-away island that looks like a giant turtle (palms on its 'shell', a rock 'head') at depth D;
+    arrive=(t0,t1,dist) slides it in"""
+    def fn(cv, g):
+        D = e.get('D', 40.0)
+        x0 = e.get('x', 0.0) + _shift(e, t)
+        sc_ = e.get('scale', 1.0)
+        green = (90, 160, 90)
+        sand = (236, 214, 150)
+        cv.poly([proj(x0 + a * sc_, D, h * sc_)[:2] for (a, h) in ((-12, -0.3), (-10, 0.6), (10, 0.6), (12, -0.3))], sand, None, 0)
+        cv.poly([proj(x0 + 9.5 * math.cos(a) * sc_, D, 0.5 + 6 * math.sin(a) * sc_)[:2] for a in [math.pi * k / 20 for k in range(21)]], green, OL, 0.5)
+        for k in range(5):
+            a = math.pi * (0.25 + 0.12 * k)
+            cv.poly([proj(x0 + 6 * math.cos(a) * sc_, D, 0.5 + 4 * math.sin(a) * sc_)[:2]] +
+                    [proj(x0 + (6 * math.cos(a) + 1.4 * math.cos(b)) * sc_, D, 0.5 + (4 * math.sin(a) + 1.0 * math.sin(b)) * sc_)[:2]
+                     for b in [math.pi * j / 3 for j in range(6)]], shade(green, 0.85), None, 0)
+        hx = x0 + 11.5 * sc_
+        cv.poly([proj(hx + 2.2 * math.cos(a) * sc_, D, 1.6 + 1.7 * math.sin(a) * sc_)[:2] for a in [2 * math.pi * k / 20 for k in range(20)]], (140, 180, 110), OL, 0.5)
+        ex, ey, s_ = proj(hx + 1.0 * sc_, D, 2.3 * sc_)
+        cv.circ(ex, ey, s_ * 0.35 * sc_, (40, 40, 40), None, 0, 10)
+        for k in range(4):
+            px = -6 + k * 4
+            hb = 0.5 + 6 * math.sin(math.acos(max(-1, min(1, px / 9.5)))) * 0.95
+            b0 = proj(x0 + px * sc_, D, hb * sc_)[:2]
+            b1 = proj(x0 + (px + 0.6) * sc_, D, (hb + 3.0) * sc_)[:2]
+            cv.line([b0, b1], (120, 90, 60), max(1.5, proj(0, D)[2] * 0.25 * sc_))
+            for j in range(5):
+                a = -math.pi * (0.1 + 0.2 * j)
+                cv.line([b1, (b1[0] + math.cos(a) * proj(0, D)[2] * 1.5 * sc_, b1[1] - math.sin(a) * proj(0, D)[2] * 0.6 * sc_ + proj(0, D)[2] * 0.4 * sc_)],
+                        (60, 140, 70), max(1.5, proj(0, D)[2] * 0.3 * sc_))
+    return [('decal', e.get('D', 40.0) + 1, fn)]

@@ -308,3 +308,21 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   rider on the step), air_balloon (var +10 burner flame) + `balloon_front` (front basket wall in front of the riders).
 - SFX: gapwhistle, tune, coo, kree, kite_call, wave, surf, gulls, foghorn, skate, cablebell, clang, traffic, burner, crickets, wind, peck,
   chomp, ouch, sizzle.
+
+## 20. Ship kit (EP018)
+- Cast: `ollie` (otter: `stripes=` sailor shirt, `sailor_cap`), `halfbeard` (raccoon half pirate: `pirate=True`, `boot=-1` one boot,
+  eye patch side `patch` + `patch_keys=[(t, -1|1|0|9)]` (0 = pushed up on the forehead, 9 = gone), `knit_t=t` = pink knitted right half of
+  the hat from t, `hat_off`), `postie` (white pigeon with a blue postman cap; give him `on_actor('mail_bag')`), `captainbear` (bear with
+  captain cap + navy jacket, `captain=True`), `granny` (turtle with glasses, white bun, pink shawl). New species `otter`, `raccoon`.
+- `actor.sp['fur_hot']=[(t0,t1)]` tints a character red-hot.
+- Ship: `ship_deck(x=mx, mx, wx, gap=(x0,x1), barrels=[(x,D)], night)` = deck + far bulwark at D 11.4 (open gangway gap) + mast with sail,
+  crow's nest (floor h 6.6, giraffe stands in it at D 10.05) + wheel at (wx, 7.4); `open_sea(D0, sky, speed, glow, storm)` = moving sea
+  (WATER); `loc.open_water=True` hides the hills (open sea), `loc.roll=(deg, period)` or a function t->deg rolls the whole frame,
+  `loc.flashes=[t]` lightning flash + `lightning(strikes=[(t,x)])`, `loc.storm_sky=True|[(t0,t1)]` dark sky without moon/stars.
+- Ports/backgrounds with `leave=(t0, speed)` / `arrive=(t0, t1, dist)` sliding: `cliff_village`, `volcano(puff=[t])`, `island_turtle(scale)`;
+  ashore: `hot_spring(r, rd)` (WATER + steam), `canal(D0, D1)` (WATER), `canal_houses(D)`.
+- Items: sail_ship (var 0 sails, 1 storm sails, 2 anchored; +10 facing left; +100 night), cake_box (goal label), big_cake (var 0-5 layers),
+  post_letter (var 0 route map, 1 chocolate, 2 strawberries, 3 turtle island), telescope, barrel, barrel_front (hide in a barrel), whale
+  (var 1 spout), dolphin, gondola, choco, strawberries, knit_hat, mop, flour, frosting, eye_patch, anchor.
+- Music: new leads `accordion`, `banjo`; new drums `shanty`; new mood `shanty`. SFX: shiphorn, arrr, dolphin, spout, shipbell, chain, flap,
+  stormwind, knit.
