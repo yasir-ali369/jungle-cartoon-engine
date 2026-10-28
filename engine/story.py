@@ -540,7 +540,8 @@ class Story:
             # ship rolling on the waves (EP018): roll = (degrees, period) or a function t -> degrees
             ang = roll(t) if callable(roll) else roll[0] * math.sin(2 * math.pi * t / roll[1])
             if abs(ang) > 0.02:
-                zf = 1.0 + abs(math.radians(ang)) * 1.0 + 0.012
+                ra = abs(math.radians(ang))
+                zf = math.cos(ra) + math.sin(ra) * W2 / H2 + 0.01      # big enough that no black corner shows
                 out = out.rotate(ang, resample=Image.BICUBIC, expand=False)
                 cw, ch = int(W2 / zf), int(H2 / zf)
                 out = out.crop(((W2 - cw) // 2, (H2 - ch) // 2, (W2 - cw) // 2 + cw, (H2 - ch) // 2 + ch)).resize((W2, H2), Image.BILINEAR)
