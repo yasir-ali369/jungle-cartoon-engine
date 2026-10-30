@@ -24,6 +24,14 @@ ITEM_KINDS = ['apple', 'mango', 'coconut', 'ball', 'balloon', 'gift', 'cake', 'f
               'sail_ship', 'cake_box', 'big_cake', 'post_letter', 'telescope', 'barrel', 'barrel_front', 'whale', 'dolphin',
               'gondola', 'choco', 'strawberries', 'knit_hat', 'mop', 'flour', 'frosting', 'eye_patch', 'anchor']
 
+def _tiny_kinds():
+    from .tinyworld import TINY_ITEMS
+    return TINY_ITEMS
+
+
+ITEM_KINDS += ['watering_can', 'blue_berry', 'red_berry', 'garden_map', 'big_crumb', 'leaf_boat', 'big_drop', 'ribbon', 'leaf_piece',
+               'pebble', 'big_bee', 'ladybug', 'magic_swirl', 'nectar', 'water_wave', 'stick_oar', 'dandelion_seed', 'dew_ball']
+
 BALLOON_COLS = [(240, 70, 80), (70, 150, 240), (250, 200, 50), (120, 210, 90), (200, 110, 230)]
 
 
@@ -1148,6 +1156,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind in _tiny_kinds():
+        from .tinyworld import draw_tiny_item
+        draw_tiny_item(cv, kind, var)
     else:
         cv.circ(0, -0.03, 0.06, (200, 200, 200), OL, 0.012)
 

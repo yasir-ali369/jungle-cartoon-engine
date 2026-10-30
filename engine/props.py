@@ -141,6 +141,8 @@ def draw_background(cv, loc, t):
         gcols = [mix(c, (206, 170, 110) if loc.sky != 'night' else (90, 76, 60), 0.78) for c in gcols]
     elif loc.ground == 'rocky':
         gcols = [mix(c, (140, 132, 122) if loc.sky != 'night' else (60, 60, 70), 0.72) for c in gcols]
+    elif loc.ground == 'soil':
+        gcols = [mix(c, (150, 130, 80) if loc.sky != 'night' else (60, 56, 60), 0.45) for c in gcols]
     elif loc.ground == 'cloudland':
         base = {'day': (214, 226, 250), 'sunset': (246, 206, 214), 'night': (110, 120, 176)}.get(loc.sky, (214, 226, 250))
         gcols = [shade(base, 1.0 - 0.025 * i) for i in range(len(gcols))]
@@ -5832,3 +5834,5 @@ def el_island_turtle(e, t):
                 cv.line([b1, (b1[0] + math.cos(a) * proj(0, D)[2] * 1.5 * sc_, b1[1] - math.sin(a) * proj(0, D)[2] * 0.6 * sc_ + proj(0, D)[2] * 0.4 * sc_)],
                         (60, 140, 70), max(1.5, proj(0, D)[2] * 0.3 * sc_))
     return [('decal', e.get('D', 40.0) + 1, fn)]
+
+from . import tinyworld as _tinyworld  # noqa: E402,F401  (EP019 tiny garden kit)

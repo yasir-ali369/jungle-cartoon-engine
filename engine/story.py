@@ -339,7 +339,7 @@ class Story:
             bx, by, _ = proj(x1, D, h0)
             w, hgt = abs(bx - ax), abs(by - ay)
             Z = min(1280 / max(w, 1), 720 / max(hgt, 1)) * 0.95
-            return camx, (ay + by) / 2, clamp(Z, 0.35, 4)
+            return camx, (ay + by) / 2, clamp(Z, 0.35, 12 if getattr(self, 'tight_rects', False) else 4)
         acts = [self.cast[n] for n in (sh.on or []) if n in self.cast] or list(self.cast.values())[:1]
         pts = [a.world_pos(t) for a in acts]
         camx = sum(p[0] for p in pts) / len(pts) + sh.dx
@@ -348,8 +348,9 @@ class Story:
         x1 = y1 = -1e9
         for a, (x, D, h) in zip(acts, pts):
             bx, by, s = proj(x, D, h)
-            top = by - a.sp['H'] * s
-            hw = max(a.sp['bw'], 0.35) * 0.7 * s
+            ksz = a.size_at(t) if hasattr(a, 'size_at') else 1.0
+            top = by - a.sp['H'] * s * ksz
+            hw = max(a.sp['bw'], 0.35) * 0.7 * s * ksz
             x0, x1 = min(x0, bx - hw), max(x1, bx + hw)
             y0, y1 = min(y0, top), max(y1, by)
         hgt = max(y1 - y0, 10)
@@ -358,7 +359,8 @@ class Story:
         vis_h = hgt * k
         vis_w = max(wid + hgt * (k - 1) * 0.9, wid * 1.25)
         Z = min(720 / vis_h, 1280 / vis_w) * sh.zoom
-        Z = clamp(Z, 0.4, 4.0)
+        zmax = 4.0 / max(0.25, min([a.size_at(t) for a in acts] or [1.0]))
+        Z = clamp(Z, 0.4, zmax)
         if sh.size == 'close':
             cy = y0 + hgt * 0.42
         else:
@@ -646,7 +648,9 @@ class Story:
              'water_barrel': 0.5, 'old_mango_tree': 0.8, 'tent': 1.4,
              'container': 3.0, 'hydrant': 0.25, 'temp_sign': 0.12, 'plant_pot': 0.5, 'stall': 1.3,
              'post_office': 2.2, 'dam': 3.2, 'lodge': 1.5, 'hollow_tree': 0.9, 'big_mushroom': 0.35, 'berry_bush': 0.6, 'burrow': 1.4,
-             'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'ship_deck': 0.25, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5}
+             'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'ship_deck': 0.25, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5,
+             'prize_sunflower': 0.2, 'show_poster': 0.6, 'dew_drop': 0.55, 'giant_stem': 0.8, 'ant_city': 3.6, 'giant_tulip': 0.3, 'giant_daisy': 0.3,
+             'toolbox': 3.4, 'giant_pot': 2.0, 'berry_tree': 1.2, 'toad_home': 1.6}
     WET_OK = ('open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
@@ -772,7 +776,7 @@ class Story:
         CAM.x, CAM.cy, CAM.Z = cam[0], cam[1], cam[2]
         x, D, h = a.world_pos(t)
         bx, by, s = proj(x, D, h)
-        top = by - a.sp['H'] * s
+        top = by - a.sp['H'] * s * a.size_at(t)
         X0, Y0 = 640 + (bx - 640) * CAM.Z, 360 + (top - CAM.cy) * CAM.Z
         X1, Y1 = X0, 360 + (by - CAM.cy) * CAM.Z
         return -10 < X0 < 1290 and Y0 > -40 and Y1 < 760 + 40

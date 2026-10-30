@@ -112,6 +112,19 @@ def spec(kind, **kw):
         # Raccoon (Halfbeard): grey, black bandit mask, white muzzle, pointy ears, big ringed tail.
         'raccoon': dict(H=1.2, leg=0.26, bodyH=0.42, bw=0.44, headR=0.24, neck=0.02, arm=0.34, limb=0.09,
                         fur=(150, 150, 160), belly=(214, 214, 220), legcol=(96, 96, 106), foot=(60, 60, 68)),
+        # ---- tiny garden (EP019)
+        # Ant (Tiki): red-brown, round head, antennae, big striped abdomen behind, yellow hard hat. Super strong.
+        'ant': dict(H=1.3, leg=0.3, bodyH=0.36, bw=0.36, headR=0.25, neck=0.0, arm=0.36, limb=0.075,
+                    fur=(200, 72, 44), belly=(240, 150, 110), legcol=(150, 50, 32), foot=(116, 40, 28)),
+        # Snail (Sheldon taxi / Grandpa): soft yellow-green body, eye stalks, BIG spiral shell on the back.
+        'snail': dict(H=1.75, leg=0.24, bodyH=0.52, bw=0.52, headR=0.27, neck=0.04, arm=0.36, limb=0.1,
+                      fur=(178, 208, 104), belly=(218, 236, 156), legcol=(158, 190, 88), foot=(150, 182, 80)),
+        # Grasshopper (Hopz): bright green, long thin legs, long antennae, folded wings, red headphones.
+        'hopper': dict(H=1.95, leg=0.66, bodyH=0.46, bw=0.38, headR=0.24, neck=0.04, arm=0.44, limb=0.07,
+                       fur=(112, 198, 72), belly=(200, 236, 124), legcol=(92, 172, 58), foot=(70, 140, 44)),
+        # Toad (Big Bully Toad): huge, wide, olive with warts, bulging eyes on top, giant mouth + sticky tongue.
+        'toad': dict(H=2.7, leg=0.42, bodyH=0.98, bw=1.2, headR=0.46, neck=0.0, arm=0.6, limb=0.17,
+                     fur=(132, 142, 72), belly=(234, 220, 164), legcol=(120, 130, 64), foot=(110, 120, 58)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -458,9 +471,16 @@ def head_elephant(cv, sp, p, hx, hy, R):
     back = p['back'] > 0.5
     g = sp['fur']
     flap = math.sin(p['t'] * 3) * 0.08
+    up = 0.0
+    for (a0_, a1_) in sp.get('ears_up', ()):
+        if a0_ <= p['t'] < a1_:
+            up = min(1.0, (p['t'] - a0_) / 0.3, (a1_ - p['t']) / 0.3)
+            flap = math.sin(p['t'] * 14) * 0.12 * up
     for s in (-1, 1):
-        cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.7, R * 0.85, g, OL, 0.025, s * (0.2 + flap))
-        cv.ell(hx + s * R * 1.05 + t * R * 0.2, hy, R * 0.48, R * 0.62, (214, 170, 186), None, 0, s * (0.2 + flap))
+        ex_, ey_ = hx + s * R * (1.05 + 0.25 * up) + t * R * 0.2, hy - R * 0.85 * up
+        k_ = 1.0 + 0.45 * up
+        cv.ell(ex_, ey_, R * 0.7 * k_, R * 0.85 * k_, g, OL, 0.025, s * (0.2 + flap + 1.05 * up))
+        cv.ell(ex_, ey_, R * 0.48 * k_, R * 0.62 * k_, (214, 170, 186), None, 0, s * (0.2 + flap + 1.05 * up))
     cv.ell(hx, hy, R * 0.85, R * 0.88, g, OL, 0.025)
     baby = sp.get('baby')
     if baby:
@@ -1549,6 +1569,9 @@ def draw_char(cv, sp, p):
     by_shell = (hipY + topY) / 2
     if not back:
         tail()
+        if k in ('ant', 'snail', 'hopper', 'toad'):
+            from .tinychars import tiny_tail
+            tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
 
     # ---- legs
     ph = p['walk']
@@ -1660,6 +1683,9 @@ def draw_char(cv, sp, p):
 
     # clothing
     cloth(cv, sp, p, cx, by, bwx, bH, hipY, topY, back)
+    if k in ('ant', 'snail', 'hopper', 'toad'):
+        from .tinychars import tiny_front
+        tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back)
 
     # ---- neck & head
     neck = sp['neck']
@@ -1749,6 +1775,8 @@ def draw_char(cv, sp, p):
             hc = sp['belly']
         if k == 'raccoon':
             hc = (60, 60, 68)
+        if k == 'ant':
+            hc = shade(fur, 0.8)
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
@@ -1765,6 +1793,9 @@ def draw_char(cv, sp, p):
 
     if back:
         tail()
+        if k in ('ant', 'snail', 'hopper'):
+            from .tinychars import tiny_tail
+            tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
         if k == 'turtle':
             turtle_shell(cv, sp, cx, by_shell - bH * 0.04, bw * 0.72, bH * 0.82, True)
     cv.pop()
@@ -2512,3 +2543,5 @@ def head_turtle_g(cv, sp, p, hx, hy, R):
 
 
 HEADS.update(otter=head_otter, raccoon=head_raccoon, bear=head_bear_cap, turtle=head_turtle_g)
+
+from . import tinychars as _tinychars  # noqa: E402,F401  (EP019 tiny garden cast)

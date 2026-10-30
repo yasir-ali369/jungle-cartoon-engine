@@ -326,3 +326,28 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   (var 1 spout), dolphin, gondola, choco, strawberries, knit_hat, mop, flour, frosting, eye_patch, anchor.
 - Music: new leads `accordion`, `banjo`; new drums `shanty`; new mood `shanty`. SFX: shiphorn, arrr, dolphin, spout, shipbell, chain, flap,
   stormwind, knit.
+
+## 21. Tiny garden kit (EP019)
+- Cast: `tiki` (ant: `hardhat=True`, striped abdomen), `sheldon` (snail taxi: `taxi=True` checker band + TAXI sign, `shell=` colour,
+  `sp['turbo']=[(t0,t1)]` = flame from the shell), `grandpa` (old snail: `grandpa=True` white brows + moustache + glasses, `scarf=`),
+  `hopz` (grasshopper: `headphones=True`), `toad` (Big Toad: `sp['tongue']=[(t0,t1,dx,dy)]` sticky tongue to a point relative to the
+  mouth, `sp['croak']=[(t0,t1)]` throat pouch). New species `ant`, `snail`, `hopper`, `toad`. Elephant: `sp['ears_up']=[(t0,t1)]` =
+  ears raised + flapping (sail / parachute / umbrella).
+- **Size ramps:** `actor.grow(t0, t1, s0, s1)` scales the drawn character (1 = normal; it stays at s1 after t1) - shrinking / growing magic.
+  The camera framing follows the size. `actor.size_at(t)`. Tight `shot_rect`s (zoom up to 12) need `s.tight_rects = True`.
+- Ground `ground='soil'`. Normal garden: `prize_sunflower(bob=, ribbon=t)`, `show_poster(text, sub)` (goal picture: sunflower + ribbon +
+  setting sun), `ant_hill(panic=[(t0,t1)])` (tiny scurrying ants), `sprinkler(on=[(t0,t1)])`, `blueberry_bush(glow=, gone=)`.
+  Tiny world: `giant_grass(x0,x1,D,h,dark,sunset,night)` rows, `dew_drop(r, burst=t)` (solid), `giant_stem(w, leaf=±1)`, `footprint(r)`
+  (decal crater), `ant_city` (solid r 3.6), `ant_line(x0,x1,D,n,speed,size,freeze=)`, `hose_fall` (waterfall from a hose, D 17+),
+  `giant_tulip(col, scale, bend=(t0,t1), fling=t, dir)` + `engine.tinyworld.tulip_cup(e, t)` = cup point, `giant_daisy`, `bee_runway(w)`,
+  `toolbox` (lid h 4.0, solid r 3.4), `giant_pot`, `cobweb(w, d, bounce=)` (trampoline h 0.55), `shed_wall(D)`, `berry_tree(gone=t)` (red
+  grow-berry at x+1.6, h 3.0), `toad_home(flood=(t0,t1), dry=t)`, `runoff(x0,x1,D,w,on=(t0,t1),cut=(t,x))`, `leaf_dam(x0,x1,D,built=)`,
+  `giant_sprinkler(on=)`, `string_lights(D,h)`.
+- Items: watering_can (var 1 pouring), blue_berry, red_berry (base at the bottom, r 0.5), garden_map, big_crumb, leaf_boat (var 0 boat,
+  var 1 front rim - draw in front of the riders), big_drop (var 1 splash crown), dew_ball (centred r 0.7 for `roll`, var 1 base at bottom
+  for holding), ribbon, leaf_piece, pebble, big_bee (var 1 wings up), ladybug, magic_swirl (var = phase), nectar, water_wave, stick_oar,
+  dandelion_seed.
+- Music: leads `kazoo`, `xylo`, `harp`, `bassoon`; drums `clock` (woodblock clockwork), `hiphop` (boom-bap), `taiko`; bass `pizzbass`,
+  `bassoon`; mood `tiny`. SFX: zwip, grow_up, sploosh, croak, thwip, march, turbo, eek, honk, hup, beat, buzz_big, stretch, twang, tiny_cheer.
+- Boat recipe: a hidden extra = the boat carrier (`on_actor('leaf_boat', ..., var 0 behind / var 1 in front)`), riders `ride_on(..., h=0.55)`
+  + `sit` (sitting lowers the legs by ~0.9 * leg, so ride a bit higher than the hull).

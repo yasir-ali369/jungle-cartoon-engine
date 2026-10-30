@@ -139,6 +139,19 @@ CAST = {
     'captainbear': dict(kind='bear', captain=True),                                     # Captain Bruno Bear (captain + baker)
     'granny': dict(kind='turtle', granny=True),                                          # Grandma Turtle (100 years)
 
+    # ---- tiny garden (EP019)
+    # Tiki the Ant: red-brown ant, YELLOW hard hat, big striped abdomen. Lifts things 50x his size ("Easy!").
+    'tiki': dict(kind='ant', hardhat=True),
+    # Sheldon the Snail: the garden TAXI - BLUE shell with a checker band + TAXI roof sign. Slow... then TURBO.
+    'sheldon': dict(kind='snail', taxi=True, shell=(70, 140, 220)),
+    # Grandpa Snail: old snail, brown shell, white brows + moustache, round glasses, red scarf. Knows the garden.
+    'grandpa': dict(kind='snail', grandpa=True, H=1.55, shell=(170, 110, 60), shell_r=0.9, fur=(196, 206, 150),
+                    belly=(226, 232, 186), legcol=(176, 186, 130), foot=(166, 176, 120), scarf=(210, 50, 50)),
+    # Hopz the Grasshopper: bright green, RED headphones. Can't stop hopping when he hears a beat.
+    'hopz': dict(kind='hopper', headphones=True),
+    # Big Bully Toad: huge olive toad with warts, bulging eyes, sticky tongue. Grumpy - guards the berry bush (his home).
+    'toad': dict(kind='toad'),
+
 }
 
 

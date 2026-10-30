@@ -36,3 +36,7 @@
 - Running gags: eye patch slips -> walks into things (payoff: lifts it and sees the falling cake in the storm), tiny squeaky
   "arrr" (new SFX), Gigi always spots the wrong "land" (whale, cloud, island-shaped turtle - payoff: Grandma's island).
 - Moral: Nobody is all bad - give everyone a chance to be part of the crew.
+
+## EP019 idea — "Gappu Shrinks!" (Tiny Gappu in the Giant Garden). Status: MADE as EP019 (stories/ep019_gappu_shrinks.py).
+- Cast: Gappu Elephant (main) + NEW Tiki Ant ("Easy!"), Sheldon Snail taxi (slow... TURBO), Grandpa Snail (map), Hopz Grasshopper
+  (hops to any beat), Big Bully Toad (guards the berry bush = his home). Moral: Big or small, everyone matters - watch where you step.

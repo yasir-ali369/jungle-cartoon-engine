@@ -7,7 +7,7 @@ is not in the list with close suggestions. #hashtags are skipped; character name
 (add new names there). Fix every real typo before pasting the package."""
 import difflib, gzip, os, re, sys
 
-OK_WORDS = {'junglezone', 'halfbeard', 'ollie', 'gigi', 'postie', 'bruno', 'pando', 'kiki', 'kaalu', 'gappu', 'sheru', 'golu', 'chhupa', 'chhupi', 'tolu', 'meeko', 'silku', 'chamko',
+OK_WORDS = {'junglezone', 'hopz', 'sheldon', 'tiki', 'halfbeard', 'ollie', 'gigi', 'postie', 'bruno', 'pando', 'kiki', 'kaalu', 'gappu', 'sheru', 'golu', 'chhupa', 'chhupi', 'tolu', 'meeko', 'silku', 'chamko',
             'pingo', 'bobo', 'wally', 'frosty', 'chooza', 'phuppu', 'chamgu', 'baku', 'udaan', 'badal', 'wala', 'bandar', 'youtube', 'redpanda', 'emoji', 'hashtags', 'hashtag', 'jpg', 'shhh', 'shh'}
 _WORDS = None
 

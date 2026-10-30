@@ -7,7 +7,7 @@ from .characters import spec, default_pose, draw_char, draw_prop
 from . import items as IT
 
 REST = (0.16, 0.12)
-HEAVY = {'rhino', 'elephant', 'hippo', 'bear', 'giraffe', 'lion', 'crocodile'}
+HEAVY = {'rhino', 'elephant', 'hippo', 'bear', 'giraffe', 'lion', 'crocodile', 'toad'}
 
 
 def along(pts, u):
@@ -141,9 +141,28 @@ class Actor:
         self.attach = []      # (t0, t1, carrier, dx, dD, h)
         self.hidden = []      # (t0, t1)
         self.tilts = []       # (t0, t1, fn)
+        self.sizes = []       # (t0, t1, s0, s1)  EP019: size multiplier ramps (shrink / grow)
         self.dance_bpm = 112
 
     # ================================================================= movement
+    def grow(self, t0, t1, s0, s1):
+        """EP019: change the drawn size of the character from s0 to s1 (1 = normal) between t0 and t1 (stays after t1).
+        Use for shrinking / growing magic; the camera framing follows the size."""
+        self.sizes.append((t0, t1, s0, s1))
+        self.sizes.sort(key=lambda a: a[0])
+        return self
+
+    def size_at(self, t):
+        k = 1.0
+        for (a0, a1, s0, s1) in self.sizes:
+            if t >= a1:
+                k = s1
+            elif t >= a0:
+                u = (t - a0) / max(1e-6, a1 - a0)
+                e = u * u * (3 - 2 * u)
+                k = s0 + (s1 - s0) * e
+        return k
+
     def walk(self, t0, t1, *pts, style='walk'):
         """walk along points [(x, D), ...] between t0 and t1"""
         self.track.to(t0, t1, pts, style)
@@ -762,11 +781,13 @@ class Actor:
             if at[0] <= t < at[1]:
                 sortD = D - 0.05
 
+        ksz = self.size_at(t)
+
         def body(cv, g):
             bx, by, s = proj(x, D, h)
             cv.push()
             cv.tr(bx, by)
-            cv.sc(s)
+            cv.sc(s * ksz)
             draw_char(cv, sp, p)
             cv.pop()
         out.append((sortD, body))
@@ -791,7 +812,7 @@ class Actor:
                         (190, 228, 248), max(1.0, s * 0.025))
             out.append((D - 0.04, water))
         if h < 3.0 and not swimming and not any(a <= t < b for (a, b) in getattr(self, 'noshadow', [])):
-            r = sp['bw'] * 0.72 * (1 - clamp(h / 3.0) * 0.6)
+            r = sp['bw'] * 0.72 * (1 - clamp(h / 3.0) * 0.6) * ksz
 
             def shadow(cv, g):
                 bx, by, s = proj(x, D, 0)
@@ -815,7 +836,7 @@ class Actor:
             lt = t - em[0]
 
             def emo(cv, g):
-                bx, by, s = proj(x, D, h + sp['H'] + 0.28)
+                bx, by, s = proj(x, D, h + sp['H'] * ksz + 0.28 * ksz)
                 cv.push()
                 cv.tr(bx + s * 0.25, by)
                 cv.sc(s)
