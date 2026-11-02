@@ -351,3 +351,17 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   `bassoon`; mood `tiny`. SFX: zwip, grow_up, sploosh, croak, thwip, march, turbo, eek, honk, hup, beat, buzz_big, stretch, twang, tiny_cheer.
 - Boat recipe: a hidden extra = the boat carrier (`on_actor('leaf_boat', ..., var 0 behind / var 1 in front)`), riders `ride_on(..., h=0.55)`
   + `sit` (sitting lowers the legs by ~0.9 * leg, so ride a bit higher than the hull).
+
+## 22. Hide & seek kit (EP020)
+- Elements (engine/hideworld.py): `giraffe_house(x, D, lit, party, smoke)` = tall two-storey log cabin, flat ROOF deck at h 3.4 (stand at
+  D-0.15), chimney at x-1.6 (hide behind it at D+0.3), flower pot x+1.7, outside staircase on the right down to x+6.65 (walk it with
+  `hideworld.stair_points(e)` tread by tread at D-0.32, see `stairs_down/stairs_up` in ep020), flower arch over the stairs (beam h 4.95,
+  x+3.7..5.3: giraffes must duck = neckfx -0.9), party=True string lights; `haystack(scale, shake=, burst=t)`, `corn_rows(x0, x1, D, rows,
+  h, shake=)`, `stripe_fence(x0, x1, D)` (zebra camouflage), `termite_mound(scale)` (hide BEHIND it), `meerkat_hole` (decal),
+  `tall_tree(bh, bl, dir, bend=[(t0,t1)])` + `hideworld.branch_tip(e, t)`, `cup_board(text, sub, names)` (goal picture).
+- Items: `flyer` (Cup flyer), `leaf_crown` (var 0 leafy tree, 1 palm fronds, 2 hay hairdo), `lily_hat`, `hippo_peek` (ears + eyes on the
+  water, var 1 bubbles), `twig_arms`.
+- Giraffes now WADE in water (`mode('swim')`): water only to the knees, small ring instead of a deep patch.
+- Story helpers in ep020: `head_pt(giraffe, t)` (head top incl. neck stretch / sit / wade), `perch(a, t0, t1, giraffe)` (stand on a
+  giraffe's head), `hat(s, kind, t0, t1, giraffe)` (item on the head that follows the neck), `found()` (point + CUCKOO).
+- Music: leads `uke`, `ocarina`; drums `skiffle`, `snaps`; mood `peekaboo`. SFX: cuckoo, bloop, stair, count.

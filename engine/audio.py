@@ -234,6 +234,34 @@ def rim():
     return (bp(noise(len(t)), 1800, 5000) * 0.6 + np.sin(2 * np.pi * 1700 * t)) * np.exp(-t * 90) * 0.18
 
 
+# ---- EP020 hide & seek instruments
+def uke(f, d=0.45, g=1.0):
+    """bright nylon ukulele strum (two quick strings)"""
+    t = tt(max(d, 0.35))
+    s = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (6 + 3 * k)) / k ** 1.1 for k in range(1, 7))
+    return lp(s, 4200) * np.minimum(1, t * 1200) * 0.2 * g
+
+
+def ocarina(f, d, g=1.0):
+    """round breathy ocarina (almost pure tone + breath + slow vibrato)"""
+    t = tt(d)
+    fm = f * (1 + 0.006 * np.sin(2 * np.pi * 4.8 * t) * np.minimum(1, t * 2))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = np.sin(ph) + 0.06 * np.sin(2 * ph) + 0.05 * bp(noise(len(t)), 800, 2500, 1)
+    env = np.minimum(1, t * 14) * np.minimum(1, np.maximum(0, d - t) * 9)
+    return s * env * 0.2 * g
+
+
+def snap():
+    t = tt(0.06)
+    return (bp(noise(len(t)), 2000, 7000) * 0.7 + np.sin(2 * np.pi * 2400 * t) * 0.3) * np.exp(-t * 110) * 0.3
+
+
+def brush():
+    t = tt(0.16)
+    return bp(noise(len(t)), 2500, 8000) * np.minimum(1, t * 80) * np.exp(-t * 18) * 0.18
+
+
 # ---- EP019 tiny garden instruments
 def kazoo(f, d, g=1.0):
     """buzzy comic kazoo (nasal sawtooth through a narrow band + wobble)"""
@@ -307,6 +335,8 @@ MOODS = {
     'cave':      dict(bpm=92, key=50, scale='minor_pent', lead='musicbox', drums='tick', chords=[0, 3, 8, 7], bass='pad', gain=0.95),
     'shanty':    dict(bpm=108, key=55, scale='dorian', lead='accordion', drums='shanty', chords=[0, 0, 10, 7], bass='tuba', gain=1.0),
     # EP019: tiny-world music (pizzicato + xylophone)
+    # EP020: hide & seek music (ukulele + ocarina, skiffle brushes / finger snaps)
+    'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     'tiny':      dict(bpm=120, key=62, scale='major', lead='xylo', drums='clock', chords=[0, 5, 7, 5], bass='pizzbass', gain=1.0),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
@@ -484,6 +514,25 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 for k in range(4):
                     mx.add(taiko(140 - k * 15), t + k * beat / 4, 0.5 * g, -0.2)
             mx.add(shaker(0.8), t + beat / 2, 0.6 * g, 0.3)
+        elif dr == 'skiffle':
+            # EP020: swung brush snare + soft kick + a washboard tick
+            if bb in (0, 2):
+                mx.add(kick(0.7), t, 0.7 * g)
+            mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
+            mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
+            mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'snaps':
+            # EP020: finger snaps on 2 and 4, soft kick, bongo answer at the end of every second bar
+            if bb == 0:
+                mx.add(kick(0.75), t, 0.75 * g)
+            if bb in (1, 3):
+                mx.add(snap(), t, 0.9 * g, 0.25)
+                mx.add(snap(), t + 0.012, 0.5 * g, -0.25)
+            mx.add(shaker(0.7), t + beat * 0.5, 0.7 * g, -0.35)
+            if bar % 2 == 1 and bb == 3:
+                mx.add(bongo(440), t + beat * 0.25, 0.5 * g, -0.3)
+                mx.add(bongo(330), t + beat * 0.5, 0.5 * g, -0.3)
+                mx.add(bongo(330), t + beat * 0.75, 0.4 * g, -0.3)
         elif dr == 'tick':
             mx.add(woodblock(900), t, 0.5 * g)
             if bb == 0:
@@ -583,6 +632,11 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(harp(note(m + 19), max(0.6, dur)), t + beat * 0.25, 0.35 * g, 0.2)
             elif lead == 'bassoon':
                 mx.add(bassoon(note(m - 12), max(0.18, ln * beat * 0.9)), t, 1.0 * g, 0.0)
+            elif lead == 'uke':
+                mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
+                mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'ocarina':
+                mx.add(ocarina(note(m + 12), max(0.2, ln * beat * 0.95)), t, 0.9 * g, 0.05)
             elif lead == 'pizz' and mood != 'sneaky':
                 mx.add(pizz(note(m)), t, 0.9 * g)
         k += 1
@@ -1258,6 +1312,34 @@ def sfx_sound(name):
         for f0 in (1500, 1800, 2100, 2500):
             x += np.sin(2 * np.pi * np.cumsum(f0 + 200 * np.sin(2 * np.pi * (3 + f0 / 1000) * t)) / SR) * 0.06
         return x * np.minimum(1, t * 5) * np.minimum(1, (1.4 - t) * 3) * 0.4
+    if n == 'cuckoo':
+        # EP020 signature: the 'FOUND YOU!' cuckoo call (two hooting pipe notes, high -> low, twice)
+        out = np.zeros(int(1.25 * SR))
+        for k, (f, st) in enumerate([(784, 0.0), (659, 0.2), (784, 0.62), (659, 0.82)]):
+            d = 0.17 if k % 2 == 0 else 0.3
+            t = tt(d)
+            fm = f * (1 - 0.03 * t / d)
+            ph = 2 * np.pi * np.cumsum(fm) / SR
+            x = (np.sin(ph) + 0.12 * np.sin(2 * ph) + 0.04 * bp(noise(len(t)), 900, 2600, 1)) * np.minimum(1, t * 60) * np.minimum(1, (d - t) * 25)
+            i = int(st * SR)
+            out[i:i + len(x)] += x * 0.42
+        return out
+    if n == 'bloop':
+        # head pops up out of something (rising bubbly pop)
+        t = tt(0.35)
+        f = 220 + 700 * (t / 0.35) ** 1.5
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t * 80) * np.exp(-t * 7) * 0.45
+    if n == 'stair':
+        # hollow wooden stair step (clunk + small creak)
+        t = tt(0.3)
+        x = np.sin(2 * np.pi * np.cumsum(140 * (1 + 0.6 * np.exp(-t * 40))) / SR) * np.exp(-t * 18) * 0.55
+        x += bp(noise(len(t)), 600, 1800, 1) * np.exp(-t * 30) * 0.25
+        x += np.sin(2 * np.pi * np.cumsum(520 + 90 * np.sin(2 * np.pi * 23 * t)) / SR) * np.exp(-((t - 0.12) * 18) ** 2) * 0.08
+        return x
+    if n == 'count':
+        # soft counting chime (seeker counts)
+        t = tt(0.5)
+        return (np.sin(2 * np.pi * 1046 * t) + 0.3 * np.sin(2 * np.pi * 2093 * t)) * np.exp(-t * 7) * 0.25
     raise ValueError('unknown sfx ' + name)
 
 
@@ -1270,7 +1352,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'gapwhistle', 'tune', 'coo', 'kree', 'kite_call', 'wave', 'surf', 'gulls', 'foghorn', 'skate', 'cablebell', 'clang',
              'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle',
              'shiphorn', 'arrr', 'dolphin', 'spout', 'shipbell', 'chain', 'flap', 'stormwind', 'knit',
-             'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer']
+             'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer',
+             'cuckoo', 'bloop', 'stair', 'count']
 
 
 def build_audio(story, path):

@@ -610,6 +610,10 @@ class Actor:
             # wading/swimming in water: body low, arms paddling, ripples come from story.prop('splash')
             p.update(liftfeet=1.0, armL=(1.9 + 0.5 * math.sin(t * 7), 0.4), armR=(1.9 - 0.5 * math.sin(t * 7), 0.4))
             p['bob'] = -0.12 * sp['H'] + 0.02 * math.sin(t * 5)
+            if sp['kind'] == 'giraffe':
+                # EP020: giraffes only WADE (water to the knees) - long legs
+                p['bob'] = -0.04 * sp['H'] + 0.015 * math.sin(t * 5)
+                p['liftfeet'] = 0.0
         elif name == 'pull':
             # tugging something on screen side `side` (-1 left / +1 right): lean away, both arms reach, shake
             sd = kw.get('side', 1)
@@ -795,13 +799,16 @@ class Actor:
         if swimming and not any(a0 <= t < a1 for (a0, a1, *_r) in self.attach):
             # water around the body: hides the legs so the swimmer sits IN the water, not on top of it
             wl = sp['leg'] + sp['bodyH'] * 0.25
+            if sp['kind'] == 'giraffe':
+                wl = sp['leg'] * 0.45 + 0.08 * sp['H']
             rx = sp['bw'] * 0.95
 
             def water(cv, g):
                 bx, by, s = proj(x, D, 0)
-                top = by - s * (wl - 0.12 * sp['H'])
+                gw = sp['kind'] == 'giraffe'
+                top = by - s * (wl - (0.04 if gw else 0.12) * sp['H'])
                 k = math.sin(t * 6) * 0.03
-                bot = by + s * (0.12 * sp['H'] + 0.08)
+                bot = by + s * (0.12 if gw else 0.12 * sp['H'] + 0.08)
                 W = rx * s * 1.25
                 wave = [(bx - W + 2 * W * j / 16, top + s * (0.04 + k) * math.sin(j * 1.3 + t * 4)) for j in range(17)]
                 arc = [(bx + W * math.cos(a), top + (bot - top) * math.sin(a)) for a in [j * math.pi / 16 for j in range(17)]]

@@ -5836,3 +5836,5 @@ def el_island_turtle(e, t):
     return [('decal', e.get('D', 40.0) + 1, fn)]
 
 from . import tinyworld as _tinyworld  # noqa: E402,F401  (EP019 tiny garden kit)
+
+from . import hideworld as _hideworld  # noqa: E402,F401  (EP020 hide & seek kit)

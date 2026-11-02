@@ -29,6 +29,12 @@ def _tiny_kinds():
     return TINY_ITEMS
 
 
+def _hide_kinds():
+    from .hideworld import HIDE_ITEMS
+    return HIDE_ITEMS
+
+
+ITEM_KINDS += ['flyer', 'leaf_crown', 'lily_hat', 'hippo_peek', 'twig_arms']
 ITEM_KINDS += ['watering_can', 'blue_berry', 'red_berry', 'garden_map', 'big_crumb', 'leaf_boat', 'big_drop', 'ribbon', 'leaf_piece',
                'pebble', 'big_bee', 'ladybug', 'magic_swirl', 'nectar', 'water_wave', 'stick_oar', 'dandelion_seed', 'dew_ball']
 
@@ -1156,6 +1162,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind in _hide_kinds():
+        from .hideworld import draw_hide_item
+        draw_hide_item(cv, kind, var)
     elif kind in _tiny_kinds():
         from .tinyworld import draw_tiny_item
         draw_tiny_item(cv, kind, var)
