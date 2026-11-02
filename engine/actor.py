@@ -487,6 +487,13 @@ class Actor:
         md = win(self.modes, t)
         if md:
             self._apply_mode(p, md, t, x)
+        # EP022+ (story.eyes_open): eyes stay big and OPEN - a squint / closed-eye expression only lasts ~1.4 s,
+        # dancing never squints; sleeping, laughing and crying keep their own eyes
+        if getattr(self.story, 'eyes_open', False) and p.get('eyes') in ('happy', 'closed', 'sleepy'):
+            mname = md[2] if md else None
+            age = t - ek[-1][0] if ek else 99.0
+            if mname == 'dance' or (mname not in ('sleep', 'laugh', 'cry') and age > 1.4):
+                p['eyes'] = 'open'
         # gestures
         gs = win(self.gest, t)
         if gs:

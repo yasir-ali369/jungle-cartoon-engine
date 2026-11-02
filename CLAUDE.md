@@ -5,6 +5,17 @@ You make **family-friendly 2D cartoon episodes** (simple, funny, no dialogue) fo
 "nayi video apni marzi se". You write the script, render the video and hand back the MP4 + thumbnail.
 Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to do manual/technical steps.
 
+## QUICK START (every new chat)
+1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
+   `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
+2. If the owner asks for a story idea first: send it (Roman Urdu) with 3 title options, wait for approval, then build.
+3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.eyes_open = True`).
+4. Sheets + `python -m engine.qa stories/epNNN_<slug>.py` until there are 0 PROBLEMS (it also runs the frame + logic check).
+5. `--render` in the background -> check 4-6 frames -> `python -m engine.publish out/epNNN_<slug>` (link + storage report;
+   it deletes the OLDEST videos by itself when the branch passes ~950 MB).
+6. Write `out/<ep>/youtube.md`, run `python -m engine.qa` again (checks the package too), update EPISODES / VARIETY_LOG /
+   OPENINGS, commit + push (never `out/`), reply with the link + package.
+
 ## Fixed requirements (do not compromise)
 - 1920x1080, 30 fps, 16:9 (YouTube long format). **Length: DEFAULT = MORE THAN 8 MIN, ALWAYS (owner's standing rule).**
   Every story idea and every video must be **over 8:00 (aim 8:20–9:30)** even when the owner does not mention a duration.
@@ -29,6 +40,8 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   owner how much is used. Keep the videos branch under ~1 GB (GitHub's recommended repo size; hard limit 5 GB). When it gets close,
   the owner allows deleting the OLDEST episode videos (ep001-ep005 first). Deleting a file in a new commit does NOT free space -
   rebuild the branch as a fresh orphan commit with only the videos to keep and force-push `videos` (never touch `main`).
+  **`engine.publish` now does this automatically** (oldest episodes first, never the newest) and prints `STORAGE:` and
+  `DELETED OLD VIDEOS:` - tell the owner both. `python -m engine.publish --storage` = report only.
 
 ## Owner's standing wishes (apply to EVERY episode)
 - **New environment every episode** (new place and/or sky; vary props, colours, time of day). Never reuse a
@@ -56,6 +69,15 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   - **First 60 s:** at least 12–15 distinct actions/gags, and the main goal/conflict must be clear by ~0:40.
   - Tease the biggest moment of the video inside the first 20 s (show it starting, or a quick flash of it).
   - After the first minute the story may breathe, but keep a mini-surprise every 8–10 s.
+- **UNIQUE OPENING LOCATION (owner's wish, EP022+):** the FIRST scene of every video is a place viewers have never seen as an
+  opening - check `docs/OPENINGS.md` (one row per episode, add yours). Later scenes may visit familiar kinds of places.
+- **Scene-to-scene change (EP022+):** every new location also changes the music (new mood/lead/drums), the sound ambience and the
+  way characters move. Something visibly new every 20-30 s.
+- **Final dance max ~30 s (EP022+):** the dance party at the end stays (with the subscribe pop-up), but no character dances longer
+  than 30 s there - end on the last gag/laugh, The End card, full-screen subscribe.
+- **EYES BIG + OPEN, clear expressions (EP022+):** set `s.eyes_open = True` - squint/closed eyes ('happy', 'closed', 'sleepy')
+  then last only ~1.4 s and dancing never squints. Use 'open', 'wide', 'heart' for most reactions, closed eyes only for a short
+  laugh/blink/sleep moment. Every reaction = clear mouth + brows + emote + sound. Characters BIG and instantly recognisable.
 - **Hook = top priority (views).** First 3 s: something funny or surprising already happening
   (no slow intro). Title card over action, not over an empty scene. The title is a slim banner at the very
   TOP of the frame (engine does this) — frame the opening shot so no face sits in the top ~18% of the screen;
@@ -91,6 +113,10 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 Nothing should feel the same from video to video. **Look-back window = the last 8 episodes** (see `docs/VARIETY_LOG.md`).
 If something was used in one of the last 8 episodes, do NOT use it again now. Only if a story REALLY needs it, use it
 rarely (1–2 times, short), in a new variation, and never as a running gag.
+- **Music variety (owner's wish, EP022+ - "mazedaar variation"):** set `s.music_fx = True`: every music change gets a short
+  musical bridge (tom fill + crash for action, snare roll + bell, harp glissando for calm, pizzicato hits for sneaky) and every
+  section longer than 22 s EVOLVES (second half = new melody + brass stabs + a key lift). Give each episode at least one NEW
+  lead or drum pattern in engine/audio.py so its palette is new, and mix moods per situation.
 - **Music:** a "track" = mood + lead instrument + drums + key. Never reuse a track from the last 8 episodes. Use the
   variation options of `s.music(t, mood, lead=..., drums=..., bass=..., scale=..., key=+N, bpm=+N)` so every section is a
   fresh combination. Give every episode its own **sound palette** that fits the place (e.g. beach = steel + pluck + slap bass,
@@ -139,7 +165,10 @@ The channel (Jungle Zone) is set to **"Not made for kids"** on YouTube.
   short story summary without spoilers, the moral/lesson, "Watch till the end for ...",
   chapters with timestamps (0:00 ...) using keyword-rich chapter names, call to subscribe/like/comment
   (ask a question to drive comments, e.g. "Would YOU share your carrot? Comment below!"),
-  3–5 hashtags at the end (#rabbitcartoon #funnycartoon #animation #junglezone ...).
+  hashtags at the end.
+- **HASHTAGS (owner's rule, EP022+): exactly 5, in this order: `#animation #cartoonstory` + 3 relevant to the video**
+  (e.g. `#animation #cartoonstory #hippocartoon #underthesea #funnycartoon`) - the same 5 at the end of the description and in
+  the Hashtags box.
 - **Tags** (comma-separated, 20–30, ≤ 500 chars total): main keyword first, then variations, story-specific,
   character names, broad (cartoon, animation, funny cartoon, animated story), channel name.
 - Upload notes: audience **"No, it's not made for kids"**; use the thumbnail from out/<episode>/.
@@ -198,4 +227,9 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/story.py     Story: cast, scenes, camera shots, cards, render_frame, thumbnail
 - engine/audio.py     procedural music moods + SFX
 - engine/run.py       CLI: --sheet / --frame / --check / --thumb / --render
+- engine/qa.py        ONE quality check (story rules + logic + framing + YouTube package) - run before render and delivery
+- engine/publish.py   upload to the `videos` branch + automatic storage cleanup
+- kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):
+  tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021). New kits go in a new module the same way.
+- docs/OPENINGS.md    opening location of every episode (must be new each time)
 - legacy/jungle_party_v1/  the original hand-made pilot (reference only)

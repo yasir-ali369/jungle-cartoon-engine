@@ -379,3 +379,14 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Items: bubbles (var = phase), bottle, party_poster, swim_ring (var 1 = popped pieces), flippers, banana_raft, seaweed_hat, beach_ball, shell_pile.
 - Giraffes wade; NOTE: a campfire glow at night with a close camera makes big rings - avoid campfires in close night shots.
 - Music: leads `whistle`, `glass`; drums `calypso`, `waves`; moods `calypso`, `deepsea`. SFX: glug, snip, inhale, blub.
+
+## 24. Quality flags + QA (EP022+)
+- `s.music_fx = True`: musical bridge before every music change (by mood energy: hot / mid / calm / sneak) and sections longer
+  than 22 s evolve (new melody + stabs + key lift in the 2nd half). Off by default so old episodes render unchanged.
+- `s.eyes_open = True`: 'happy' / 'closed' / 'sleepy' eyes only hold ~1.4 s (sleep, laugh and cry keep theirs), dancing never
+  squints -> big open eyes most of the time.
+- `python -m engine.qa stories/epNNN.py` = all checks in one go (length, flags, subscribe x3, opening location vs docs/OPENINGS.md,
+  framing, logic, music change interval + track repeats, final dance <= 30 s, open eyes, plain run count, and the YouTube
+  package: titles, banned words, hashtags `#animation #cartoonstory` + 3, tags, description length, spelling).
+- `stories/TEMPLATE.py` = starting structure with the shared helpers (F, S, R, dip, place, wet, ride).
+- `python -m engine.publish out/epNNN` cleans storage by itself (oldest videos first); `--storage` prints the report.

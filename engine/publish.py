@@ -7,11 +7,18 @@ sessions. The `videos` branch is an orphan branch that only holds videos (main/c
 sessions clone main with --depth 1). GitHub's per-file limit is 100 MB, so a master above 95 MB is
 re-encoded (2-pass, still full 1080p) to fit. Only the new file is uploaded (partial clone, no old blobs).
 The owner opens the printed link (logged in to GitHub, repo is private) and clicks "Download raw file".
+
+STORAGE (owner's standing wish): after every publish the branch is checked. If it holds more than KEEP_MB, the OLDEST
+episode videos are deleted automatically (never the newest ones) by re-creating `videos` as ONE fresh commit without them
+and force-pushing it (deleting in a new commit would not free any space). `main` is never touched.
+Only `python -m engine.publish --storage` = just print the storage report.
 """
-import os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 
 REPO = 'https://github.com/yasir-ali369/jungle-cartoon-engine'
 LIMIT_MB = 95.0
+KEEP_MB = 950.0          # keep the videos branch under ~1 GB (GitHub's recommended repo size)
+API = 'repos/yasir-ali369/jungle-cartoon-engine/git/trees/videos?recursive=1'
 
 
 def sh(*cmd, cwd=None):
@@ -50,9 +57,57 @@ def main(outdir, work=None):
     sh('git', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-q', '-m', msg, cwd=work)
     sh('git', 'push', 'origin', 'HEAD:videos', cwd=work)
     link = '%s/blob/videos/%s' % (REPO, dst_rel)
+    prune(work, keep_ep=ep)
     print('DOWNLOAD LINK:', link)
     return link
 
 
+def branch_files():
+    """[(path, bytes)] of the videos branch, via the GitHub API (no download of the videos)"""
+    out = subprocess.check_output(['gh', 'api', API, '--jq', '[.tree[] | select(.type=="blob") | [.path, .size]]'])
+    return [(p, int(n)) for p, n in json.loads(out.decode())]
+
+
+def storage_report():
+    files = branch_files()
+    tot = sum(n for _, n in files) / 1048576
+    print('STORAGE: %.0f MB used on the videos branch (%d videos, limit ~1 GB)' % (tot, sum(1 for p, _ in files if p.endswith('.mp4'))))
+    return files, tot
+
+
+def prune(work, keep_ep=None):
+    """delete the oldest episode folders until the branch is under KEEP_MB (one fresh orphan commit, force-push)"""
+    try:
+        files, tot = storage_report()
+    except Exception as e:                    # no API access: never guess, just report
+        print('storage check skipped:', e)
+        return []
+    if tot <= KEEP_MB:
+        return []
+    eps = sorted({p.split('/')[0] for p, _ in files if re.match(r'ep\d+/', p)}, key=lambda e: int(re.sub(r'\D', '', e)))
+    size = {e: sum(n for p, n in files if p.startswith(e + '/')) / 1048576 for e in eps}
+    drop = []
+    for e in eps:
+        if tot <= KEEP_MB or e == keep_ep or len(eps) - len(drop) <= 3:
+            break
+        drop.append(e)
+        tot -= size[e]
+    if not drop:
+        return []
+    for e in drop:
+        sh('git', 'rm', '-r', '-q', '--cached', e, cwd=work)
+    tree = subprocess.check_output(['git', 'write-tree'], cwd=work).decode().strip()
+    msg = 'videos: removed the oldest episodes %s to stay under ~1 GB\n\nCo-Authored-By: Claude <noreply@anthropic.com>' % ', '.join(drop)
+    commit = subprocess.check_output(['git', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com',
+                                      'commit-tree', tree, '-m', msg], cwd=work).decode().strip()
+    sh('git', 'push', '-f', 'origin', commit + ':refs/heads/videos', cwd=work)
+    print('DELETED OLD VIDEOS:', ', '.join(drop))
+    storage_report()
+    return drop
+
+
 if __name__ == '__main__':
-    main(sys.argv[1])
+    if sys.argv[1] == '--storage':
+        storage_report()
+    else:
+        main(sys.argv[1])

@@ -39,6 +39,8 @@ class Story:
         self.thumb = None
         self.props = []           # (t0, t1, kind, fn(t)->(x,D,h), scale, var)
         self._t_check = 0.0
+        self.eyes_open = False    # EP022+: squint/closed eyes only briefly, characters keep big OPEN eyes (actor.pose)
+        self.music_fx = False     # EP022+: music transitions (fills / crashes / swells) + evolving long sections (see audio.py)
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
         self.subs = []            # subscribe pop-ups: (t0, dur, actor name)
 

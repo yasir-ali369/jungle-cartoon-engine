@@ -699,6 +699,47 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(pizz(note(m)), t, 0.9 * g)
         k += 1
 
+# ======================================================================= transitions (EP022+, story.music_fx)
+MOOD_ENERGY = {'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
+               'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
+               'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
+               'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
+               'sneaky': 'sneak', 'tension': 'sneak'}
+
+
+def transition_fx(kind):
+    """short musical bridge played just before a new music section: 'hot' = tom fill + crash, 'mid' = snare roll + bell,
+    'calm' = harp-like glissando, 'sneak' = two low pizzicato hits, 'lift' = riser into the evolved second half"""
+    out = np.zeros(int(1.4 * SR))
+
+    def put(x, st, g=1.0):
+        i = int(st * SR)
+        n = min(len(x), len(out) - i)
+        if n > 0:
+            out[i:i + n] += x[:n] * g
+    if kind == 'hot':
+        for k, f in enumerate([240, 200, 165, 130]):
+            put(tom(f), k * 0.1, 0.8)
+        t = tt(1.0)
+        put(hp(noise(len(t)), 4000) * np.exp(-t * 3.5) * 0.35, 0.42)
+        put(kick(1.0), 0.42, 0.8)
+    elif kind == 'mid':
+        for k in range(6):
+            put(snare(), k * 0.06, 0.25 + 0.1 * k)
+        put(bell(note(84), 0.8), 0.42, 0.6)
+    elif kind == 'calm':
+        for k, m in enumerate([72, 76, 79, 84, 88]):
+            put(harp(note(m), 0.8), k * 0.07, 0.5)
+    elif kind == 'sneak':
+        put(pizz(note(43), 0.4, 1.4), 0.2, 1.0)
+        put(pizz(note(42), 0.4, 1.4), 0.42, 1.0)
+    elif kind == 'lift':
+        t = tt(0.55)
+        put(bp(noise(len(t)), 800, 6000, 1) * (t / 0.55) ** 2 * 0.25, 0.0)
+        put(tom(180), 0.45, 0.5)
+    return out
+
+
 # ======================================================================= SFX
 def sfx_sound(name):
     n = name
@@ -1453,11 +1494,25 @@ def build_audio(story, path):
     dur = story.duration
     mx = Mix(dur, story.seed)
     cues = story.music_cues or [(0.0, 'happy', 1.0)]
+    fx = getattr(story, 'music_fx', False)
     for i, cue in enumerate(cues):
         t0, mood, g = cue[:3]
         var = cue[3] if len(cue) > 3 else None
         t1 = cues[i + 1][0] if i + 1 < len(cues) else dur
-        render_section(mx, t0, t1 + 0.3, mood, story.seed * 31 + i * 7 + sum(map(ord, mood)), g, var)
+        seed = story.seed * 31 + i * 7 + sum(map(ord, mood))
+        if fx and t1 - t0 > 22.0 and mood != 'none':
+            # EP022+: long sections EVOLVE - the second half gets a new melody, brass stabs and a lift
+            mid = t0 + (t1 - t0) * 0.5
+            render_section(mx, t0, mid + 0.3, mood, seed, g, var)
+            v2 = dict(var or {})
+            v2['stabs'] = True
+            v2['key'] = int(v2.get('key', 0)) + (2 if MOODS[mood]['bpm'] >= 110 else 0)
+            render_section(mx, mid, t1 + 0.3, mood, seed + 101, g, v2)
+            mx.add(transition_fx('lift'), mid - 0.5, 0.7 * g)
+        else:
+            render_section(mx, t0, t1 + 0.3, mood, seed, g, var)
+        if fx and i > 0 and mood != 'none':
+            mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), 0.8)
     for (t, name, g, pan) in story.sfx_cues:
         mx.add(sfx_sound(name), t, g, pan)
     # automatic footsteps for the named cast
