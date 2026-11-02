@@ -234,6 +234,41 @@ def rim():
     return (bp(noise(len(t)), 1800, 5000) * 0.6 + np.sin(2 * np.pi * 1700 * t)) * np.exp(-t * 90) * 0.18
 
 
+# ---- EP021 sea + mountain instruments
+def pennywhistle(f, d, g=1.0):
+    """bright tin whistle (mountain feel): sine + 2nd harmonic, quick vibrato, breathy attack"""
+    t = tt(d)
+    fm = f * (1 + 0.01 * np.sin(2 * np.pi * 6.5 * t) * np.minimum(1, t * 4))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * bp(noise(len(t)), 2000, 6000, 1) * np.exp(-t * 20)
+    env = np.minimum(1, t * 40) * np.minimum(1, np.maximum(0, d - t) * 12)
+    return s * env * 0.15 * g
+
+
+def glass(f, d=0.8, g=1.0):
+    """glassy underwater bell (detuned sines, soft long decay, slow wobble)"""
+    t = tt(max(d, 0.6))
+    s = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 2.003 * t) + 0.25 * np.sin(2 * np.pi * f * 3.01 * t))
+    s *= 1 + 0.15 * np.sin(2 * np.pi * 3.5 * t)
+    return s * np.minimum(1, t * 120) * np.exp(-t * 3.2) * 0.16 * g
+
+
+def conga(f):
+    t = tt(0.25)
+    ff = f * (1 + 0.15 * np.exp(-t * 30))
+    return (np.sin(2 * np.pi * np.cumsum(ff) / SR) * np.exp(-t * 14) + bp(noise(len(t)), 300, 1200, 1) * np.exp(-t * 60) * 0.3) * 0.45
+
+
+def clave():
+    t = tt(0.07)
+    return np.sin(2 * np.pi * 2500 * t) * np.exp(-t * 80) * 0.3
+
+
+def swell(d):
+    t = tt(d)
+    return lp(noise(len(t)), 500) * np.sin(np.pi * t / d) ** 2 * 0.25
+
+
 # ---- EP020 hide & seek instruments
 def uke(f, d=0.45, g=1.0):
     """bright nylon ukulele strum (two quick strings)"""
@@ -337,6 +372,9 @@ MOODS = {
     # EP019: tiny-world music (pizzicato + xylophone)
     # EP020: hide & seek music (ukulele + ocarina, skiffle brushes / finger snaps)
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
+    # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
+    'calypso':   dict(bpm=116, key=60, scale='major', lead='whistle', drums='calypso', chords=[0, 5, 7, 0], bass='bossa', gain=1.05),
+    'deepsea':   dict(bpm=84, key=57, scale='dorian', lead='glass', drums='waves', chords=[0, 3, 10, 5], bass='pad', gain=1.1),
     'tiny':      dict(bpm=120, key=62, scale='major', lead='xylo', drums='clock', chords=[0, 5, 7, 5], bass='pizzbass', gain=1.0),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
@@ -514,6 +552,22 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 for k in range(4):
                     mx.add(taiko(140 - k * 15), t + k * beat / 4, 0.5 * g, -0.2)
             mx.add(shaker(0.8), t + beat / 2, 0.6 * g, 0.3)
+        elif dr == 'calypso':
+            # EP021: congas + claves (3-2 clave), soft kick
+            if bb in (0, 2):
+                mx.add(kick(0.6), t, 0.6 * g)
+            cl = {0: (0.0, 1.5), 1: (), 2: (0.5,), 3: (0.0,)} if bar % 2 == 0 else {0: (), 1: (0.0, 1.0), 2: (0.0,), 3: ()}
+            for off in cl.get(bb, ()):
+                mx.add(clave(), t + off * beat if off < 1 else t + (off - 1) * beat, 0.8 * g, 0.3)
+            mx.add(conga(330 if bb % 2 else 250), t + beat * 0.5, 0.6 * g, -0.3)
+            mx.add(conga(400), t + beat * 0.75, 0.35 * g, -0.3)
+        elif dr == 'waves':
+            # EP021: slow ocean swell every bar + soft rim, no kick (under the sea)
+            if bb == 0:
+                mx.add(swell(beat * 4), t, 0.9 * g, 0.0)
+            if bb == 2:
+                mx.add(rim(), t, 0.4 * g, 0.3)
+            mx.add(shaker(0.5), t + beat * 0.5, 0.5 * g, -0.2)
         elif dr == 'skiffle':
             # EP020: swung brush snare + soft kick + a washboard tick
             if bb in (0, 2):
@@ -632,6 +686,10 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(harp(note(m + 19), max(0.6, dur)), t + beat * 0.25, 0.35 * g, 0.2)
             elif lead == 'bassoon':
                 mx.add(bassoon(note(m - 12), max(0.18, ln * beat * 0.9)), t, 1.0 * g, 0.0)
+            elif lead == 'whistle':
+                mx.add(pennywhistle(note(m + 12), max(0.15, ln * beat * 0.92)), t, 0.95 * g, 0.05)
+            elif lead == 'glass':
+                mx.add(glass(note(m + 12), max(0.8, dur * 1.6)), t, 0.95 * g, -0.1)
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
@@ -1340,6 +1398,40 @@ def sfx_sound(name):
         # soft counting chime (seeker counts)
         t = tt(0.5)
         return (np.sin(2 * np.pi * 1046 * t) + 0.3 * np.sin(2 * np.pi * 2093 * t)) * np.exp(-t * 7) * 0.25
+    if n == 'glug':
+        # EP021 signature: hippo sinks like a stone - gurgling GLUG GLUG + rising bubbles
+        out = np.zeros(int(1.4 * SR))
+        for k, st in enumerate((0.0, 0.32, 0.62)):
+            t = tt(0.26)
+            f = (260 - 40 * k) * (1 - 0.45 * t / 0.26)
+            x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t * 60) * np.exp(-t * 9) * 0.55
+            x += bp(noise(len(t)), 200, 900, 1) * np.exp(-t * 12) * 0.25
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        for k in range(6):
+            t = tt(0.08)
+            f = 700 + 300 * k + 900 * t / 0.08
+            x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 40) * 0.18
+            i = int((0.8 + k * 0.09) * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'snip':
+        # crab claw pinch: two sharp clicks
+        out = np.zeros(int(0.25 * SR))
+        for st in (0.0, 0.08):
+            t = tt(0.05)
+            x = (np.sin(2 * np.pi * 2200 * t) + bp(noise(len(t)), 3000, 8000, 1)) * np.exp(-t * 120) * 0.35
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'inhale':
+        # big deep breath before diving
+        t = tt(1.0)
+        return bp(noise(len(t)), 400, 2200, 1) * np.sin(np.pi * t) ** 1.5 * 0.35 * (0.6 + 0.4 * t)
+    if n == 'blub':
+        t = tt(0.15)
+        f = 400 + 900 * t / 0.15
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 25) * 0.35
     raise ValueError('unknown sfx ' + name)
 
 
@@ -1353,7 +1445,7 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle',
              'shiphorn', 'arrr', 'dolphin', 'spout', 'shipbell', 'chain', 'flap', 'stormwind', 'knit',
              'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer',
-             'cuckoo', 'bloop', 'stair', 'count']
+             'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub']
 
 
 def build_audio(story, path):

@@ -365,3 +365,17 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Story helpers in ep020: `head_pt(giraffe, t)` (head top incl. neck stretch / sit / wade), `perch(a, t0, t1, giraffe)` (stand on a
   giraffe's head), `hat(s, kind, t0, t1, giraffe)` (item on the head that follows the neck), `found()` (point + CUCKOO).
 - Music: leads `uke`, `ocarina`; drums `skiffle`, `snaps`; mood `peekaboo`. SFX: cuckoo, bloop, stair, count.
+
+## 23. Sea + mountain kit (EP021)
+- Cast: `inky` (octopus: big purple head with the face, 8 curly tentacles; `sp['ink']=[(t0,t1)]` ink puff, `sp['point8']=[(t0,t1)]`
+  points 8 ways), `pinchy` (crab: eyes on stalks, big claws, `sp['pinch']=[(t0,t1)]` snapping). New species `octopus`, `crab` (engine/seachars.py).
+- UNDER THE SEA: `s.location(..., ground='seabed', far_trees=False)` (blue water, far reef humps, sandy floor, floating specks;
+  sky 'sunset' = deeper dusk sea). `loc.current = [(t0, t1, dir)]` = current streaks over the frame.
+  Elements (engine/seaworld.py): `reef_coral(form=0 branch | 1 brain | 2 fan, col, scale)` (solid), `kelp(x0, x1, D, n, h, current=,
+  tangle=(t0, t1, x, h))`, `fish_school(x, D, h, n, r, col, dir, part=[(t0,t1)])`, `jellyfish(n, glow)`, `bubble_stream`, `sunken_boat`.
+  Swimmers under water: `mode('float')` + `rise` (no splash); Momo walks on the floor normally.
+- Coast: sea = `river(D0, 60)` with ground 'sand'; `stilt_hut(lit)` (may stand in the water), `jetty(x0, x1, D, w)` (walkable), `rowboat(sink=t)`
+  (sinks from t), `coconut_island(x, D, scale, night)` (far island), plus `footprints(points, appear=)` for clues.
+- Items: bubbles (var = phase), bottle, party_poster, swim_ring (var 1 = popped pieces), flippers, banana_raft, seaweed_hat, beach_ball, shell_pile.
+- Giraffes wade; NOTE: a campfire glow at night with a close camera makes big rings - avoid campfires in close night shots.
+- Music: leads `whistle`, `glass`; drums `calypso`, `waves`; moods `calypso`, `deepsea`. SFX: glug, snip, inhale, blub.

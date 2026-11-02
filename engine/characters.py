@@ -125,6 +125,13 @@ def spec(kind, **kw):
         # Toad (Big Bully Toad): huge, wide, olive with warts, bulging eyes on top, giant mouth + sticky tongue.
         'toad': dict(H=2.7, leg=0.42, bodyH=0.98, bw=1.2, headR=0.46, neck=0.0, arm=0.6, limb=0.17,
                      fur=(132, 142, 72), belly=(234, 220, 164), legcol=(120, 130, 64), foot=(110, 120, 58)),
+        # ---- sea kit (EP021)
+        # Octopus (Inky): purple round head-mantle with the face, 8 curly tentacles (2 front ones are the arms).
+        'octopus': dict(H=1.3, leg=0.3, bodyH=0.4, bw=0.6, headR=0.3, neck=0.0, arm=0.62, limb=0.1,
+                        fur=(168, 104, 206), belly=(214, 170, 236), legcol=(168, 104, 206), foot=(168, 104, 206)),
+        # Crab (Pinchy): wide red-orange shell, eyes on stalks, BIG claws, walks sideways on 6 little legs.
+        'crab': dict(H=0.85, leg=0.25, bodyH=0.3, bw=0.5, headR=0.2, neck=0.0, arm=0.5, limb=0.07,
+                     fur=(232, 86, 52), belly=(250, 170, 130), legcol=(210, 76, 46), foot=(210, 76, 46)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -1409,6 +1416,11 @@ def draw_char(cv, sp, p):
         return
     if k == 'cloud':
         draw_cloud(cv, sp, p)
+        cv.pop()
+        return
+    if k in ('octopus', 'crab'):
+        from .seachars import draw_octopus, draw_crab
+        (draw_octopus if k == 'octopus' else draw_crab)(cv, sp, p)
         cv.pop()
         return
     if k == 'hedgehog' and any(a0 <= p['t'] < a1 for (a0, a1) in sp.get('ball', ())):

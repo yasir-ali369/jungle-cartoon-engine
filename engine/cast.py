@@ -152,6 +152,11 @@ CAST = {
     # Big Bully Toad: huge olive toad with warts, bulging eyes, sticky tongue. Grumpy - guards the berry bush (his home).
     'toad': dict(kind='toad'),
 
+    # ---- sea kit (EP021)
+    # Inky the Octopus: purple, big friendly eyes, 8 curly tentacles - points 8 different ways when asked for directions.
+    'inky': dict(kind='octopus'),
+    # Pinchy the Crab: red-orange beach crab, eyes on stalks, big claws - pinches everything (pop!).
+    'pinchy': dict(kind='crab'),
 }
 
 

@@ -43,6 +43,9 @@ def draw_cave_background(cv, loc, t):
 def draw_background(cv, loc, t):
     if loc.ground == 'cave':
         return draw_cave_background(cv, loc, t)
+    if loc.ground == 'seabed':
+        from .seaworld import draw_seabed_background
+        return draw_seabed_background(cv, loc, t)
     sk = SKIES[loc.sky]
     bands = sk['bands'] + [(H0 + 2, sk['bands'][-1][1])]
     stormy = getattr(loc, 'storm_sky', None)
@@ -1285,6 +1288,9 @@ def location_items(loc, t, glow):
 
 
 def overlay_weather(cv, loc, t, glow):
+    if getattr(loc, 'current', None):
+        from .seaworld import sea_overlay
+        sea_overlay(cv, loc, t)
     if loc.fireflies:
         for (x, D, h, ph) in loc.flies:
             xx = x + 0.6 * math.sin(t * 0.7 + ph)
@@ -5838,3 +5844,4 @@ def el_island_turtle(e, t):
 from . import tinyworld as _tinyworld  # noqa: E402,F401  (EP019 tiny garden kit)
 
 from . import hideworld as _hideworld  # noqa: E402,F401  (EP020 hide & seek kit)
+from . import seaworld as _seaworld  # noqa: E402,F401  (EP021 sea + mountain kit)

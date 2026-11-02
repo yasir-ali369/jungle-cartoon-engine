@@ -301,6 +301,8 @@ class Story:
                 base = (110, 74, 42)
         if loc.ground == 'sand':
             base = mix(base, (200, 172, 116), 0.7)
+        if loc.ground == 'seabed':
+            base = (120, 140, 140)
         if loc.ground in ('city', 'mall', 'deck', 'metro'):
             base = {'city': (150, 148, 142), 'mall': (196, 186, 170), 'deck': (150, 110, 72), 'metro': (176, 172, 166)}[loc.ground]
             for e in loc.elements:
@@ -651,8 +653,9 @@ class Story:
              'dry_tree': 0.4, 'lifeguard_tower': 1.2, 'redwood': 1.3, 'joshua_tree': 0.35, 'beach_umbrella': 0.12, 'smile_poster': 0.15, 'ship_deck': 0.25, 'tiki_torch': 0.08, 'cloud_house': 1.3, 'rain_fountain': 0.8, 'crystal': 0.4, 'stalagmite': 0.35, 'cloud_castle': 4.5,
              'prize_sunflower': 0.2, 'show_poster': 0.6, 'dew_drop': 0.55, 'giant_stem': 0.8, 'ant_city': 3.6, 'giant_tulip': 0.3, 'giant_daisy': 0.3,
              'toolbox': 3.4, 'giant_pot': 2.0, 'berry_tree': 1.2, 'toad_home': 1.6,
-             'giraffe_house': 2.4, 'haystack': 0.9, 'stripe_fence': 0.0, 'termite_mound': 0.7, 'tall_tree': 0.4, 'cup_board': 0.9}
-    WET_OK = ('open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
+             'giraffe_house': 2.4, 'haystack': 0.9, 'stripe_fence': 0.0, 'termite_mound': 0.7, 'tall_tree': 0.4, 'cup_board': 0.9,
+             'reef_coral': 0.5, 'sunken_boat': 1.4, 'stilt_hut': 1.4}
+    WET_OK = ('stilt_hut', 'rowboat', 'coconut_island', 'jetty', 'open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
     def water_at(self, loc, x, D):
@@ -661,6 +664,8 @@ class Story:
             if e['kind'] == 'log_bridge' and e.get('fall') and self._t_check >= e['fall'][1] and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < 0.45:
                 return None
             if e['kind'] == 'xbridge' and self._t_check >= e.get('built', -1) and e['x0'] - 0.2 < x < e['x1'] + 0.2 and abs(D - e['D']) < e.get('w', 1.2) / 2 + 0.2:
+                return None
+            if e['kind'] == 'jetty' and e['x0'] - 0.1 < x < e['x1'] + 0.1 and abs(D - e['D']) < e.get('w', 1.4) / 2 + 0.15:
                 return None
             if e['kind'] == 'pier' and e.get('x0', -60.0) - 0.1 < x < e['x1'] + 0.1 and e.get('D0', 1.0) - 0.2 < D < e['D1'] + 0.2:
                 return None
