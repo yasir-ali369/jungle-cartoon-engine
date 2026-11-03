@@ -1636,6 +1636,10 @@ def build_audio(story, path):
             mx.add(sfx_sound('bird'), tb, 0.8, r.uniform(-0.8, 0.8))
     if story.lib_used:
         musiclib.duck(lb.L, lb.R, mx.L, mx.R)
+    if getattr(story, 'soft_bass', False):
+        # EP023+ owner's wish: soft cartoon sound - no heavy bass in the procedural music either
+        music_mx.L = musiclib.soft_bass(music_mx.L, 0.4)
+        music_mx.R = musiclib.soft_bass(music_mx.R, 0.4)
     m = np.stack([music_mx.L + lb.L + mx.L, music_mx.R + lb.R + mx.R], 1)
     del lb, music_mx
     m = m / (np.max(np.abs(m)) + 1e-9) * 0.9

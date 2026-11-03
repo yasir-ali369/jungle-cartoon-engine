@@ -84,6 +84,8 @@ def story_checks(s, path):
     if getattr(s, 'subs', None) is not None and not getattr(s, 'sub_button_only', False):
         W.append('s.sub_button_only = True is missing (EP023+: small subscribe pop-ups without the character)')
     # music
+    if not getattr(s, 'soft_bass', False):
+        W.append('s.soft_bass = True is missing (EP023+: soft cartoon sound, no heavy bass)')
     if not getattr(s, 'music_lib', 0):
         W.append('s.music_lib = 0.5 is missing (EP023+: real YouTube Audio Library tracks mixed with the procedural music)')
     else:

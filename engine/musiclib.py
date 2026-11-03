@@ -17,6 +17,8 @@ How it plays (engine/audio.build_audio):
   * it starts on a strong beat in a loud part of the song (no quiet intros), fades in 0.35 s / out 0.6 s, and long
     sections jump to another loud part on a beat (crossfade) so it never feels like one song running on
   * loudness matched to the procedural music, ducked under sound effects so the gags stay clear
+  * cartoon-friendly sound (owner's wish): club / heavy-bass tracks are marked skip in library.json and never used, and
+    every track (and the procedural music, s.soft_bass) gets its deep bass softened (soft_bass)
   * the procedural transition fills (tom fill, harp, pizzicato...) still play at every change
 
 CLI:
@@ -46,7 +48,7 @@ CAT_OF_MOOD = {
     'sneaky': 'sneaky', 'tension': 'sneaky', 'cave': 'sneaky',
 }
 # if a category is used up, borrow from a neighbour with a similar energy
-NEAR = {'chase': ['heroic', 'party'], 'heroic': ['adventure', 'chase'], 'party': ['funky', 'happy'],
+NEAR = {'chase': ['heroic', 'adventure'], 'heroic': ['adventure', 'chase'], 'party': ['silly', 'happy', 'funky'],
         'funky': ['party', 'silly'], 'happy': ['silly', 'adventure'], 'adventure': ['happy', 'heroic'],
         'silly': ['happy', 'funky'], 'calm': ['happy'], 'sneaky': ['calm', 'funky']}
 # loudness of the procedural music per energy (measured) - library tracks are matched to it (mastered songs sound
@@ -104,7 +106,7 @@ def plan(story):
     forced = any(len(c) > 3 and c[3].get('lib') not in (None, False) for c in cues)
     if frac <= 0 and not forced:
         return []
-    lib = ensure()
+    lib = [x for x in ensure() if not x.get('skip')]     # skip = club / heavy-bass tracks (owner: soft cartoon sound)
     if not lib:
         return []
     ep = getattr(story, 'ep_name', None)
@@ -211,11 +213,22 @@ def render_track(t0, t1, tr, cat, seed):
     out = out[:int(need * SR)]
     # loudness match
     rms = float(np.sqrt(np.mean(out ** 2))) + 1e-9
+    out = soft_bass(out)
+    rms = float(np.sqrt(np.mean(out ** 2))) + 1e-9
     out *= min(4.0, TARGET_RMS.get(cat, 0.15) * 1.15 / rms)
     fi, fo = int(0.35 * SR), int(0.6 * SR)
     out[:fi] *= np.linspace(0, 1, min(fi, len(out)))[:, None]
     out[-fo:] *= np.linspace(1, 0, min(fo, len(out)))[:, None]
     return out
+
+
+def soft_bass(x, amount=0.5, f=140):
+    """owner's wish (EP023+): cartoon-friendly sound, no heavy club bass - removes ~50 % of everything below ~140 Hz
+    (about -6 dB) and the deep rumble below 45 Hz completely. Works on mono (N,) or stereo (N, 2) arrays."""
+    from scipy.signal import butter, sosfiltfilt, sosfilt
+    lo = sosfilt(butter(2, f, 'low', fs=SR, output='sos'), x, axis=0)
+    y = x - amount * lo
+    return sosfilt(butter(2, 45, 'high', fs=SR, output='sos'), y, axis=0)
 
 
 def duck(lib_l, lib_r, sfx_l, sfx_r, depth=0.35):

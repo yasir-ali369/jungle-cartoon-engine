@@ -9,7 +9,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
 2. If the owner asks for a story idea first: send it (Roman Urdu) with 3 title options, wait for approval, then build.
-3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.music_lib = 0.5`, `s.eyes_open = True`,
+3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.music_lib = 0.5`, `s.soft_bass = True`, `s.eyes_open = True`,
    `s.sub_button_only = True`; opening title = `s.title_banner(t0, t1, 'Episode Title', icon=...)` - never 'Jungle Tales').
 4. Sheets + `python -m engine.qa stories/epNNN_<slug>.py` until there are 0 PROBLEMS (it also runs the frame + logic check).
 5. `--render` in the background (it runs `engine.preflight` first: disk, memory, a memory-leak test and GitHub storage -
@@ -123,6 +123,8 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   category to the mood (happy/silly/funky/party/adventure/heroic/chase/sneaky/calm), starts on a beat in a loud part, jumps to
   other parts in long sections, matches loudness and ducks under SFX. Max 8 tracks per episode, each at most twice, none from
   the last 3 episodes (`docs/MUSIC_LOG.md`, written by `--render`). Force with `s.music(t, mood, lib=True|'Title'|False)`.
+  **Soft cartoon sound (owner's wish):** no heavy bass, no extreme club/party music - set `s.soft_bass = True`; club-style
+  tracks are marked `skip` in library.json; the music must fit the scene (party scenes = cheerful/silly, not club).
   `python -m engine.musiclib` lists the library; new tracks: download (Studio > Audio library, filter "Attribution not
   required"), add to the `music` branch + a row in library.json (see engine/musiclib.py / STORY_GUIDE §27).
 

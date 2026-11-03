@@ -43,6 +43,7 @@ class Story:
         self.eyes_open = False    # EP022+: squint/closed eyes only briefly, characters keep big OPEN eyes (actor.pose)
         self.music_fx = False     # EP022+: music transitions (fills / crashes / swells) + evolving long sections (see audio.py)
         self.music_lib = 0.0      # EP023+: share of music sections played by REAL library tracks (engine/musiclib.py)
+        self.soft_bass = False    # EP023+: soften deep bass of the procedural music (cartoon-friendly sound)
         self.ep_name = None       # set by run.py (epNNN) - used for the music log
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
         self.subs = []            # subscribe pop-ups: (t0, dur, actor name)

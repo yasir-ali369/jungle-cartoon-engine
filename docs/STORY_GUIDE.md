@@ -431,3 +431,6 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Library: `music` branch -> `library/*.mp3` + `library/library.json` (title, artist, cat, dur, bpm, rms, energy2s).
   Adding tracks: Studio > Audio library > filter *Attribution not required* > download, convert to 160k mp3, add a json row
   (energy2s = loudness per 2 s relative to the song average), push the `music` branch, delete `music_cache/` to refetch.
+- Soft cartoon sound (owner's wish): `s.soft_bass = True` softens the deep bass of the procedural music; every library track
+  is softened too, and club / heavy-bass tracks are `skip: true` in library.json (never picked). 'party' scenes borrow
+  cheerful silly/happy tracks instead of club music.
