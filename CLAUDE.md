@@ -251,6 +251,7 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/publish.py   upload to the `videos` branch + automatic storage cleanup
 - engine/musiclib.py  real music library (YouTube Audio Library tracks on the `music` branch) mixed into the soundtrack
 - kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):
-  tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021). New kits go in a new module the same way.
+  tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021), reefworld + reefchars (EP022),
+  antworld + antchars (EP023). New kits go in a new module the same way.
 - docs/OPENINGS.md    opening location of every episode (must be new each time)
 - legacy/jungle_party_v1/  the original hand-made pilot (reference only)

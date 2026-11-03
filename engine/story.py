@@ -670,7 +670,9 @@ class Story:
              'toolbox': 3.4, 'giant_pot': 2.0, 'berry_tree': 1.2, 'toad_home': 1.6,
              'giraffe_house': 2.4, 'haystack': 0.9, 'stripe_fence': 0.0, 'termite_mound': 0.7, 'tall_tree': 0.4, 'cup_board': 0.9,
              'reef_coral': 0.5, 'sunken_boat': 1.4, 'stilt_hut': 1.4,
-             'shell_house': 1.3, 'shoal_poster': 0.9, 'whale_stage': 0.0, 'bubble_lamp': 0.12}
+             'shell_house': 1.3, 'shoal_poster': 0.9, 'whale_stage': 0.0, 'bubble_lamp': 0.12,
+             'picnic_food': 2.4, 'fest_board': 0.3, 'clover': 0.3, 'dandelion': 0.2, 'giant_dog': 3.6, 'flower_pot': 2.6,
+             'ant_gate': 0.0, 'matchbox_stage': 0.0}
     WET_OK = ('stilt_hut', 'rowboat', 'coconut_island', 'jetty', 'open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 
@@ -1112,7 +1114,7 @@ def _draw_banner(d, W, H, k, title, icon, a, lt):
     # badge
     cx, cy, r = x0 + 62 * k, (y0 + y1) / 2, 46 * k
     hue = {'shark': (70, 150, 230), 'fish': (250, 140, 60), 'giraffe': (250, 190, 60), 'hippo': (170, 150, 220),
-           'turtle': (110, 190, 90), 'bubble': (90, 200, 240), 'moon': (60, 70, 140), 'sun': (255, 170, 40)}.get(icon, (110, 200, 110))
+           'turtle': (110, 190, 90), 'cheese': (230, 70, 60), 'bubble': (90, 200, 240), 'moon': (60, 70, 140), 'sun': (255, 170, 40)}.get(icon, (110, 200, 110))
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=hue + (a,), outline=(40, 30, 30, a), width=int(4 * k))
     _banner_icon(d, cx, cy, r * 0.62, icon, a, lt)
     # title + tag
@@ -1153,7 +1155,14 @@ def _banner_icon(d, cx, cy, r, icon, a, lt):
     W_ = (255, 255, 255, a)
     D_ = (40, 30, 30, a)
     lw = max(2, int(r * 0.09))
-    if icon == 'shark':
+    if icon == 'cheese':
+        # EP023: a bouncing Swiss cheese wedge
+        by = -abs(math.sin(lt * 4)) * r * 0.18
+        d.polygon([(cx - r * 0.7, cy + r * 0.45 + by), (cx + r * 0.7, cy + r * 0.45 + by), (cx + r * 0.7, cy - r * 0.05 + by),
+                   (cx - r * 0.7, cy - r * 0.5 + by)], fill=(252, 206, 70, a), outline=D_)
+        for (hx, hy, hr) in ((-0.3, 0.1, 0.16), (0.25, 0.2, 0.11), (0.35, -0.02, 0.08)):
+            d.ellipse([cx + (hx - hr) * r, cy + (hy - hr) * r + by, cx + (hx + hr) * r, cy + (hy + hr) * r + by], fill=(226, 170, 40, a))
+    elif icon == 'shark':
         dx = math.sin(lt * 3) * r * 0.25
         d.polygon([(cx - r * 0.45 + dx, cy + r * 0.35), (cx + r * 0.05 + dx, cy - r * 0.75), (cx + r * 0.45 + dx, cy + r * 0.35)],
                   fill=(90, 120, 160, a), outline=D_)

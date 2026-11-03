@@ -434,3 +434,19 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Soft cartoon sound (owner's wish): `s.soft_bass = True` softens the deep bass of the procedural music; every library track
   is softened too, and club / heavy-bass tracks are `skip: true` in library.json (never picked). 'party' scenes borrow
   cheerful silly/happy tracks instead of club music.
+
+## 28. Ant City kit (EP023) - the world at ant size
+Cast: `rusty` (smallest red ant, blue backpack), `ruby` (conductor cap - hold `toy_whistle`), `rosa` (queen: crown, wings,
+cape; `rosa.sp['crown_off'] = [(t0, t1)]` takes the crown off), `milo` (mouse - use `Mi.grow(0, 0.01, 2.2, 2.2)` so he is
+~2x an ant; head centre ~2.27 m, top ~2.7 m at that size). Worker ants: `s.extra('ant', x, D, style='watch', fur=(226, 60, 50), ...)`.
+Ant sp flags: `backpack=(r,g,b)`, `conductor=True`, `queen=True`. Species `mouse` = generic body + HEADS['mouse'] + pink tail.
+Elements: `tablecloth(x0,x1,D0,D1)` (decal), `picnic_food(food=sandwich|cup|apple|napkin|salt)`, `fest_board`,
+`table_side(x0,x1,D,top,leg_x)` + `straw(x0,h0,x1,D)` (stand ON the table at h=top, D just behind the front face),
+`clover`, `dandelion`, `giant_dog(sniff=, eye=, tail=)` (nose at x-3.9), `flower_pot(col, plant=flower|cactus)`, `paving`,
+`ant_gate(door_r, night)` (round door at x, ground level - items moving to D+0.3 vanish inside), `ant_tunnels` + `soil_floor`
++ `queen_hall` (inside the city, use ground='jungle', far_trees=False), `firefly_lamps(x0,x1,D,h,n)`, `matchbox_stage` (top 1.7 m).
+Items: `cheese` (var = bites 0..5, base at the bottom, 1.2 x 0.75 m at scale 1), `cheese_ring` (stuck around a head, hole r 0.45),
+`cheese_cube`, `cheese_crumb`, `toy_whistle`, `fest_flyer`, `bottlecap_boat` (var 1 = front rim, draw it 0.3 m nearer so
+riders stand IN it at h 0.42), `matchstick`, `berry_lamp`. Banner icon `cheese`.
+Audio: mood `cheesetrain`, leads `toypiano`, `clarinet`, drums `chuff`; SFX `choochoo`, `nibble`, `squeak`, `sniff`, `tailthump`.
+Story helpers in ep023: `move(s, kind, t0, t1, [(x,D,h),...])` (constant-speed item path), `Team` (carry formation).

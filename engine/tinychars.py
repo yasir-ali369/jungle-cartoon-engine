@@ -157,7 +157,13 @@ HEADS.update(ant=head_ant, snail=head_snail, hopper=head_hopper, toad=head_toad)
 def tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back):
     t = p['turn']
     wag = math.sin(p['t'] * 3) * 0.05
+    if k == 'mouse':
+        from .antchars import mouse_tail
+        mouse_tail(cv, sp, p, cx, hipY, bwx)
+        return
     if k == 'ant':
+        from .antchars import ant_back
+        ant_back(cv, sp, p, cx, hipY, topY, bwx, bH, back)
         # thin waist + big round striped abdomen sticking out behind
         sx = -1 if t > 0.2 else 1
         gx, gy = cx + sx * (bwx * 0.55 + 0.12), hipY - 0.02 + wag * 0.3
@@ -211,6 +217,9 @@ def tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back):
     if back:
         return
     t = p['turn']
+    if k == 'ant':
+        from .antchars import ant_front
+        ant_front(cv, sp, p, cx, by, bwx, bH, hipY, topY)
     if k == 'toad':
         w = _win(p['t'], sp.get('croak'))
         if w:

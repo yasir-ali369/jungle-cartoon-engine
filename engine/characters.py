@@ -141,6 +141,9 @@ def spec(kind, **kw):
                          fur=(244, 150, 196), belly=(252, 214, 230), legcol=(244, 150, 196), foot=(244, 150, 196)),
         'starfish': dict(H=0.95, leg=0.3, bodyH=0.3, bw=0.6, headR=0.25, neck=0.0, arm=0.35, limb=0.08,
                          fur=(250, 130, 96), belly=(255, 180, 150), legcol=(250, 130, 96), foot=(250, 130, 96)),
+        # ---- ant city (EP023): Milo the mouse (drawn with HEADS['mouse'] + a pink tail, antchars.py)
+        'mouse': dict(H=1.3, leg=0.3, bodyH=0.46, bw=0.5, headR=0.27, neck=0.0, arm=0.36, limb=0.09,
+                      fur=(168, 166, 178), belly=(244, 240, 236), legcol=(150, 148, 160), foot=(246, 170, 182)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -1595,7 +1598,7 @@ def draw_char(cv, sp, p):
     by_shell = (hipY + topY) / 2
     if not back:
         tail()
-        if k in ('ant', 'snail', 'hopper', 'toad'):
+        if k in ('ant', 'snail', 'hopper', 'toad', 'mouse'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
 
@@ -1819,7 +1822,7 @@ def draw_char(cv, sp, p):
 
     if back:
         tail()
-        if k in ('ant', 'snail', 'hopper'):
+        if k in ('ant', 'snail', 'hopper', 'mouse'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
         if k == 'turtle':
@@ -2571,3 +2574,4 @@ def head_turtle_g(cv, sp, p, hx, hy, R):
 HEADS.update(otter=head_otter, raccoon=head_raccoon, bear=head_bear_cap, turtle=head_turtle_g)
 
 from . import tinychars as _tinychars  # noqa: E402,F401  (EP019 tiny garden cast)
+from . import antchars as _antchars  # noqa: E402,F401  (EP023 ant city cast)

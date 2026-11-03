@@ -5846,3 +5846,4 @@ from . import tinyworld as _tinyworld  # noqa: E402,F401  (EP019 tiny garden kit
 from . import hideworld as _hideworld  # noqa: E402,F401  (EP020 hide & seek kit)
 from . import seaworld as _seaworld  # noqa: E402,F401  (EP021 sea + mountain kit)
 from . import reefworld as _reefworld  # noqa: E402,F401  (EP022 reef kit)
+from . import antworld as _antworld  # noqa: E402,F401  (EP023 ant city kit)

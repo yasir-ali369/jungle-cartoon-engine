@@ -37,6 +37,15 @@ def _reef_kinds():
 ITEM_KINDS += ['chest', 'mic', 'show_flyer', 'old_boot', 'shark_fin']
 
 
+def _ant_kinds():
+    from .antworld import ANT_ITEMS
+    return ANT_ITEMS
+
+
+ITEM_KINDS += ['cheese', 'cheese_ring', 'cheese_cube', 'cheese_crumb', 'toy_whistle', 'fest_flyer', 'bottlecap_boat', 'matchstick',
+               'berry_lamp']
+
+
 def _sea_kinds():
     from .seaworld import SEA_ITEMS
     return SEA_ITEMS
@@ -1178,6 +1187,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind in _ant_kinds():
+        from .antworld import draw_ant_item
+        draw_ant_item(cv, kind, var)
     elif kind in _reef_kinds():
         from .reefworld import draw_reef_item
         draw_reef_item(cv, kind, var)

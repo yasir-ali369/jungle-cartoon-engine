@@ -142,6 +142,18 @@ CAST = {
     # ---- tiny garden (EP019)
     # Tiki the Ant: red-brown ant, YELLOW hard hat, big striped abdomen. Lifts things 50x his size ("Easy!").
     'tiki': dict(kind='ant', hardhat=True),
+    # ---- ant city (EP023 'The Cheese Train') - bright RED ants (not Tiki's red-brown)
+    # Rusty: the smallest red ant, BLUE backpack, huge eyes; last in the cheese line; can't stop nibbling the cheese.
+    'rusty': dict(kind='ant', H=1.12, headR=0.27, fur=(226, 50, 42), belly=(255, 170, 140), legcol=(176, 36, 30),
+                  foot=(140, 30, 26), backpack=(60, 130, 230)),
+    # Captain Ruby: leader of the cheese line, red-and-white striped train-conductor cap, toots a CHOO-CHOO whistle.
+    'ruby': dict(kind='ant', H=1.38, fur=(214, 40, 48), belly=(255, 160, 150), legcol=(170, 30, 36), foot=(130, 24, 30),
+                 conductor=True, female=True),
+    # Queen Rosa: queen of Red Ant City - golden crown, little shiny wings, purple cape, gold necklace.
+    'rosa': dict(kind='ant', H=1.6, fur=(232, 66, 70), belly=(255, 190, 180), legcol=(186, 46, 52), foot=(150, 36, 40),
+                 queen=True, female=True),
+    # Milo Mouse: grey mouse with huge pink ears, whiskers and buck teeth; drawn ~3x an ant (actor.grow); always hungry.
+    'milo': dict(kind='mouse'),
     # Sheldon the Snail: the garden TAXI - BLUE shell with a checker band + TAXI roof sign. Slow... then TURBO.
     'sheldon': dict(kind='snail', taxi=True, shell=(70, 140, 220)),
     # Grandpa Snail: old snail, brown shell, white brows + moustache, round glasses, red scarf. Knows the garden.

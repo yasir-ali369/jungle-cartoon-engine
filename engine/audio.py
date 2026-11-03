@@ -311,6 +311,29 @@ def ocarina(f, d, g=1.0):
     return s * env * 0.2 * g
 
 
+def clarinet(f, d, g=1.0):
+    """EP023: woody cartoon clarinet (odd harmonics, soft vibrato, gentle attack)"""
+    t = tt(d)
+    fm = f * (1 + 0.005 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t * 3))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = np.sin(ph) + 0.42 * np.sin(3 * ph) + 0.2 * np.sin(5 * ph) + 0.08 * np.sin(7 * ph)
+    env = np.minimum(1, t * 22) * np.minimum(1, np.maximum(0, d - t) * 10)
+    return lp(s, 3600) * env * 0.12 * g
+
+
+def toypiano(f, d=0.5, g=1.0):
+    """EP023: plinky toy piano (metal tine: inharmonic partials, quick decay)"""
+    t = tt(max(d, 0.5))
+    s = np.sin(2 * np.pi * f * t) + 0.45 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 9) + 0.25 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 16)
+    return s * np.exp(-t * 4.2) * np.minimum(1, t * 900) * 0.2 * g
+
+
+def chuff(acc=1.0):
+    """EP023: little steam-train 'chuff' (soft filtered noise burst)"""
+    t = tt(0.16)
+    return bp(noise(len(t)), 900, 4200) * np.exp(-t * 26) * 0.32 * acc
+
+
 def snap():
     t = tt(0.06)
     return (bp(noise(len(t)), 2000, 7000) * 0.7 + np.sin(2 * np.pi * 2400 * t) * 0.3) * np.exp(-t * 110) * 0.3
@@ -398,6 +421,7 @@ MOODS = {
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
+    'cheesetrain': dict(bpm=118, key=60, scale='major', lead='toypiano', drums='chuff', chords=[0, 5, 7, 0], bass='bass', gain=1.0),
     'reefjazz':  dict(bpm=124, key=58, scale='dorian', lead='mutetpt', drums='swing', chords=[0, 5, 10, 3], bass='walking', gain=1.05),
     'calypso':   dict(bpm=116, key=60, scale='major', lead='whistle', drums='calypso', chords=[0, 5, 7, 0], bass='bossa', gain=1.05),
     'deepsea':   dict(bpm=84, key=57, scale='dorian', lead='glass', drums='waves', chords=[0, 3, 10, 5], bass='pad', gain=1.1),
@@ -610,6 +634,14 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'chuff':
+            # EP023: toy steam train - chuff-chuff on every 8th (accent on the beat), soft kick on 1 and 3, a tiny bell on bar 1
+            if bb in (0, 2):
+                mx.add(kick(0.6), t, 0.6 * g)
+            mx.add(chuff(1.0 if bb % 2 == 0 else 0.75), t, 0.9 * g, -0.25)
+            mx.add(chuff(0.5), t + beat * 0.5, 0.9 * g, 0.25)
+            if bb == 0 and bar % 2 == 0:
+                mx.add(bell(note(key + 24), 0.5), t, 0.18 * g, 0.4)
         elif dr == 'snaps':
             # EP020: finger snaps on 2 and 4, soft kick, bongo answer at the end of every second bar
             if bb == 0:
@@ -734,6 +766,12 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'clarinet':
+                mx.add(clarinet(note(m), max(0.18, ln * beat * 0.92)), t, 1.0 * g, 0.05)
+            elif lead == 'toypiano':
+                mx.add(toypiano(note(m + 12), max(0.5, dur)), t, 0.95 * g, -0.1)
+                if ln >= 1:
+                    mx.add(toypiano(note(m + 19), 0.4), t + beat * 0.5, 0.35 * g, 0.2)
             elif lead == 'ocarina':
                 mx.add(ocarina(note(m + 12), max(0.2, ln * beat * 0.95)), t, 0.9 * g, 0.05)
             elif lead == 'pizz' and mood != 'sneaky':
@@ -744,6 +782,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
 MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
+               'cheesetrain': 'mid',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
                'sneaky': 'sneak', 'tension': 'sneak'}
 
@@ -1501,6 +1540,51 @@ def sfx_sound(name):
             i = int(st * SR)
             out[i:i + len(x)] += x
         return out
+    if n == 'choochoo':
+        # EP023 signature: Captain Ruby's little toy train whistle - two-tone CHOO-CHOO (breathy, bright)
+        out = np.zeros(int(1.05 * SR))
+        for st, d in ((0.0, 0.32), (0.42, 0.5)):
+            t = tt(d)
+            ph1 = 2 * np.pi * 784 * t
+            ph2 = 2 * np.pi * 988 * t
+            x = (np.sin(ph1) + np.sin(ph2) + 0.2 * np.sin(3 * ph1)) * (1 + 0.04 * np.sin(2 * np.pi * 9 * t))
+            x = x + 0.5 * bp(noise(len(t)), 1500, 5000, 1)
+            env = np.minimum(1, t * 30) * np.minimum(1, (d - t) * 12)
+            i = int(st * SR)
+            out[i:i + len(x)] += x * env * 0.16
+        return out
+    if n == 'nibble':
+        # EP023 running gag: Rusty's tiny quick nibbles (nom-nom-nom)
+        out = np.zeros(int(0.5 * SR))
+        for k in range(4):
+            t = tt(0.06)
+            x = bp(noise(len(t)), 1800 + 300 * k, 6000) * np.exp(-t * 70) * 0.35
+            i = int(k * 0.09 * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'squeak':
+        # mouse squeak (quick rising chirp)
+        t = tt(0.22)
+        f = 1800 + 1600 * t / 0.22
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t * 200) * np.exp(-t * 8) * 0.22
+    if n == 'sniff':
+        # big dog nose: two quick wet sniffs
+        out = np.zeros(int(0.7 * SR))
+        for st in (0.0, 0.26):
+            t = tt(0.2)
+            x = bp(noise(len(t)), 500, 2400) * np.sin(np.pi * t / 0.2) * 0.4
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'tailthump':
+        # the sleeping dog's tail thumps the grass: soft low thuds
+        out = np.zeros(int(1.0 * SR))
+        for st in (0.0, 0.32, 0.64):
+            t = tt(0.25)
+            x = np.sin(2 * np.pi * (70 + 40 * np.exp(-t * 20)) * t) * np.exp(-t * 14) * 0.5
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        return out
     if n == 'bling':
         # the shoal forms a shape: sparkly upward arpeggio
         out = np.zeros(int(0.9 * SR))
@@ -1558,7 +1642,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'shiphorn', 'arrr', 'dolphin', 'spout', 'shipbell', 'chain', 'flap', 'stormwind', 'knit',
              'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer',
              'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub',
-             'dundun', 'dunhum', 'bling']
+             'dundun', 'dunhum', 'bling',
+             'choochoo', 'nibble', 'squeak', 'sniff', 'tailthump']
 
 
 def build_audio(story, path):
