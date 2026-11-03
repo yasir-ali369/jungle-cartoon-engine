@@ -1116,8 +1116,23 @@ def _draw_banner(d, W, H, k, title, icon, a, lt):
     f2 = font(FONT_SANS, int(24 * k))
     tag = 'JUNGLE ZONE'
     tgw = d.textlength(tag, font=f2) + 30 * k
-    d.rounded_rectangle([tx - tgw / 2, y0 + 78 * k, tx + tgw / 2, y0 + 106 * k], radius=int(14 * k), fill=(30, 120, 60, a))
-    d.text((tx, y0 + 92 * k), tag, font=f2, fill=(255, 255, 255, a), anchor='mm')
+    # eye-catching yellow-green tag (owner's wish): lime -> yellow gradient pill, white rim, moving shine, dark green text
+    gx0, gx1, gy0, gy1 = tx - tgw / 2, tx + tgw / 2, y0 + 78 * k, y0 + 106 * k
+    d.rounded_rectangle([gx0 - 2 * k, gy0 - 2 * k, gx1 + 2 * k, gy1 + 2 * k], radius=int(16 * k), fill=(255, 255, 255, a))
+    tg = Image.new('RGBA', (int(gx1 - gx0) + 1, int(gy1 - gy0) + 1))
+    tgd = ImageDraw.Draw(tg)
+    W_ = tg.size[0]
+    shine = ((lt * 0.45) % 1.0) * (W_ + 80) - 40
+    for xx in range(W_):
+        u = xx / max(1, W_ - 1)
+        col = [int(150 + (255 - 150) * u), int(225 + (225 - 225) * u), int(30 + (40 - 30) * u)]
+        s_ = max(0.0, 1 - abs(xx - shine) / 22.0)
+        col = [int(c + (255 - c) * 0.6 * s_) for c in col]
+        tgd.line([(xx, 0), (xx, tg.size[1])], fill=tuple(col) + (a,))
+    msk = Image.new('L', tg.size, 0)
+    ImageDraw.Draw(msk).rounded_rectangle([0, 0, tg.size[0] - 1, tg.size[1] - 1], radius=int(14 * k), fill=255)
+    d._image.paste(tg, (int(gx0), int(gy0)), msk)
+    d.text((tx, y0 + 92 * k), tag, font=f2, fill=(18, 78, 28, a), anchor='mm')
     # little sparkles around the pill
     for j in range(5):
         ph = (lt * 1.3 + j * 0.37) % 1.0
