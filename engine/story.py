@@ -43,6 +43,7 @@ class Story:
         self.eyes_open = False    # EP022+: squint/closed eyes only briefly, characters keep big OPEN eyes (actor.pose)
         self.music_fx = False     # EP022+: music transitions (fills / crashes / swells) + evolving long sections (see audio.py)
         self.music_lib = 0.0      # EP023+: share of music sections played by REAL library tracks (engine/musiclib.py)
+        self.music_flow = False   # EP023+: fewer, crossfaded music changes - one smooth phase per location (effective_cues)
         self.soft_bass = False    # EP023+: soften deep bass of the procedural music (cartoon-friendly sound)
         self.ep_name = None       # set by run.py (epNNN) - used for the music log
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
@@ -260,6 +261,26 @@ class Story:
         s.music_lib = 0.5 picks real tracks for ~half the sections automatically (engine/musiclib.py)."""
         self.music_cues.append((t, mood, gain, var) if var else (t, mood, gain))
         self.music_cues.sort(key=lambda a: a[0])
+
+    def effective_cues(self):
+        """the music cues that really play. music_flow=True (EP023+ owner: 'ik flow ho, bar bar mood na badle'): a new
+        section only starts at a new location (scene start), after a 'none' pause, or when the current one has played
+        >= FLOW_MIN s - all other cues are dropped (the running music just continues)."""
+        cues = sorted(self.music_cues, key=lambda c: c[0])
+        if not getattr(self, 'music_flow', False):
+            return cues
+        starts = [t for (t, _) in self.scenes]
+        out = []
+        for c in cues:
+            if not out:
+                out.append(c)
+                continue
+            at_scene = any(abs(c[0] - st) < 1.5 for st in starts)
+            if c[1] == 'none' or out[-1][1] == 'none' or at_scene or c[0] - out[-1][0] >= self.FLOW_MIN:
+                out.append(c)
+        return out
+
+    FLOW_MIN = 26.0
 
     def sfx(self, t, name, gain=1.0, pan=0.0):
         self.sfx_cues.append((t, name, gain, pan))

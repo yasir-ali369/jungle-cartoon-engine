@@ -108,7 +108,36 @@ def move(s, kind, t0, t1, pts, scale=1.0, var=0, stay=0.0):
 
 
 def music(s, t, mood, **kw):
-    s.music(t, mood, **kw)
+    """scene-level music calls are ignored: EP023 v2 uses the smooth PHASES list below (owner: one flow, no mood jumps)"""
+    return
+
+
+# one smooth music phase per story phase (crossfaded, s.music_flow) - fewer changes, each fits the action
+PHASES = [
+    (0.0, 'cheesetrain', {}),                                                  # the cheese line + goal + flash
+    (22.0, 'chase', dict(lead='clarinet', drums='chuff', key=2)),              # runaway cheese, hanging off the edge
+    (46.6, 'carnival', dict(lead='toypiano', drums='chuff')),                  # pile laugh, peek, straw sled
+    (70.6, 'cheesetrain', dict(lead='clarinet', key=-2)),                      # count, belly slide, march to the meadow
+    (102.4, 'sneaky', dict(lead='clarinet', drums='chuff')),                   # the giant dog, tiptoe, sniff
+    (122.0, 'none', {}),                                                       # one eye opens - statues
+    (127.0, 'funky', dict(lead='toypiano', drums='chuff')),                    # the sigh, tail-thump hopping
+    (146.0, 'sneaky', dict(lead='toypiano', key=3)),                           # Milo peeks, hurry on
+    (170.0, 'calypso', dict(lead='clarinet', drums='chuff')),                  # the stream, bottle cap boat
+    (205.0, 'heroic', dict(lead='clarinet', drums='chuff')),                   # the gust, landing
+    (236.0, 'sleepy', dict(lead='toypiano')),                                  # tired, rest
+    (256.0, 'chase', dict(lead='toypiano', drums='chuff', key=-1)),            # skateboard ride
+    (282.0, 'silly', dict(lead='bassoon', drums='chuff', key=1)),              # cheese on Milo's head
+    (300.0, 'tension', dict(lead='clarinet')),                                 # Milo cries, the ants pull
+    (324.6, 'bossa', dict(lead='toypiano')),                                   # friends, sharing, hop on
+    (358.0, 'cheesetrain', dict(lead='clarinet', bpm=14)),                     # Milo gallops at sunset
+    (384.0, 'adventure', dict(lead='toypiano', drums='chuff', key=2)),         # the gate
+    (394.8, 'tension', dict(lead='bassoon')),                                  # stuck!
+    (412.4, 'victory', dict(lead='toypiano', drums='chuff')),                  # POP - inside
+    (426.0, 'happy', dict(lead='clarinet', drums='chuff', key=2)),             # the Queen's hall
+    (462.0, 'dreamy', dict(lead='toypiano', key=-3)),                          # night festival
+    (470.0, 'party', dict(lead='toypiano', drums='chuff')),                    # conga line
+    (496.0, 'cheesetrain', dict(key=5)),                                       # last laugh + The End
+]
 
 
 def choo(s, Rb, t):
@@ -1584,7 +1613,8 @@ def build():
     s = Story('The Cheese Train', duration=END, seed=2323)
     s.lighting = True
     s.music_fx = True
-    s.music_lib = 0.5
+    s.music_lib = 0.35
+    s.music_flow = True
     s.soft_bass = True
     s.eyes_open = True
     s.sub_button_only = True
@@ -1613,6 +1643,8 @@ def build():
     part_i(s, Ru, Rb, W, T, Ro, Mi)
     part_i_cut(s, Mi, [Ru, Rb, Ro] + W)
     part_j(s, Ru, Rb, W, T, Ro, Mi)
+    for (tm, mood, kw) in PHASES:
+        s.music(tm, mood, **kw)
     s.thumbnail(TH + 22.0, 'CHEESE TOO BIG?!', 'WATCH TILL THE END!', rect=(-4.6, 3.2, 10.9, -0.6, 3.6),
                 faces={'rusty': dict(mouth='wow', eyes='wide', brows='up'), 'milo': dict(mouth='wow', eyes='wide', brows='up'),
                        'ruby': dict(mouth='wow', eyes='wide', brows='up')})

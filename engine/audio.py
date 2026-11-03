@@ -1650,13 +1650,38 @@ def build_audio(story, path):
     from .actor import HEAVY
     dur = story.duration
     mx = Mix(dur, story.seed)
-    cues = story.music_cues or [(0.0, 'happy', 1.0)]
+    cues = story.effective_cues() if hasattr(story, 'effective_cues') else story.music_cues
+    cues = cues or [(0.0, 'happy', 1.0)]
     fx = getattr(story, 'music_fx', False)
     # EP023+: real YouTube Audio Library tracks for some sections (engine/musiclib.py)
     from . import musiclib
     lplan = {round(p[0], 3): p for p in musiclib.plan(story)}
     lb = Mix(dur, story.seed)
     story.lib_used = []
+    flow = getattr(story, 'music_flow', False)
+    XF = 1.2                                  # EP023+ (music_flow): crossfade length between sections
+
+    def put(sec_fn, t0, t1, first):
+        """flow mode: render a section into its own buffer and crossfade it in/out (no hard cuts)"""
+        if not flow:
+            sec_fn(mx, t0, t1 + 0.3)
+            return
+        pre = 0.0 if first else XF / 2
+        L = (t1 - t0) + pre + XF / 2 + 0.05
+        loc = Mix(L, story.seed)
+        sec_fn(loc, 0.0, L)
+        env = np.ones(loc.N)
+        nf = int(XF * SR)
+        if not first:
+            env[:nf] = np.linspace(0, 1, min(nf, loc.N))[:min(nf, loc.N)]
+        env[-nf:] *= np.linspace(1, 0, min(nf, loc.N))
+        i0 = int((t0 - pre) * SR)
+        n = min(loc.N, mx.N - i0)
+        if n > 0:
+            mx.L[i0:i0 + n] += loc.L[:n] * env[:n]
+            mx.R[i0:i0 + n] += loc.R[:n] * env[:n]
+
+    tfx = 0.35 if flow else 0.8
     for i, cue in enumerate(cues):
         t0, mood, g = cue[:3]
         var = cue[3] if len(cue) > 3 else None
@@ -1666,26 +1691,29 @@ def build_audio(story, path):
         seed = story.seed * 31 + i * 7 + sum(map(ord, mood))
         lp_ = lplan.get(round(t0, 3))
         if lp_ is not None:
-            x = musiclib.render_track(t0, t1, lp_[2], lp_[3], seed)
-            lb.L[int(t0 * SR):int(t0 * SR) + len(x)] += x[:lb.N - int(t0 * SR), 0] * g
-            lb.R[int(t0 * SR):int(t0 * SR) + len(x)] += x[:lb.N - int(t0 * SR), 1] * g
+            x = musiclib.render_track(t0, t1, lp_[2], lp_[3], seed, fade_in=XF if flow else 0.35, fade_out=XF if flow else 0.6,
+                                      pre=0.0 if (not flow or i == 0) else XF / 2)
+            st = int((t0 - (0.0 if (not flow or i == 0) else XF / 2)) * SR)
+            n = min(len(x), lb.N - st)
+            lb.L[st:st + n] += x[:n, 0] * g
+            lb.R[st:st + n] += x[:n, 1] * g
             story.lib_used.append(lp_[2]['file'][:-4])
-            if fx and i > 0:
-                mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), 0.8)
+            if fx and i > 0 and not flow:
+                mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), tfx)
             continue
         if fx and t1 - t0 > 22.0 and mood != 'none':
             # EP022+: long sections EVOLVE - the second half gets a new melody, brass stabs and a lift
             mid = t0 + (t1 - t0) * 0.5
-            render_section(mx, t0, mid + 0.3, mood, seed, g, var)
             v2 = dict(var or {})
-            v2['stabs'] = True
+            v2['stabs'] = not flow
             v2['key'] = int(v2.get('key', 0)) + (2 if MOODS[mood]['bpm'] >= 110 else 0)
-            render_section(mx, mid, t1 + 0.3, mood, seed + 101, g, v2)
-            mx.add(transition_fx('lift'), mid - 0.5, 0.7 * g)
+            put(lambda m, a, b, mood=mood, seed=seed, var=var: render_section(m, a, b, mood, seed, g, var), t0, mid, i == 0)
+            put(lambda m, a, b, mood=mood, seed=seed, v2=v2: render_section(m, a, b, mood, seed + 101, g, v2), mid, t1, False)
+            mx.add(transition_fx('lift'), mid - 0.5, 0.7 * g * (0.5 if flow else 1.0))
         else:
-            render_section(mx, t0, t1 + 0.3, mood, seed, g, var)
+            put(lambda m, a, b, mood=mood, seed=seed, var=var: render_section(m, a, b, mood, seed, g, var), t0, t1, i == 0)
         if fx and i > 0 and mood != 'none':
-            mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), 0.8)
+            mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), tfx)
     music_mx = mx
     mx = Mix(dur, story.seed)          # sound effects / steps / ambience in their own buffer (to duck the library music)
     for (t, name, g, pan) in story.sfx_cues:

@@ -34,6 +34,7 @@ CACHE = os.path.join(ROOT, 'music_cache')
 LOG = os.path.join(ROOT, 'docs', 'MUSIC_LOG.md')
 SR = 44100
 LOOKBACK = 3          # a track used in one of the last 3 episodes is not used again
+MAX_VOCAL = 0.1      # max share of 'voice' energy (measured with a vocal-separation model, see tools/vocal_check.py)
 MAX_TRACKS = 8        # different tracks per episode; each may come back ONCE more (other part of the song, never back-to-back)
 
 CAT_OF_MOOD = {
@@ -102,11 +103,12 @@ def _find(lib, name):
 def plan(story):
     """[(t0, t1, track, cat)] - which library track plays in which music section (deterministic per story)"""
     frac = float(getattr(story, 'music_lib', 0) or 0)
-    cues = sorted(story.music_cues or [], key=lambda c: c[0])
+    cues = sorted(story.effective_cues() if hasattr(story, 'effective_cues') else (story.music_cues or []), key=lambda c: c[0])
     forced = any(len(c) > 3 and c[3].get('lib') not in (None, False) for c in cues)
     if frac <= 0 and not forced:
         return []
-    lib = [x for x in ensure() if not x.get('skip')]     # skip = club / heavy-bass tracks (owner: soft cartoon sound)
+    # skip = club / heavy-bass tracks; vocal_ratio >= MAX_VOCAL = singing / voice in the track (owner: music only, no songs)
+    lib = [x for x in ensure() if not x.get('skip') and (x.get('vocal_ratio') is not None and x['vocal_ratio'] < MAX_VOCAL)]
     if not lib:
         return []
     ep = getattr(story, 'ep_name', None)
@@ -120,7 +122,7 @@ def plan(story):
         t1 = cues[i + 1][0] if i + 1 < len(cues) else story.duration
         var = c[3] if len(c) > 3 else {}
         flag = var.get('lib')
-        if mood == 'none' or flag is False or t1 - t0 < 6.0:
+        if mood == 'none' or flag is False or t1 - t0 < (18.0 if getattr(story, 'music_flow', False) else 6.0):
             continue
         cat = CAT_OF_MOOD.get(mood, 'happy')
         if flag is None:
@@ -178,10 +180,10 @@ def _loud_offsets(tr, need, rng):
     return good
 
 
-def render_track(t0, t1, tr, cat, seed):
-    """stereo float array for the section [t0, t1] (+0.6 s tail)"""
+def render_track(t0, t1, tr, cat, seed, fade_in=0.35, fade_out=0.6, pre=0.0):
+    """stereo float array for the section [t0 - pre, t1] (+ tail); music_flow uses long fades for smooth crossfades"""
     rng = random.Random(seed)
-    need = t1 - t0 + 0.6
+    need = t1 - t0 + pre + max(0.6, fade_out / 2)
     path = os.path.join(CACHE, tr['file'])
     # long sections jump to another loud part every 18-28 s (on a beat, 0.5 s crossfade) - fresh, never one long run
     parts = []
@@ -216,7 +218,7 @@ def render_track(t0, t1, tr, cat, seed):
     out = soft_bass(out)
     rms = float(np.sqrt(np.mean(out ** 2))) + 1e-9
     out *= min(4.0, TARGET_RMS.get(cat, 0.15) * 1.15 / rms)
-    fi, fo = int(0.35 * SR), int(0.6 * SR)
+    fi, fo = int(fade_in * SR), int(fade_out * SR)
     out[:fi] *= np.linspace(0, 1, min(fi, len(out)))[:, None]
     out[-fo:] *= np.linspace(1, 0, min(fo, len(out)))[:, None]
     return out

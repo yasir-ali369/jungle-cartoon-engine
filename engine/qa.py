@@ -84,6 +84,8 @@ def story_checks(s, path):
     if getattr(s, 'subs', None) is not None and not getattr(s, 'sub_button_only', False):
         W.append('s.sub_button_only = True is missing (EP023+: small subscribe pop-ups without the character)')
     # music
+    if not getattr(s, 'music_flow', False):
+        W.append('s.music_flow = True is missing (EP023+: smooth crossfaded music, one phase per location)')
     if not getattr(s, 'soft_bass', False):
         W.append('s.soft_bass = True is missing (EP023+: soft cartoon sound, no heavy bass)')
     if not getattr(s, 'music_lib', 0):
@@ -95,10 +97,13 @@ def story_checks(s, path):
             W.append('music library not available - only procedural music will play')
         for (a0, a1, tr, cat) in pl:
             print('  library music %5.1f-%5.1f s  %-9s %s' % (a0, a1, cat, tr['title']))
-    cues = sorted(s.music_cues, key=lambda c: c[0])
+    cues = s.effective_cues() if hasattr(s, 'effective_cues') else sorted(s.music_cues, key=lambda c: c[0])
     for a, b in zip(cues, cues[1:] + [(s.duration,)]):
-        if b[0] - a[0] > 40.5 and a[1] != 'none':
-            W.append('music %s runs %.0f s from %.0f s - change it every 20-40 s' % (a[1], b[0] - a[0], a[0]))
+        lim = 95.0 if getattr(s, 'music_flow', False) else 40.5
+        if b[0] - a[0] > lim and a[1] != 'none':
+            W.append('music %s runs %.0f s from %.0f s - change it with the next location (max ~%d s)' % (a[1], b[0] - a[0], a[0], lim))
+        if getattr(s, 'music_flow', False) and b[0] - a[0] < 8.0 and a[1] != 'none' and len(b) > 1:
+            W.append('music section %s at %.0f s is only %.0f s long - keep one smooth flow' % (a[1], a[0], b[0] - a[0]))
     tracks = Counter()
     for c in cues:
         var = c[3] if len(c) > 3 else {}

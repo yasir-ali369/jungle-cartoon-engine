@@ -66,6 +66,7 @@ def build():
     s = Story('Episode Title', duration=END, seed=1234, bpm=112)
     s.lighting = True
     s.music_fx = True
+    s.music_flow = True       # EP023+: smooth crossfaded music, one phase per location (no mood jumps)
     s.soft_bass = True        # EP023+: soft cartoon sound, no heavy club bass
     s.music_lib = 0.5         # EP023+: ~half the music sections = real YouTube Audio Library tracks (engine/musiclib.py)
     s.eyes_open = True
