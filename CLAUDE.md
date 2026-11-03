@@ -129,7 +129,8 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   the last 3 episodes (`docs/MUSIC_LOG.md`, written by `--render`). Force with `s.music(t, mood, lib=True|'Title'|False)`.
   **Soft cartoon sound (owner's wish):** no heavy bass, no extreme club/party music - set `s.soft_bass = True`; club-style
   tracks are marked `skip` in library.json; the music must fit the scene (party scenes = cheerful/silly, not club).
-  Only INSTRUMENTAL tracks (vocal_ratio < 0.1, engine/vocalcheck.py) - 8 usable right now, add more instrumentals when possible.
+  Only INSTRUMENTAL, kid-friendly tracks (vocal_ratio < 0.1, engine/vocalcheck.py; genres Children's / Classical / Cinematic) -
+  33 tracks now (library v2 - every track with singing or club bass was deleted). New tracks: same checks before adding.
   `python -m engine.musiclib` lists the library; new tracks: download (Studio > Audio library, filter "Attribution not
   required"), add to the `music` branch + a row in library.json (see engine/musiclib.py / STORY_GUIDE §27).
 
