@@ -434,6 +434,12 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Soft cartoon sound (owner's wish): `s.soft_bass = True` softens the deep bass of the procedural music; every library track
   is softened too, and club / heavy-bass tracks are `skip: true` in library.json (never picked). 'party' scenes borrow
   cheerful silly/happy tracks instead of club music.
+- FLOW (owner, after EP023): `s.music_flow = True` = every music change crossfades (1.2 s), bridges are softer, and
+  `Story.effective_cues()` drops cues closer than `s.FLOW_MIN` (26 s; set it lower when you write a hand-made PHASES list).
+  Write ONE `PHASES = [(t, mood, {variation}), ...]` list per episode (one phase per story phase/location) instead of
+  scattering `s.music` calls. Library tracks only play in phases >= 18 s.
+- NO VOCALS: `python -m engine.vocalcheck` writes `vocal_ratio` into library.json (Kim_Vocal_2 ONNX model from GitHub,
+  needs onnxruntime); musiclib skips tracks >= 0.1. `python -m engine.vocalcheck file.wav` checks any audio.
 
 ## 28. Ant City kit (EP023) - the world at ant size
 Cast: `rusty` (smallest red ant, blue backpack), `ruby` (conductor cap - hold `toy_whistle`), `rosa` (queen: crown, wings,

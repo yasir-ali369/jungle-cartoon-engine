@@ -1615,6 +1615,7 @@ def build():
     s.music_fx = True
     s.music_lib = 0.35
     s.music_flow = True
+    s.FLOW_MIN = 8.0          # the PHASES list is already hand-made per story phase
     s.soft_bass = True
     s.eyes_open = True
     s.sub_button_only = True

@@ -9,7 +9,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
 2. If the owner asks for a story idea first: send it (Roman Urdu) with 3 title options, wait for approval, then build.
-3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.music_lib = 0.5`, `s.soft_bass = True`, `s.eyes_open = True`,
+3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.music_lib = 0.35`, `s.music_flow = True`, `s.soft_bass = True`, `s.eyes_open = True`,
    `s.sub_button_only = True`; opening title = `s.title_banner(t0, t1, 'Episode Title', icon=...)` - never 'Jungle Tales').
 4. Sheets + `python -m engine.qa stories/epNNN_<slug>.py` until there are 0 PROBLEMS (it also runs the frame + logic check).
 5. `--render` in the background (it runs `engine.preflight` first: disk, memory, a memory-leak test and GitHub storage -
@@ -27,8 +27,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - Funny, clear, engaging story a 4–8 year-old understands **without dialogue** (no voices, no subtitles
   except a title card, "The End" card and optional short captions like "Next morning...").
 - Background music always (kids style, mood changes with the story) + sound effects synced to actions.
-  **Music must be exciting and varied (owner's wish, EP014+):** change the mood with every situation (every 20-40 s) using the
-  energetic moods `chase`, `funky`, `party`, `heroic`, `carnival`, `bossa` next to the older ones, and add lots of SFX.
+  **Music must be exciting and varied (owner's wish, EP014+)** - BUT it must FLOW (owner's wish after EP023: "mood bar bar
+  badal raha hai, ik flow nahi"): one music PHASE per story phase / location (~20-60 s, `s.music_flow = True` crossfades every
+  change over 1.2 s, no hard cuts, softer bridges), moods that fit the action, ONE instrument palette for the whole episode.
+  Write the phases as one PHASES list in build() (see ep023). Lots of SFX on top.
+  **NO SINGING / NO VOICE in the music, ever** (owner: "sirf music chahiye, songs nahi"): musiclib only uses tracks whose
+  measured `vocal_ratio` < 0.1 (`python -m engine.vocalcheck`); run it for every new library track.
 - Camera: varied shots that follow the action (wide → medium → close reactions), never confusing.
 - Each episode must be genuinely different (story, location, gags) — YouTube demonetises repetitive,
   template-only content. Check docs/EPISODES.md and do not repeat a plot or main gag.
@@ -117,7 +121,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   carrot/vegetable gardens, campfires at night, sunset/night/day skies… Change sky, ground, props, colours and
   time of day. MIX several kinds of places in one episode and never reuse an earlier episode's mix. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
 
-- **REAL MUSIC LIBRARY (owner's wish, EP023+):** set `s.music_lib = 0.5` - about half of the music sections play real
+- **REAL MUSIC LIBRARY (owner's wish, EP023+):** set `s.music_lib = 0.35` - about a third of the long (>= 18 s) music phases play real
   free tracks from the YouTube Audio Library ("attribution not required", downloaded from the Jungle Zone Studio, stored on the
   repo's `music` branch, fetched automatically into `music_cache/`), the rest stays procedural. The engine matches the
   category to the mood (happy/silly/funky/party/adventure/heroic/chase/sneaky/calm), starts on a beat in a loud part, jumps to
@@ -125,6 +129,7 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   the last 3 episodes (`docs/MUSIC_LOG.md`, written by `--render`). Force with `s.music(t, mood, lib=True|'Title'|False)`.
   **Soft cartoon sound (owner's wish):** no heavy bass, no extreme club/party music - set `s.soft_bass = True`; club-style
   tracks are marked `skip` in library.json; the music must fit the scene (party scenes = cheerful/silly, not club).
+  Only INSTRUMENTAL tracks (vocal_ratio < 0.1, engine/vocalcheck.py) - 8 usable right now, add more instrumentals when possible.
   `python -m engine.musiclib` lists the library; new tracks: download (Studio > Audio library, filter "Attribution not
   required"), add to the `music` branch + a row in library.json (see engine/musiclib.py / STORY_GUIDE §27).
 
@@ -141,7 +146,7 @@ rarely (1–2 times, short), in a new variation, and never as a running gag.
   fresh combination. Give every episode its own **sound palette** that fits the place (e.g. beach = steel + pluck + slap bass,
   desert = flute + toms, city = brass + funk, forest = marimba + bossa) and different from the last 8. A plain mood that
   appears in 5+ of the last 8 episodes (right now `happy`, `adventure`) may only be used WITH a variation. Inside one
-  episode the same track may play at most 2 times. Change the music with every new situation (every 20–40 s).
+  episode the same track may play at most 2 times. Change the music with every new story phase (20–60 s, crossfaded - music_flow).
 - **Sound effects = the world you see:** every location gets its own ambience + action sounds — water: waves/splash/bubbles;
   traffic/bridge: car horns, brakes, engine; beach: seagulls, surf; forest: birds, wind rustle; night: crickets; city: bells,
   crowd. Every visible action gets a matching sound. The SIGNATURE gag sound of an episode (e.g. sneeze, snore, whistle) must
@@ -250,6 +255,7 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/qa.py        ONE quality check (story rules + logic + framing + YouTube package) - run before render and delivery
 - engine/publish.py   upload to the `videos` branch + automatic storage cleanup
 - engine/musiclib.py  real music library (YouTube Audio Library tracks on the `music` branch) mixed into the soundtrack
+- engine/vocalcheck.py measures singing/voice in audio (vocal-separation model) - no vocals allowed in the music
 - kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):
   tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021), reefworld + reefchars (EP022),
   antworld + antchars (EP023). New kits go in a new module the same way.
