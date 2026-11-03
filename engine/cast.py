@@ -157,6 +157,15 @@ CAST = {
     'inky': dict(kind='octopus'),
     # Pinchy the Crab: red-orange beach crab, eyes on stalks, big claws - pinches everything (pop!).
     'pinchy': dict(kind='crab'),
+    # ---- reef kit (EP022)
+    # Finn the Clownfish: orange with two white bands (black edges), choreographer of the Shoal Show. Small, bossy, big-hearted.
+    'finn': dict(kind='fish', stripes=True, fur=(250, 128, 40), belly=None, legcol=(236, 110, 30), foot=(40, 30, 30)),
+    # Bruno the Shark: big blue-grey shark, white belly, huge friendly toothy grin. Hums 'dun-dun' when he is happy.
+    'bruno': dict(kind='shark'),
+    # Sally the Seahorse: pink seahorse with round glasses, floats, the show announcer.
+    'sally': dict(kind='seahorse', glasses=True),
+    # Stella the Starfish: coral-orange starfish with a yellow bow, sticks to everything.
+    'stella': dict(kind='starfish', bow=(250, 210, 50)),
 }
 
 

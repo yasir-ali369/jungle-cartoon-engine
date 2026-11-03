@@ -7,7 +7,7 @@ from .characters import spec, default_pose, draw_char, draw_prop
 from . import items as IT
 
 REST = (0.16, 0.12)
-HEAVY = {'rhino', 'elephant', 'hippo', 'bear', 'giraffe', 'lion', 'crocodile', 'toad'}
+HEAVY = {'rhino', 'elephant', 'hippo', 'bear', 'giraffe', 'lion', 'crocodile', 'toad', 'shark'}
 
 
 def along(pts, u):

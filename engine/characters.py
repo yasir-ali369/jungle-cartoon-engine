@@ -132,6 +132,15 @@ def spec(kind, **kw):
         # Crab (Pinchy): wide red-orange shell, eyes on stalks, BIG claws, walks sideways on 6 little legs.
         'crab': dict(H=0.85, leg=0.25, bodyH=0.3, bw=0.5, headR=0.2, neck=0.0, arm=0.5, limb=0.07,
                      fur=(232, 86, 52), belly=(250, 170, 130), legcol=(210, 76, 46), foot=(210, 76, 46)),
+        # ---- reef kit (EP022): upright sea animals with two little legs (drawn in reefchars.py)
+        'fish': dict(H=1.05, leg=0.22, bodyH=0.4, bw=0.62, headR=0.3, neck=0.0, arm=0.38, limb=0.09,
+                     fur=(250, 200, 60), belly=(255, 236, 170), legcol=(240, 170, 50), foot=(220, 150, 40)),
+        'shark': dict(H=2.3, leg=0.4, bodyH=0.9, bw=1.05, headR=0.4, neck=0.0, arm=0.62, limb=0.15,
+                      fur=(112, 146, 186), belly=(240, 244, 250), legcol=(100, 132, 172), foot=(90, 118, 156)),
+        'seahorse': dict(H=1.35, leg=0.3, bodyH=0.4, bw=0.5, headR=0.24, neck=0.0, arm=0.3, limb=0.07,
+                         fur=(244, 150, 196), belly=(252, 214, 230), legcol=(244, 150, 196), foot=(244, 150, 196)),
+        'starfish': dict(H=0.95, leg=0.3, bodyH=0.3, bw=0.6, headR=0.25, neck=0.0, arm=0.35, limb=0.08,
+                         fur=(250, 130, 96), belly=(255, 180, 150), legcol=(250, 130, 96), foot=(250, 130, 96)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -1416,6 +1425,11 @@ def draw_char(cv, sp, p):
         return
     if k == 'cloud':
         draw_cloud(cv, sp, p)
+        cv.pop()
+        return
+    if k in ('fish', 'shark', 'seahorse', 'starfish'):
+        from .reefchars import draw_reef
+        draw_reef(cv, sp, p)
         cv.pop()
         return
     if k in ('octopus', 'crab'):

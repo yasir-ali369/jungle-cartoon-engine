@@ -390,3 +390,17 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   package: titles, banned words, hashtags `#animation #cartoonstory` + 3, tags, description length, spelling).
 - `stories/TEMPLATE.py` = starting structure with the shared helpers (F, S, R, dip, place, wet, ride).
 - `python -m engine.publish out/epNNN` cleans storage by itself (oldest videos first); `--storage` prints the report.
+
+## 25. Reef kit (EP022) - everything under the sea
+- Cast (engine/reefchars.py, upright on two little legs): `finn` (clownfish: kind 'fish', stripes=True), `bruno` (kind 'shark':
+  dorsal fin on the head, gills, toothy grin for smile/grin/laugh), `sally` (kind 'seahorse', floats, glasses=True), `stella`
+  (kind 'starfish', bow=). Extras: `s.extra('fish', x, D, fur=, belly=, legcol=, foot=, spots=True)`, `s.extra('starfish', ...)`.
+- World (engine/reefworld.py, use ground='seabed', fireflies=False): `shoal(n, keys=[(t, shape, x, D, h, sx, sy)], size, trans)`
+  shapes star heart circle shark line swarm point flee (point = fish vanish e.g. into a mouth; heights clamp >= 0.35);
+  `shell_house(col, flip, lit)`, `bubble_lamp`, `shoal_poster(text, sub)`, `seagrass(x0, x1, D, rows, h, shake=)`,
+  `wreck_hull(D)` (inside a sunken ship) + `wreck_door(x, D, w, h)`, `stingray(keys=[(t, x, h, flap)])`, `sand_mound`,
+  `trench_wall(side, h)`, `lanternfish(keys=[(t, x, D, h)], hide=)`, `whale_stage(lights, wink=)` (back = stage at h 2.2,
+  `reefworld.WHALE_TOP`).
+- Items: chest (var 1 open with an old boot), old_boot, mic, show_flyer, shark_fin (lonely fin on the water surface).
+- Music: lead `mutetpt`, drums `swing`, bass `walking`, mood `reefjazz`. SFX: dundun (scary), dunhum (hummed), bling.
+- NOTE `gesture('reach', at=...)` only takes an actor name or a point - use 'hold_up' / 'point' for 'up'.

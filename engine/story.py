@@ -656,7 +656,8 @@ class Story:
              'prize_sunflower': 0.2, 'show_poster': 0.6, 'dew_drop': 0.55, 'giant_stem': 0.8, 'ant_city': 3.6, 'giant_tulip': 0.3, 'giant_daisy': 0.3,
              'toolbox': 3.4, 'giant_pot': 2.0, 'berry_tree': 1.2, 'toad_home': 1.6,
              'giraffe_house': 2.4, 'haystack': 0.9, 'stripe_fence': 0.0, 'termite_mound': 0.7, 'tall_tree': 0.4, 'cup_board': 0.9,
-             'reef_coral': 0.5, 'sunken_boat': 1.4, 'stilt_hut': 1.4}
+             'reef_coral': 0.5, 'sunken_boat': 1.4, 'stilt_hut': 1.4,
+             'shell_house': 1.3, 'shoal_poster': 0.9, 'whale_stage': 0.0, 'bubble_lamp': 0.12}
     WET_OK = ('stilt_hut', 'rowboat', 'coconut_island', 'jetty', 'open_sea', 'canal', 'hot_spring', 'canal_houses', 'cliff_village', 'volcano', 'island_turtle', 'lightning', 'red_bridge', 'bay_rail', 'ship', 'pier', 'lighthouse', 'dock', 'fireworks', 'stone_bridge', 'giant_trunk', 'rock', 'waterfall', 'bridge', 'river', 'pond', 'path', 'floor', 'sand', 'mud', 'carrot_patch',
               'flowers', 'fern', 'bigleaf', 'lights')
 

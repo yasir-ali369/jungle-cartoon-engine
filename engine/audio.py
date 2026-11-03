@@ -234,6 +234,30 @@ def rim():
     return (bp(noise(len(t)), 1800, 5000) * 0.6 + np.sin(2 * np.pi * 1700 * t)) * np.exp(-t * 90) * 0.18
 
 
+# ---- EP022 reef jazz instruments
+def mutetpt(f, d, g=1.0):
+    """muted 'wah' trumpet: bright saw through a moving band-pass (wah-wah), soft attack"""
+    t = tt(d)
+    fr = f * (1 + 0.008 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t * 3))
+    ph = 2 * np.pi * np.cumsum(fr) / SR
+    saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+    wah = bp(saw, 600, 2400, 2) * (0.6 + 0.4 * np.sin(2 * np.pi * min(6.0, 1.5 / max(d, 0.2)) * t - 1.5))
+    env = np.minimum(1, t * 30) * np.minimum(1, np.maximum(0, d - t) * 14)
+    return wah * env * 0.42 * g
+
+
+def ride():
+    t = tt(0.4)
+    return (hp(noise(len(t)), 6000) * 0.5 + np.sin(2 * np.pi * 5200 * t) * 0.1) * np.exp(-t * 7) * 0.16
+
+
+def upright(f, d, g=1.0):
+    """plucked upright (double) bass for the walking bass line"""
+    t = tt(d)
+    s = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t) + 0.08 * np.sin(6 * np.pi * f * t)
+    return lp(s, 700) * np.minimum(1, t * 400) * np.exp(-t * 4.5) * 0.5 * g
+
+
 # ---- EP021 sea + mountain instruments
 def pennywhistle(f, d, g=1.0):
     """bright tin whistle (mountain feel): sine + 2nd harmonic, quick vibrato, breathy attack"""
@@ -373,6 +397,8 @@ MOODS = {
     # EP020: hide & seek music (ukulele + ocarina, skiffle brushes / finger snaps)
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
+    # EP022: reef jazz (muted trumpet + swing ride + walking bass)
+    'reefjazz':  dict(bpm=124, key=58, scale='dorian', lead='mutetpt', drums='swing', chords=[0, 5, 10, 3], bass='walking', gain=1.05),
     'calypso':   dict(bpm=116, key=60, scale='major', lead='whistle', drums='calypso', chords=[0, 5, 7, 0], bass='bossa', gain=1.05),
     'deepsea':   dict(bpm=84, key=57, scale='dorian', lead='glass', drums='waves', chords=[0, 3, 10, 5], bass='pad', gain=1.1),
     'tiny':      dict(bpm=120, key=62, scale='major', lead='xylo', drums='clock', chords=[0, 5, 7, 5], bass='pizzbass', gain=1.0),
@@ -552,6 +578,15 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 for k in range(4):
                     mx.add(taiko(140 - k * 15), t + k * beat / 4, 0.5 * g, -0.2)
             mx.add(shaker(0.8), t + beat / 2, 0.6 * g, 0.3)
+        elif dr == 'swing':
+            # EP022: jazz swing - ride 'ding ding-a ding', hi-hat on 2 and 4, soft kick feathering
+            mx.add(ride(), t, 0.8 * g, 0.3)
+            if bb in (1, 3):
+                mx.add(ride(), t + beat * 0.66, 0.55 * g, 0.3)
+                mx.add(hat(), t, 0.9 * g, -0.2)
+            mx.add(kick(0.45), t, 0.35 * g)
+            if bar % 4 == 3 and bb == 3:
+                mx.add(snare(), t + beat * 0.66, 0.5 * g)
         elif dr == 'calypso':
             # EP021: congas + claves (3-2 clave), soft kick
             if bb in (0, 2):
@@ -609,6 +644,10 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(bass(note(root if bb == 0 else root + 7), beat * 1.3), t, 0.8 * g)
             if bb in (1, 3):
                 mx.add(bass(note(root + 7 if bb == 1 else root), beat * 0.5), t + beat * 0.5, 0.6 * g)
+        elif bs == 'walking':
+            # EP022: walking bass - one note per beat up the chord and back
+            wk = [0, 4 if scale.startswith('major') else 3, 7, 10 if bar % 2 else 9]
+            mx.add(upright(note(root + wk[bb]), beat * 0.9), t, 0.9 * g)
         elif bs == 'pizzbass':
             mx.add(pizz(note(root), 0.3, 1.4), t, 0.8 * g)
             if bb in (1, 3):
@@ -686,6 +725,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(harp(note(m + 19), max(0.6, dur)), t + beat * 0.25, 0.35 * g, 0.2)
             elif lead == 'bassoon':
                 mx.add(bassoon(note(m - 12), max(0.18, ln * beat * 0.9)), t, 1.0 * g, 0.0)
+            elif lead == 'mutetpt':
+                mx.add(mutetpt(note(m), max(0.18, ln * beat * 0.9)), t, 0.95 * g, 0.05)
             elif lead == 'whistle':
                 mx.add(pennywhistle(note(m + 12), max(0.15, ln * beat * 0.92)), t, 0.95 * g, 0.05)
             elif lead == 'glass':
@@ -700,7 +741,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
         k += 1
 
 # ======================================================================= transitions (EP022+, story.music_fx)
-MOOD_ENERGY = {'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
+MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
@@ -1439,6 +1480,36 @@ def sfx_sound(name):
         # soft counting chime (seeker counts)
         t = tt(0.5)
         return (np.sin(2 * np.pi * 1046 * t) + 0.3 * np.sin(2 * np.pi * 2093 * t)) * np.exp(-t * 7) * 0.25
+    if n in ('dundun', 'dunhum'):
+        # EP022 signature: the scary 'dun-dun... dun-dun' (low strings, getting faster) / the same tune HUMMED by Bruno
+        out = np.zeros(int(2.6 * SR))
+        hits = [0.0, 0.55, 1.2, 1.55, 1.9, 2.1, 2.3]
+        for k, st in enumerate(hits):
+            f = note(40 if k % 2 == 0 else 41) if n == 'dundun' else note(52 if k % 2 == 0 else 53)
+            d = 0.42 if k < 2 else 0.2
+            t = tt(d)
+            if n == 'dundun':
+                ph = 2 * np.pi * f * t
+                x = lp(2 * ((ph / (2 * np.pi)) % 1) - 1, 900) + 0.6 * np.sin(ph * 0.5)
+                x *= np.minimum(1, t * 25) * np.exp(-t * 3)
+                x *= 0.55
+            else:
+                fr = f * (1 + 0.01 * np.sin(2 * np.pi * 5 * t))
+                ph = 2 * np.pi * np.cumsum(fr) / SR
+                x = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * np.minimum(1, t * 20) * np.minimum(1, (d - t) * 15) * 0.35
+                x = lp(x, 1500)
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'bling':
+        # the shoal forms a shape: sparkly upward arpeggio
+        out = np.zeros(int(0.9 * SR))
+        for k, m in enumerate([84, 88, 91, 96]):
+            t = tt(0.5)
+            x = (np.sin(2 * np.pi * note(m) * t) + 0.3 * np.sin(2 * np.pi * note(m) * 3 * t)) * np.exp(-t * 8) * 0.25
+            i = int(k * 0.07 * SR)
+            out[i:i + len(x)] += x
+        return out
     if n == 'glug':
         # EP021 signature: hippo sinks like a stone - gurgling GLUG GLUG + rising bubbles
         out = np.zeros(int(1.4 * SR))
@@ -1486,7 +1557,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'traffic', 'burner', 'crickets', 'wind', 'peck', 'chomp', 'ouch', 'sizzle',
              'shiphorn', 'arrr', 'dolphin', 'spout', 'shipbell', 'chain', 'flap', 'stormwind', 'knit',
              'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer',
-             'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub']
+             'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub',
+             'dundun', 'dunhum', 'bling']
 
 
 def build_audio(story, path):
@@ -1521,7 +1593,7 @@ def build_audio(story, path):
         for (t0, t1, pts, st) in tr.mv:
             if st in ('slide', 'leap', 'ride', 'glide') or t1 - t0 < 0.2:
                 continue
-            if a.kind == 'cloud':          # floats: no footsteps
+            if a.kind in ('cloud', 'seahorse'):          # floats: no footsteps
                 continue
             if a.kind == 'snake':          # no feet: a soft slither hiss instead of steps
                 mx.add(sfx_sound('slither')[:int(SR * min(t1 - t0, 3.0))], t0, 0.5, 0.0)

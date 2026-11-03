@@ -25,3 +25,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | ep019 | garden with a giant prize sunflower |
 | ep020 | giraffe house rooftop (tall log cabin) |
 | ep021 | sunny beach, sea, Coconut Island on the horizon |
+| ep022 | Coral Town under the sea - spiral shell houses, bubble street lamps |
