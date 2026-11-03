@@ -27,6 +27,9 @@ def _init(path, res, ss):
 
 def _work(i):
     res, ss = _ARGS
+    if i % 30 == 0:
+        import gc
+        gc.collect()          # safety net: any reference cycle holding a frame canvas is freed at least once a second
     t = i / 30.0
     w = 1920 if res == 1080 else (1280 if res == 720 else 3840)
     return _STORY.render_frame(t, out_w=w, ss=ss).tobytes()

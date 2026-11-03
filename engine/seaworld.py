@@ -78,17 +78,19 @@ def el_reef_coral(e, t):
         kd = e.get('form', 0)
         sw = math.sin(t * 1.4 + e['seed']) * 0.04
         if kd == 0:
-            def br(x, y, a, L, d):
+            # branching coral, drawn with an explicit stack (a recursive closure here made a reference cycle that kept
+            # every frame's canvas alive -> the EP022 render ran out of memory)
+            stack = [(0.0, 0.0, a, 0.55, 0) for a in (-0.5, 0.0, 0.5)]
+            while stack:
+                x, y, a, L, d = stack.pop()
                 x2, y2 = x + math.sin(a + sw) * L, y - math.cos(a + sw) * L
                 cv.line([(x, y), (x2, y2)], OL, 0.11 * (0.8 ** d) + 0.03)
                 cv.line([(x, y), (x2, y2)], col, 0.11 * (0.8 ** d))
                 if d < 3:
-                    br(x2, y2, a - 0.45, L * 0.75, d + 1)
-                    br(x2, y2, a + 0.45, L * 0.75, d + 1)
+                    stack.append((x2, y2, a - 0.45, L * 0.75, d + 1))
+                    stack.append((x2, y2, a + 0.45, L * 0.75, d + 1))
                 else:
                     cv.circ(x2, y2, 0.06, shade(col, 1.15), None, 0, 8)
-            for a in (-0.5, 0.0, 0.5):
-                br(0, 0, a, 0.55, 0)
         elif kd == 1:
             cv.poly(ell_pts(0, 0.02, 0.8, 0.75, 0, 24, math.pi, 2 * math.pi) + [(0.8, 0.02), (-0.8, 0.02)], col, OL, 0.02)
             for j in range(5):
