@@ -96,13 +96,26 @@ def encode_delivery(master, out, dur, max_mb):
             os.remove(os.path.join(os.path.dirname(out) or '.', f))
 
 
+def _build_audio(path, wav):
+    from .audio import build_audio
+    build_audio(load(path), wav)
+
+
 def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None):
     from .audio import build_audio
     name = os.path.splitext(os.path.basename(path))[0]
     outdir = outdir or os.path.join('out', name)
     os.makedirs(outdir, exist_ok=True)
     wav = os.path.join(outdir, 'audio.wav')
-    build_audio(story, wav)
+    # build the audio in its OWN process: the mix uses ~2-3 GB, and render workers forked from a big parent copy that memory
+    # (EP022: the render was killed for running out of memory). Workers are started with 'spawn' for the same reason.
+    import multiprocessing as mp
+    ctx = mp.get_context('spawn')
+    pa = ctx.Process(target=_build_audio, args=(path, wav))
+    pa.start()
+    pa.join()
+    if pa.exitcode != 0:
+        raise SystemExit('audio build failed')
     n = int(story.duration * 30)
     w = 1920 if res == 1080 else (1280 if res == 720 else 3840)
     h = w * 9 // 16
@@ -116,7 +129,7 @@ def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None
     # frames are rendered in small BATCHES so finished frames never pile up in memory while ffmpeg is busy
     # (an unbounded imap queued ~6 MB per frame and got the render killed for running out of memory - EP022)
     batch = max(8, workers * 6)
-    with Pool(workers, initializer=_init, initargs=(path, res, ss)) as pool:
+    with ctx.Pool(workers, initializer=_init, initargs=(path, res, ss)) as pool:
         k = 0
         for b0 in range(0, n, batch):
             for buf in pool.imap(_work, range(b0, min(n, b0 + batch)), chunksize=2):
