@@ -413,3 +413,21 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
   `--render` runs it first and stops if it fails (set SKIP_PREFLIGHT=1 only to debug).
 - Render pipeline: audio built in its own process, workers spawned, frames rendered in small batches, gc every 30 frames,
   limited font cache. Never use recursive closures inside element draw functions (EP022 leak).
+
+
+## 27. Real music library (EP023+)
+- `s.music_lib = 0.5` -> ~50 % of the music sections are played by real tracks (YouTube Audio Library, *attribution not
+  required*, safe for monetised videos). The others stay procedural, so the soundtrack keeps switching between both.
+- Per section: `s.music(t, 'chase', lib=True)` (force a library track), `lib='Fun Vibe'` (exact title), `lib=False`.
+- Mood -> category: chase/snowfight=chase, heroic/victory=heroic, party/dance/carnival=party, funky/city/reefjazz=funky,
+  happy/calypso/winter=happy, adventure, silly/peekaboo/tiny/shanty=silly, sleepy/sad/dreamy/deepsea/bossa=calm,
+  sneaky/tension/cave=sneaky. An empty category borrows from a neighbour (NEAR in musiclib.py).
+- Each section starts on a strong beat in a loud part of the song (no quiet intro), long sections jump to another loud part
+  every 18-28 s with a crossfade, loudness is matched to the procedural music, the track is ducked under SFX, and the normal
+  `music_fx` transition fill still plays at the change.
+- Max 8 tracks per episode (each at most twice, never back-to-back); tracks of the last 3 episodes are skipped
+  (`docs/MUSIC_LOG.md`, written automatically by `--render`). `python -m engine.musiclib stories/epNNN.py` shows the plan
+  (`python -m engine.qa` prints it too).
+- Library: `music` branch -> `library/*.mp3` + `library/library.json` (title, artist, cat, dur, bpm, rms, energy2s).
+  Adding tracks: Studio > Audio library > filter *Attribution not required* > download, convert to 160k mp3, add a json row
+  (energy2s = loudness per 2 s relative to the song average), push the `music` branch, delete `music_cache/` to refetch.

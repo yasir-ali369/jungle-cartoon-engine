@@ -9,12 +9,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
 2. If the owner asks for a story idea first: send it (Roman Urdu) with 3 title options, wait for approval, then build.
-3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.eyes_open = True`,
+3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.music_lib = 0.5`, `s.eyes_open = True`,
    `s.sub_button_only = True`; opening title = `s.title_banner(t0, t1, 'Episode Title', icon=...)` - never 'Jungle Tales').
 4. Sheets + `python -m engine.qa stories/epNNN_<slug>.py` until there are 0 PROBLEMS (it also runs the frame + logic check).
 5. `--render` in the background (it runs `engine.preflight` first: disk, memory, a memory-leak test and GitHub storage -
    a failed pre-flight stops the render before time is wasted) -> check 4-6 frames -> `python -m engine.publish out/epNNN_<slug>` (link + storage report;
-   it deletes the OLDEST videos by itself when the branch passes ~950 MB).
+   it deletes the OLDEST videos by itself when the branch passes ~870 MB (+80 MB music branch)).
 6. Write `out/<ep>/youtube.md`, run `python -m engine.qa` again (checks the package too), update EPISODES / VARIETY_LOG /
    OPENINGS, commit + push (never `out/`), reply with the link + package.
 
@@ -116,6 +116,15 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
   bridges, waterfalls, sugarcane (gannah) fields, bamboo groves, lily ponds, mud clearings, beaches, villages,
   carrot/vegetable gardens, campfires at night, sunset/night/day skies… Change sky, ground, props, colours and
   time of day. MIX several kinds of places in one episode and never reuse an earlier episode's mix. If a needed place doesn't exist, add the element to engine/props.py (see STORY_GUIDE §4).
+
+- **REAL MUSIC LIBRARY (owner's wish, EP023+):** set `s.music_lib = 0.5` - about half of the music sections play real
+  free tracks from the YouTube Audio Library ("attribution not required", downloaded from the Jungle Zone Studio, stored on the
+  repo's `music` branch, fetched automatically into `music_cache/`), the rest stays procedural. The engine matches the
+  category to the mood (happy/silly/funky/party/adventure/heroic/chase/sneaky/calm), starts on a beat in a loud part, jumps to
+  other parts in long sections, matches loudness and ducks under SFX. Max 8 tracks per episode, each at most twice, none from
+  the last 3 episodes (`docs/MUSIC_LOG.md`, written by `--render`). Force with `s.music(t, mood, lib=True|'Title'|False)`.
+  `python -m engine.musiclib` lists the library; new tracks: download (Studio > Audio library, filter "Attribution not
+  required"), add to the `music` branch + a row in library.json (see engine/musiclib.py / STORY_GUIDE §27).
 
 ## ANTI-REPETITION RULES (owner's wish, EP017+) — music, sound, animation, gags
 Nothing should feel the same from video to video. **Look-back window = the last 8 episodes** (see `docs/VARIETY_LOG.md`).
@@ -238,6 +247,7 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/preflight.py disk / memory / leak test / storage check, run automatically before every render
 - engine/qa.py        ONE quality check (story rules + logic + framing + YouTube package) - run before render and delivery
 - engine/publish.py   upload to the `videos` branch + automatic storage cleanup
+- engine/musiclib.py  real music library (YouTube Audio Library tracks on the `music` branch) mixed into the soundtrack
 - kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):
   tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021). New kits go in a new module the same way.
 - docs/OPENINGS.md    opening location of every episode (must be new each time)

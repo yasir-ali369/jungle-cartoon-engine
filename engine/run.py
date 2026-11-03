@@ -16,7 +16,11 @@ def load(path):
     spec = importlib.util.spec_from_file_location('story_mod', path)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    return m.build()
+    st = m.build()
+    b = os.path.basename(path)
+    if b.startswith('ep') and getattr(st, 'ep_name', None) is None:
+        st.ep_name = b[:5]
+    return st
 
 
 def _init(path, res, ss):
@@ -101,7 +105,12 @@ def encode_delivery(master, out, dur, max_mb):
 
 def _build_audio(path, wav):
     from .audio import build_audio
-    build_audio(load(path), wav)
+    st = load(path)
+    build_audio(st, wav)
+    if st.ep_name and (getattr(st, 'music_lib', 0) or st.lib_used):
+        from .musiclib import log_episode
+        log_episode(st.ep_name, st.lib_used)      # docs/MUSIC_LOG.md - next episodes avoid these tracks
+        print('MUSIC LIBRARY tracks:', ', '.join(st.lib_used) or '-')
 
 
 def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None):

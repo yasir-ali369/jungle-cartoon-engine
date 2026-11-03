@@ -4,7 +4,7 @@
 
 Prints PROBLEMS (fix them) and WARNINGS (look at them). Checks:
   story   : length >= 8:00, lighting + music_fx on, 3 subscribe moments, opening location not used before (docs/OPENINGS.md),
-            framing (characters in shot) + logic (water / solid objects), music changes at least every 40 s, no track more than
+            library music planned (s.music_lib), framing (characters in shot) + logic (water / solid objects), music changes at least every 40 s, no track more than
             2x, plain 'happy'/'adventure' only with a variation, end dance <= 30 s, main characters' eyes mostly OPEN
             (closed/sleepy/squint eyes max ~20 % of their screen time), plain `run` max 8x per character.
   youtube : title <= 70 chars, no 'kids' words, first hashtags = #animation #cartoonstory (+ 3 relevant), 20-30 tags <= 500
@@ -84,6 +84,15 @@ def story_checks(s, path):
     if getattr(s, 'subs', None) is not None and not getattr(s, 'sub_button_only', False):
         W.append('s.sub_button_only = True is missing (EP023+: small subscribe pop-ups without the character)')
     # music
+    if not getattr(s, 'music_lib', 0):
+        W.append('s.music_lib = 0.5 is missing (EP023+: real YouTube Audio Library tracks mixed with the procedural music)')
+    else:
+        from . import musiclib
+        pl = musiclib.plan(s)
+        if not pl:
+            W.append('music library not available - only procedural music will play')
+        for (a0, a1, tr, cat) in pl:
+            print('  library music %5.1f-%5.1f s  %-9s %s' % (a0, a1, cat, tr['title']))
     cues = sorted(s.music_cues, key=lambda c: c[0])
     for a, b in zip(cues, cues[1:] + [(s.duration,)]):
         if b[0] - a[0] > 40.5 and a[1] != 'none':

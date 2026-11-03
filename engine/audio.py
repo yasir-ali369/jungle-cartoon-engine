@@ -1567,11 +1567,27 @@ def build_audio(story, path):
     mx = Mix(dur, story.seed)
     cues = story.music_cues or [(0.0, 'happy', 1.0)]
     fx = getattr(story, 'music_fx', False)
+    # EP023+: real YouTube Audio Library tracks for some sections (engine/musiclib.py)
+    from . import musiclib
+    lplan = {round(p[0], 3): p for p in musiclib.plan(story)}
+    lb = Mix(dur, story.seed)
+    story.lib_used = []
     for i, cue in enumerate(cues):
         t0, mood, g = cue[:3]
         var = cue[3] if len(cue) > 3 else None
+        if var and 'lib' in var:
+            var = {k: v for k, v in var.items() if k != 'lib'} or None
         t1 = cues[i + 1][0] if i + 1 < len(cues) else dur
         seed = story.seed * 31 + i * 7 + sum(map(ord, mood))
+        lp_ = lplan.get(round(t0, 3))
+        if lp_ is not None:
+            x = musiclib.render_track(t0, t1, lp_[2], lp_[3], seed)
+            lb.L[int(t0 * SR):int(t0 * SR) + len(x)] += x[:lb.N - int(t0 * SR), 0] * g
+            lb.R[int(t0 * SR):int(t0 * SR) + len(x)] += x[:lb.N - int(t0 * SR), 1] * g
+            story.lib_used.append(lp_[2]['file'][:-4])
+            if fx and i > 0:
+                mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), 0.8)
+            continue
         if fx and t1 - t0 > 22.0 and mood != 'none':
             # EP022+: long sections EVOLVE - the second half gets a new melody, brass stabs and a lift
             mid = t0 + (t1 - t0) * 0.5
@@ -1585,6 +1601,8 @@ def build_audio(story, path):
             render_section(mx, t0, t1 + 0.3, mood, seed, g, var)
         if fx and i > 0 and mood != 'none':
             mx.add(transition_fx(MOOD_ENERGY.get(mood, 'mid')), max(0.0, t0 - 0.45), 0.8)
+    music_mx = mx
+    mx = Mix(dur, story.seed)          # sound effects / steps / ambience in their own buffer (to duck the library music)
     for (t, name, g, pan) in story.sfx_cues:
         mx.add(sfx_sound(name), t, g, pan)
     # automatic footsteps for the named cast
@@ -1616,7 +1634,10 @@ def build_audio(story, path):
         tb = r.uniform(0, dur - 1)
         if story.loc_at(tb).sky != 'night':
             mx.add(sfx_sound('bird'), tb, 0.8, r.uniform(-0.8, 0.8))
-    m = np.stack([mx.L, mx.R], 1)
+    if story.lib_used:
+        musiclib.duck(lb.L, lb.R, mx.L, mx.R)
+    m = np.stack([music_mx.L + lb.L + mx.L, music_mx.R + lb.R + mx.R], 1)
+    del lb, music_mx
     m = m / (np.max(np.abs(m)) + 1e-9) * 0.9
     m = np.tanh(m * 1.15) / np.tanh(1.15)
     fl = int(0.5 * SR)

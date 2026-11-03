@@ -17,7 +17,7 @@ import json, os, re, subprocess, sys, tempfile
 
 REPO = 'https://github.com/yasir-ali369/jungle-cartoon-engine'
 LIMIT_MB = 95.0
-KEEP_MB = 950.0          # keep the videos branch under ~1 GB (GitHub's recommended repo size)
+KEEP_MB = 870.0          # videos branch + ~80 MB `music` branch stay under ~1 GB (GitHub's recommended repo size)
 API = 'repos/yasir-ali369/jungle-cartoon-engine/git/trees/videos?recursive=1'
 
 

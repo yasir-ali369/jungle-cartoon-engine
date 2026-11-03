@@ -66,6 +66,7 @@ def build():
     s = Story('Episode Title', duration=END, seed=1234, bpm=112)
     s.lighting = True
     s.music_fx = True
+    s.music_lib = 0.5         # EP023+: ~half the music sections = real YouTube Audio Library tracks (engine/musiclib.py)
     s.eyes_open = True
     s.sub_button_only = True
     A = s.add('rabbit', x=0.0, D=8.6)

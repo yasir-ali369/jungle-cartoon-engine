@@ -42,6 +42,8 @@ class Story:
         self.sub_button_only = False   # EP023+: the small subscribe pop-ups show only the button animation (no character)
         self.eyes_open = False    # EP022+: squint/closed eyes only briefly, characters keep big OPEN eyes (actor.pose)
         self.music_fx = False     # EP022+: music transitions (fills / crashes / swells) + evolving long sections (see audio.py)
+        self.music_lib = 0.0      # EP023+: share of music sections played by REAL library tracks (engine/musiclib.py)
+        self.ep_name = None       # set by run.py (epNNN) - used for the music log
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
         self.subs = []            # subscribe pop-ups: (t0, dur, actor name)
 
@@ -252,7 +254,9 @@ class Story:
     def music(self, t, mood, gain=1.0, **var):
         """mood: any key of audio.MOODS. Optional variation (anti-repetition, EP017+):
         lead='steel'|'flute'|..., drums='bossa'|..., bass='slap'|..., scale='dorian'|...,
-        key=+3 (semitone shift), bpm=+10 (tempo shift) or bpm_set=140, chords=[0,5,9,7]."""
+        key=+3 (semitone shift), bpm=+10 (tempo shift) or bpm_set=140, chords=[0,5,9,7].
+        EP023+: lib=True (real library track for this section) | lib='Fun Vibe' (exact track) | lib=False (procedural);
+        s.music_lib = 0.5 picks real tracks for ~half the sections automatically (engine/musiclib.py)."""
         self.music_cues.append((t, mood, gain, var) if var else (t, mood, gain))
         self.music_cues.sort(key=lambda a: a[0])
 

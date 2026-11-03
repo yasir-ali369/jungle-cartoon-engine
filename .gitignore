@@ -4,3 +4,4 @@ __pycache__/
 sheet_*.png
 frame_*.png
 thumb_*.jpg
+music_cache/
