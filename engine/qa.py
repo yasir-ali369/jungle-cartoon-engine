@@ -55,6 +55,34 @@ def story_checks(s, path):
         P.append('characters out of frame: %s' % bad[:6])
     for i in issues:
         P.append('LOGIC: ' + i)
+    # EP023+: title banner must never cover a character's head
+    from .story import BANNER_BOTTOM
+    from .world import proj, CAM
+    for c in s.cards:
+        if c[4] != 'banner':
+            continue
+        t = c[0] + 0.3
+        while t < c[1]:
+            cam = s.camera(t)
+            CAM.x, CAM.cy, CAM.Z = cam[0], cam[1], cam[2]
+            for nm, a in s.cast.items():
+                if a.is_hidden(t):
+                    continue
+                x, D, h = a.world_pos(t)
+                bx, by, sc = proj(x, D, h)
+                top = by - a.sp['H'] * sc * a.size_at(t)
+                X = 640 + (bx - 640) * CAM.Z
+                Y = 360 + (top - CAM.cy) * CAM.Z
+                if 300 < X < 980 and -40 < Y < 720 * BANNER_BOTTOM:
+                    P.append('title banner covers %s at %.1f s - frame the opening shot lower (head must be below the top %d %%)'
+                             % (nm, t, int(BANNER_BOTTOM * 100)))
+                    break
+            t += 0.5
+    elif_old = [c for c in s.cards if c[4] == 'title' and c[0] >= 0 and 'Jungle Tales' in str(c[2])]
+    if elif_old and getattr(s, 'sub_button_only', False):
+        W.append('use s.title_banner(...) instead of the old "Jungle Tales" title card (EP023+)')
+    if getattr(s, 'subs', None) is not None and not getattr(s, 'sub_button_only', False):
+        W.append('s.sub_button_only = True is missing (EP023+: small subscribe pop-ups without the character)')
     # music
     cues = sorted(s.music_cues, key=lambda c: c[0])
     for a, b in zip(cues, cues[1:] + [(s.duration,)]):

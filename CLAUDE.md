@@ -9,9 +9,11 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
 2. If the owner asks for a story idea first: send it (Roman Urdu) with 3 title options, wait for approval, then build.
-3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.eyes_open = True`).
+3. Write `stories/epNNN_<slug>.py` (new episodes: `s.lighting = True`, `s.music_fx = True`, `s.eyes_open = True`,
+   `s.sub_button_only = True`; opening title = `s.title_banner(t0, t1, 'Episode Title', icon=...)` - never 'Jungle Tales').
 4. Sheets + `python -m engine.qa stories/epNNN_<slug>.py` until there are 0 PROBLEMS (it also runs the frame + logic check).
-5. `--render` in the background -> check 4-6 frames -> `python -m engine.publish out/epNNN_<slug>` (link + storage report;
+5. `--render` in the background (it runs `engine.preflight` first: disk, memory, a memory-leak test and GitHub storage -
+   a failed pre-flight stops the render before time is wasted) -> check 4-6 frames -> `python -m engine.publish out/epNNN_<slug>` (link + storage report;
    it deletes the OLDEST videos by itself when the branch passes ~950 MB).
 6. Write `out/<ep>/youtube.md`, run `python -m engine.qa` again (checks the package too), update EPISODES / VARIETY_LOG /
    OPENINGS, commit + push (never `out/`), reply with the link + package.
@@ -78,6 +80,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - **EYES BIG + OPEN, clear expressions (EP022+):** set `s.eyes_open = True` - squint/closed eyes ('happy', 'closed', 'sleepy')
   then last only ~1.4 s and dancing never squints. Use 'open', 'wide', 'heart' for most reactions, closed eyes only for a short
   laugh/blink/sleep moment. Every reaction = clear mouth + brows + emote + sound. Characters BIG and instantly recognisable.
+- **TITLE BANNER (owner's wish, EP023+):** no "Jungle Tales" text anywhere (not in the video, not on the thumbnail). Use
+  `s.title_banner(0.4, 4.0, 'Episode Title', icon='shark|fish|giraffe|hippo|turtle|bubble|moon|sun|star|leaf')` (slim pill at the
+  top: animated icon badge + title + small JUNGLE ZONE tag). The banner covers the top 13.5 % - QA fails if a head is under it.
+  Thumbnail subtitle = a short fun teaser that fits the story (e.g. 'WATCH TILL THE END!', 'HE DID WHAT?!'), not 'Jungle Tales'.
+- **SUBSCRIBE POP-UP (owner's wish, EP023+):** `s.sub_button_only = True` - the two small pop-ups show only the button animation
+  (breathing button, hand click, SUBSCRIBED, confetti, bell) WITHOUT a character. The 3 s full-screen end screen keeps the character.
 - **Hook = top priority (views).** First 3 s: something funny or surprising already happening
   (no slow intro). Title card over action, not over an empty scene. The title is a slim banner at the very
   TOP of the frame (engine does this) — frame the opening shot so no face sits in the top ~18% of the screen;
@@ -227,6 +235,7 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/story.py     Story: cast, scenes, camera shots, cards, render_frame, thumbnail
 - engine/audio.py     procedural music moods + SFX
 - engine/run.py       CLI: --sheet / --frame / --check / --thumb / --render
+- engine/preflight.py disk / memory / leak test / storage check, run automatically before every render
 - engine/qa.py        ONE quality check (story rules + logic + framing + YouTube package) - run before render and delivery
 - engine/publish.py   upload to the `videos` branch + automatic storage cleanup
 - kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):

@@ -57,7 +57,7 @@ def part_a(s, A):
     t = TA
     loc = s.location(t, name='opening place', sky='day', ground='grass', seed=1)
     s.music(t, 'calypso', lead='whistle', drums='snaps', key=0)
-    s.title_card(t + 0.4, t + 4.0, 'Jungle Tales', 'Episode Title')
+    s.title_banner(t + 0.4, t + 4.0, 'Episode Title', icon='star')
     place(A, t, 0.0, 8.6)
     S(s, t, [A.name], 'full')
 
@@ -67,6 +67,7 @@ def build():
     s.lighting = True
     s.music_fx = True
     s.eyes_open = True
+    s.sub_button_only = True
     A = s.add('rabbit', x=0.0, D=8.6)
     part_a(s, A)
     s.end_card(TEND, TEND + 6.0, 'The End', 'Moral line!')

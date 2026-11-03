@@ -110,6 +110,12 @@ def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None
     outdir = outdir or os.path.join('out', name)
     os.makedirs(outdir, exist_ok=True)
     wav = os.path.join(outdir, 'audio.wav')
+    if not os.environ.get('SKIP_PREFLIGHT'):
+        # PRE-FLIGHT (owner's wish): check disk, memory and a memory-leak test BEFORE spending time on the render.
+        # Runs in its own process so the test frames don't stay in this process' memory.
+        r = subprocess.run([sys.executable, '-m', 'engine.preflight', path])
+        if r.returncode != 0:
+            raise SystemExit('PREFLIGHT FAILED - render not started (see the lines above)')
     # build the audio in its OWN process: the mix uses ~2-3 GB, and render workers forked from a big parent copy that memory
     # (EP022: the render was killed for running out of memory). Workers are started with 'spawn' for the same reason.
     import multiprocessing as mp

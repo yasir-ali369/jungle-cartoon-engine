@@ -404,3 +404,12 @@ Subscribe: `s.subscribe(t, name)` small bottom pop-up (mid-video), `s.subscribe_
 - Items: chest (var 1 open with an old boot), old_boot, mic, show_flyer, shark_fin (lonely fin on the water surface).
 - Music: lead `mutetpt`, drums `swing`, bass `walking`, mood `reefjazz`. SFX: dundun (scary), dunhum (hummed), bling.
 - NOTE `gesture('reach', at=...)` only takes an actor name or a point - use 'hold_up' / 'point' for 'up'.
+
+## 26. Title banner, button-only subscribe, pre-flight (EP023+)
+- `s.title_banner(t0, t1, title, icon)` - new opening title (no 'Jungle Tales'); icons: shark fish giraffe hippo turtle bubble moon
+  sun star leaf. `story.BANNER_BOTTOM` = 0.135 of the frame; QA fails when a character's head is under the banner.
+- `s.sub_button_only = True` - small subscribe pop-ups without the character (breathing button, click, confetti, bell).
+- `python -m engine.preflight stories/epNNN.py` - disk, memory, leak test (3 x 20 consecutive full-quality frames), GitHub storage.
+  `--render` runs it first and stops if it fails (set SKIP_PREFLIGHT=1 only to debug).
+- Render pipeline: audio built in its own process, workers spawned, frames rendered in small batches, gc every 30 frames,
+  limited font cache. Never use recursive closures inside element draw functions (EP022 leak).

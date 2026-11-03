@@ -39,6 +39,7 @@ class Story:
         self.thumb = None
         self.props = []           # (t0, t1, kind, fn(t)->(x,D,h), scale, var)
         self._t_check = 0.0
+        self.sub_button_only = False   # EP023+: the small subscribe pop-ups show only the button animation (no character)
         self.eyes_open = False    # EP022+: squint/closed eyes only briefly, characters keep big OPEN eyes (actor.pose)
         self.music_fx = False     # EP022+: music transitions (fills / crashes / swells) + evolving long sections (see audio.py)
         self.lighting = False     # v2 lighting (EP012+): body shading, long soft shadows, sun glow, soft background depth
@@ -260,6 +261,12 @@ class Story:
 
     def title_card(self, t0, t1, title, sub=None):
         self.cards.append((t0, t1, title, sub, 'title'))
+
+    def title_banner(self, t0, t1, title, icon='leaf'):
+        """EP023+ opening title (replaces the old 'Jungle Tales' banner): the EPISODE TITLE in a slim pill at the very top,
+        a round animated badge with an episode icon (shark fish giraffe hippo turtle leaf star bubble sun moon) and a small
+        'JUNGLE ZONE' tag. It slides in with a bounce. `python -m engine.qa` checks that no character's head is under it."""
+        self.cards.append((t0, t1, title, icon, 'banner'))
 
     def end_card(self, t0, t1, text='The End', sub=None):
         self.cards.append((t0, t1, text, sub, 'end'))
@@ -538,7 +545,8 @@ class Story:
         P.overlay_weather(cv, loc, t, glow)
         for (s0, sdur, sname) in self.subs:
             if s0 <= t < s0 + sdur:
-                draw_subscribe(Cv(img), t - s0, sdur, self.cast[sname].sp if sname in self.cast else None)
+                sp_ = None if getattr(self, 'sub_button_only', False) else (self.cast[sname].sp if sname in self.cast else None)
+                draw_subscribe(Cv(img), t - s0, sdur, sp_)
         W2, H2 = int(1280 * out_w / 1280), int(720 * out_w / 1280)
         out = img.resize((W2, H2), Image.LANCZOS)
         roll = getattr(loc, 'roll', None)
@@ -827,6 +835,8 @@ def draw_subscribe(cv, lt, dur, sp=None):
     oy = (1.0 - up) * 260
     clicked = lt >= 2.1
     press = 0.9 if 2.05 <= lt < 2.3 else 1.0
+    if sp is None and lt < 2.05:
+        press *= 1.0 + 0.07 * abs(math.sin(lt * 7))        # button-only version: the button 'breathes' to grab attention
     X0, X1, Y0, Y1 = 800.0, 1250.0, 588.0 + oy, 706.0 + oy
     bx, by = 1000.0, (Y0 + Y1) / 2
     # character popping up behind the panel
@@ -885,6 +895,16 @@ def draw_subscribe(cv, lt, dur, sp=None):
             r0 = 40 + 6 * math.sin(lt * 20 + j)
             cv.line([(gx + math.sin(a) * r0, gy - math.cos(a) * r0), (gx + math.sin(a) * (r0 + 15), gy - math.cos(a) * (r0 + 15))],
                     (250, 190, 30), 4.5)
+    if sp is None and 2.1 <= lt < 3.6:
+        # button-only version: a confetti burst after the click
+        u = (lt - 2.1) / 1.5
+        for j in range(18):
+            an = j * 2 * math.pi / 18 + 0.3
+            sp_ = 170 + 110 * ((j * 7) % 5) / 4.0
+            px = bx + math.cos(an) * sp_ * u
+            py = by - 10 + math.sin(an) * sp_ * u * 0.6 + 140 * u * u
+            col_ = [(255, 90, 90), (255, 210, 60), (90, 200, 255), (140, 230, 110), (230, 130, 250)][j % 5]
+            cv.poly([(px - 9, py - 4), (px + 9, py - 4), (px + 9, py + 4), (px - 9, py + 4)], col_, None, 0)
     # cartoon hand cursor glides in from the bottom and clicks
     if 1.0 <= lt < 3.4:
         u = sstep(clamp((lt - 1.2) / 0.8))
@@ -1045,6 +1065,8 @@ def draw_title(im, title, sub, style, alpha, lt):
         if sub:
             f2 = font(FONT_SANS, int(36 * k))
             _outlined(d, (W / 2, y + 56 * k), sub, f2, (255, 255, 255, a), (30, 60, 30, a), int(4 * k))
+    elif style == 'banner':
+        _draw_banner(d, W, H, k, title, sub or 'leaf', a, lt)
     elif style == 'end':
         pop = 1 + 0.08 * math.exp(-lt * 6) * math.sin(lt * 20)
         fnt = font(FONT_SANS, int(110 * k * pop))
@@ -1060,6 +1082,107 @@ def draw_title(im, title, sub, style, alpha, lt):
         d.rounded_rectangle([W * 0.3, H * 0.05, W * 0.7, H * 0.05 + 80 * k], radius=int(30 * k), fill=(0, 0, 0, int(a * 0.45)))
         _outlined(d, (W / 2, H * 0.05 + 40 * k), title, f2, (255, 255, 255, a), (0, 0, 0, a), int(3 * k))
     im.paste(Image.alpha_composite(im.convert('RGBA'), ov).convert('RGB'))
+
+
+BANNER_BOTTOM = 0.135     # the banner covers the top 13.5 % of the frame (QA keeps faces below it)
+
+
+def _draw_banner(d, W, H, k, title, icon, a, lt):
+    """slim top pill: animated icon badge on the left, episode title, small JUNGLE ZONE tag"""
+    def ease_back(u):
+        u = clamp(u)
+        c = 1.70158
+        return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2
+    drop = (1.0 - ease_back(lt / 0.6)) * -160 * k
+    fnt = font(FONT_SANS, int(54 * k))
+    tw = d.textlength(title, font=fnt)
+    bw = tw + 230 * k
+    x0 = (W - bw) / 2
+    y0 = 14 * k + drop
+    y1 = y0 + 112 * k
+    # shadow + pill
+    d.rounded_rectangle([x0 + 6 * k, y0 + 8 * k, x0 + bw + 6 * k, y1 + 8 * k], radius=int(56 * k), fill=(10, 20, 40, int(a * 0.35)))
+    d.rounded_rectangle([x0, y0, x0 + bw, y1], radius=int(56 * k), fill=(255, 250, 235, int(a * 0.95)), outline=(40, 30, 30, a),
+                        width=int(5 * k))
+    # badge
+    cx, cy, r = x0 + 62 * k, (y0 + y1) / 2, 46 * k
+    hue = {'shark': (70, 150, 230), 'fish': (250, 140, 60), 'giraffe': (250, 190, 60), 'hippo': (170, 150, 220),
+           'turtle': (110, 190, 90), 'bubble': (90, 200, 240), 'moon': (60, 70, 140), 'sun': (255, 170, 40)}.get(icon, (110, 200, 110))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=hue + (a,), outline=(40, 30, 30, a), width=int(4 * k))
+    _banner_icon(d, cx, cy, r * 0.62, icon, a, lt)
+    # title + tag
+    tx = x0 + 128 * k + tw / 2
+    _outlined(d, (tx, y0 + 46 * k), title, fnt, (255, 196, 30, a), (60, 30, 10, a), int(5 * k))
+    f2 = font(FONT_SANS, int(24 * k))
+    tag = 'JUNGLE ZONE'
+    tgw = d.textlength(tag, font=f2) + 30 * k
+    d.rounded_rectangle([tx - tgw / 2, y0 + 78 * k, tx + tgw / 2, y0 + 106 * k], radius=int(14 * k), fill=(30, 120, 60, a))
+    d.text((tx, y0 + 92 * k), tag, font=f2, fill=(255, 255, 255, a), anchor='mm')
+    # little sparkles around the pill
+    for j in range(5):
+        ph = (lt * 1.3 + j * 0.37) % 1.0
+        sx = x0 + bw * (0.15 + 0.17 * j)
+        sy = y1 + (6 + 30 * ph) * k
+        rr = (5 - 4 * ph) * k
+        if rr > 0.5:
+            d.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=(255, 230, 120, int(a * (1 - ph))))
+
+
+def _banner_icon(d, cx, cy, r, icon, a, lt):
+    w = math.sin(lt * 5) * 0.12
+    W_ = (255, 255, 255, a)
+    D_ = (40, 30, 30, a)
+    lw = max(2, int(r * 0.09))
+    if icon == 'shark':
+        dx = math.sin(lt * 3) * r * 0.25
+        d.polygon([(cx - r * 0.45 + dx, cy + r * 0.35), (cx + r * 0.05 + dx, cy - r * 0.75), (cx + r * 0.45 + dx, cy + r * 0.35)],
+                  fill=(90, 120, 160, a), outline=D_)
+        d.line([(cx - r, cy + r * 0.4), (cx - r * 0.5, cy + r * 0.25), (cx, cy + r * 0.45), (cx + r * 0.5, cy + r * 0.25), (cx + r, cy + r * 0.4)],
+               fill=W_, width=lw)
+    elif icon == 'fish':
+        dx = math.sin(lt * 4) * r * 0.15
+        d.ellipse([cx - r * 0.6 + dx, cy - r * 0.38, cx + r * 0.45 + dx, cy + r * 0.38], fill=(255, 140, 40, a), outline=D_, width=lw)
+        d.polygon([(cx + r * 0.4 + dx, cy), (cx + r * 0.85 + dx, cy - r * 0.35 - w * r), (cx + r * 0.85 + dx, cy + r * 0.35 + w * r)],
+                  fill=(255, 140, 40, a), outline=D_)
+        d.rectangle([cx - r * 0.15 + dx, cy - r * 0.36, cx + dx, cy + r * 0.36], fill=W_)
+        d.ellipse([cx - r * 0.45 + dx, cy - r * 0.12, cx - r * 0.3 + dx, cy + r * 0.03], fill=D_)
+    elif icon == 'giraffe':
+        d.rounded_rectangle([cx - r * 0.12, cy - r * 0.3, cx + r * 0.12, cy + r * 0.9], radius=int(r * 0.1), fill=(250, 200, 70, a), outline=D_)
+        d.ellipse([cx - r * 0.4, cy - r * 0.75 + w * r, cx + r * 0.3, cy - r * 0.25 + w * r], fill=(250, 200, 70, a), outline=D_, width=lw)
+        d.ellipse([cx - r * 0.15, cy - r * 0.6 + w * r, cx, cy - r * 0.45 + w * r], fill=D_)
+    elif icon == 'hippo':
+        d.ellipse([cx - r * 0.7, cy - r * 0.6, cx + r * 0.7, cy + r * 0.7], fill=(170, 150, 220, a), outline=D_, width=lw)
+        for s in (-1, 1):
+            d.ellipse([cx + s * r * 0.55 - r * 0.15, cy - r * 0.8, cx + s * r * 0.55 + r * 0.15, cy - r * 0.5], fill=(170, 150, 220, a), outline=D_)
+            d.ellipse([cx + s * r * 0.25 - r * 0.07, cy + r * 0.3, cx + s * r * 0.25 + r * 0.07, cy + r * 0.44], fill=D_)
+    elif icon in ('bubble', 'turtle', 'moon', 'sun', 'star', 'leaf'):
+        if icon == 'bubble':
+            for j, (ox, oy, rr) in enumerate(((-0.3, 0.3, 0.3), (0.25, -0.1, 0.38), (-0.1, -0.6, 0.2))):
+                yy = cy + oy * r - ((lt * 0.6 + j * 0.3) % 1.0) * r * 0.3
+                d.ellipse([cx + ox * r - rr * r, yy - rr * r, cx + ox * r + rr * r, yy + rr * r], outline=W_, width=lw)
+        elif icon == 'turtle':
+            d.ellipse([cx - r * 0.7, cy - r * 0.45, cx + r * 0.6, cy + r * 0.5], fill=(150, 100, 60, a), outline=D_, width=lw)
+            d.ellipse([cx + r * 0.45, cy - r * 0.25, cx + r * 0.95, cy + r * 0.2], fill=(120, 200, 90, a), outline=D_, width=lw)
+        elif icon == 'moon':
+            d.ellipse([cx - r * 0.6, cy - r * 0.6, cx + r * 0.6, cy + r * 0.6], fill=(250, 245, 210, a))
+            d.ellipse([cx - r * 0.3, cy - r * 0.75, cx + r * 0.85, cy + r * 0.45], fill=(60, 70, 140, a))
+        elif icon == 'sun':
+            for j in range(8):
+                an = j * math.pi / 4 + lt
+                d.line([(cx + math.cos(an) * r * 0.55, cy + math.sin(an) * r * 0.55), (cx + math.cos(an) * r * 0.9, cy + math.sin(an) * r * 0.9)],
+                       fill=(255, 240, 160, a), width=lw)
+            d.ellipse([cx - r * 0.45, cy - r * 0.45, cx + r * 0.45, cy + r * 0.45], fill=(255, 220, 90, a), outline=D_, width=lw)
+        else:
+            pts = []
+            for j in range(10):
+                an = -math.pi / 2 + j * math.pi / 5 + w
+                rr = r * (0.85 if j % 2 == 0 else 0.38)
+                pts.append((cx + math.cos(an) * rr, cy + math.sin(an) * rr))
+            if icon == 'leaf':
+                pts = [(cx, cy - r * 0.85), (cx + r * 0.6, cy - r * 0.1), (cx, cy + r * 0.85), (cx - r * 0.6, cy - r * 0.1)]
+            d.polygon(pts, fill=(255, 230, 90, a) if icon == 'star' else (90, 180, 80, a), outline=D_)
+    else:
+        d.ellipse([cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5], fill=W_)
 
 
 def make_thumb(im, title, sub, color):
