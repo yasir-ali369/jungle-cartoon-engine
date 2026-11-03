@@ -168,7 +168,15 @@ def font(p, px):
 
 
 def _font(p, px):
+    """cached font. The cache is LIMITED (oldest sizes dropped) and big sizes are rounded: during camera zooms every
+    frame asks for a new pixel size, and an unlimited cache grew ~20 MB per frame (EP022 render ran out of memory)."""
+    if px > 40:
+        px = int(round(px / 4.0) * 4)
     k = (p, px)
-    if k not in _FONTS:
-        _FONTS[k] = ImageFont.truetype(p, px)
-    return _FONTS[k]
+    f = _FONTS.pop(k, None)
+    if f is None:
+        f = ImageFont.truetype(p, px)
+    _FONTS[k] = f
+    while len(_FONTS) > 48:
+        _FONTS.pop(next(iter(_FONTS)))
+    return f
