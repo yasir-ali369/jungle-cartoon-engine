@@ -1613,7 +1613,7 @@ def build():
     part_i(s, Ru, Rb, W, T, Ro, Mi)
     part_i_cut(s, Mi, [Ru, Rb, Ro] + W)
     part_j(s, Ru, Rb, W, T, Ro, Mi)
-    s.thumbnail(TH + 22.0, 'CHEESE TOO BIG?!', 'WATCH TILL THE END!', rect=(-5.0, 4.0, 11.4, -0.3, 5.4),
+    s.thumbnail(TH + 22.0, 'CHEESE TOO BIG?!', 'WATCH TILL THE END!', rect=(-4.6, 3.2, 10.9, -0.6, 3.6),
                 faces={'rusty': dict(mouth='wow', eyes='wide', brows='up'), 'milo': dict(mouth='wow', eyes='wide', brows='up'),
                        'ruby': dict(mouth='wow', eyes='wide', brows='up')})
     return s
