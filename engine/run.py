@@ -113,13 +113,19 @@ def render(path, story, res=1080, ss=1.5, workers=None, max_mb=29.0, outdir=None
                            master], stdin=subprocess.PIPE)
     t0 = time.time()
     workers = workers or os.cpu_count() or 2
+    # frames are rendered in small BATCHES so finished frames never pile up in memory while ffmpeg is busy
+    # (an unbounded imap queued ~6 MB per frame and got the render killed for running out of memory - EP022)
+    batch = max(8, workers * 6)
     with Pool(workers, initializer=_init, initargs=(path, res, ss)) as pool:
-        for k, buf in enumerate(pool.imap(_work, range(n), chunksize=4)):
-            ff.stdin.write(buf)
-            if k % 300 == 0:
-                el = time.time() - t0
-                eta = el / max(k, 1) * (n - k)
-                print('frame %d/%d  %.0fs elapsed  ~%.0fs left' % (k, n, el, eta), flush=True)
+        k = 0
+        for b0 in range(0, n, batch):
+            for buf in pool.imap(_work, range(b0, min(n, b0 + batch)), chunksize=2):
+                ff.stdin.write(buf)
+                if k % 300 == 0:
+                    el = time.time() - t0
+                    eta = el / max(k, 1) * (n - k)
+                    print('frame %d/%d  %.0fs elapsed  ~%.0fs left' % (k, n, el, eta), flush=True)
+                k += 1
     ff.stdin.close()
     ff.wait()
     final = os.path.join(outdir, name + '_%dp.mp4' % res)
