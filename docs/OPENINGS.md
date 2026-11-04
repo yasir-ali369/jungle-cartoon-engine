@@ -27,3 +27,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | ep021 | sunny beach, sea, Coconut Island on the horizon |
 | ep022 | Coral Town under the sea - spiral shell houses, bubble street lamps |
 | ep023 | top of a picnic table in the park - red/white checkered cloth, giant sandwich, cup and apple (ant size) |
+| ep024 | window-cleaning gondola high on a glass skyscraper - the whole city far below |

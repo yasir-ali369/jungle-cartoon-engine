@@ -456,3 +456,14 @@ Items: `cheese` (var = bites 0..5, base at the bottom, 1.2 x 0.75 m at scale 1),
 riders stand IN it at h 0.42), `matchstick`, `berry_lamp`. Banner icon `cheese`.
 Audio: mood `cheesetrain`, leads `toypiano`, `clarinet`, drums `chuff`; SFX `choochoo`, `nibble`, `squeak`, `sniff`, `tailthump`.
 Story helpers in ep023: `move(s, kind, t0, t1, [(x,D,h),...])` (constant-speed item path), `Team` (carry formation).
+
+## 29. Clock Tower kit (EP024) - the city high above
+Cast: `bongo` (gorilla, H 2.15, overalls + cap; `bongo.sp['puff'] = [(t0, t1)]` = FEAR PUFF hair), `kip` (koala, H 1.0, red
+scarf; `kip.sp['scarf_off'] = [(t0, t1)]`), `mayor` (moose, H 2.4, top hat + sash). Modules engine/towerworld.py + engine/towerchars.py.
+Elements: `city_below` (decal: the whole city far below the horizon), `glass_facade(scroll=)` (skyscraper glass panels, scroll
+moves them up for a ride down, windows can be cleaned), `gondola` (window-cleaning cradle, sways; riders at D between the back
+and front layer), `bridge_tower` (ladder + sponge window), `bridge_deck`, `clock_face` (giant clock, hands keyed in minutes
+after 11, dirt fades) + helper `clock_hand_tip(e, t, frac)` (attach a hanging character to the minute hand), `tower_ledge`,
+`gear_room` (turning gears + pendulum), `wood_stairs`, `confetti_rain`. SOLID: bridge_tower, clock_face, gondola = 0.
+Items: `squeegee`, `sponge`, `city_bus` (CITY 24), `parade_flyer` (PARADE 12:00), `scarf_red`, `soap_bubble`, `wet_sign`.
+Audio: mood `clockwork`, lead `harmonica`, drums `ticktock`; SFX `squeegee`, `fearpuff`, `knees`.
