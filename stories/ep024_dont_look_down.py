@@ -1110,6 +1110,6 @@ def build():
     part_h(s, B, K, M, crowd)
     for (tm, mood, kw) in PHASES:
         s.music(tm, mood, **kw)
-    s.thumbnail(TG + 70.0, "DON'T LOOK DOWN!", 'WATCH TILL THE END!', rect=(-7.0, 3.0, 11.4, -0.6, 8.4),
-                faces={'bongo': dict(mouth='wow', eyes='wide', brows='up'), 'kip': dict(mouth='wow', eyes='wide', brows='sad')})
+    s.thumbnail(7.5, "DON'T LOOK DOWN!", 'WATCH TILL THE END!', rect=(-7.6, 1.8, 9.0, -1.4, 3.9),
+                faces={'bongo': dict(mouth='wow', eyes='wide', brows='up'), 'kip': dict(mouth='grin', eyes='wide', brows='up')})
     return s
