@@ -328,6 +328,22 @@ def toypiano(f, d=0.5, g=1.0):
     return s * np.exp(-t * 4.2) * np.minimum(1, t * 900) * 0.2 * g
 
 
+def harmonica(f, d, g=1.0):
+    """EP024: friendly harmonica (reedy saw-ish tone, soft vibrato, breathy start)"""
+    t = tt(d)
+    fm = f * (1 + 0.008 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t * 2.5))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 7)) + 0.08 * bp(noise(len(t)), 1200, 4000, 1)
+    env = np.minimum(1, t * 18) * np.minimum(1, np.maximum(0, d - t) * 10)
+    return lp(s, 3200) * env * 0.11 * g
+
+
+def tock(f=1500.0, g=1.0):
+    """EP024: clock tick / tock (short wooden click)"""
+    t = tt(0.05)
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 160) + 0.3 * bp(noise(len(t)), 2500, 7000) * np.exp(-t * 200)) * 0.3 * g
+
+
 def chuff(acc=1.0):
     """EP023: little steam-train 'chuff' (soft filtered noise burst)"""
     t = tt(0.16)
@@ -421,6 +437,7 @@ MOODS = {
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
+    'clockwork': dict(bpm=112, key=62, scale='major', lead='harmonica', drums='ticktock', chords=[0, 7, 5, 7], bass='bass', gain=1.0),
     'cheesetrain': dict(bpm=118, key=60, scale='major', lead='toypiano', drums='chuff', chords=[0, 5, 7, 0], bass='bass', gain=1.0),
     'reefjazz':  dict(bpm=124, key=58, scale='dorian', lead='mutetpt', drums='swing', chords=[0, 5, 10, 3], bass='walking', gain=1.05),
     'calypso':   dict(bpm=116, key=60, scale='major', lead='whistle', drums='calypso', chords=[0, 5, 7, 0], bass='bossa', gain=1.05),
@@ -634,6 +651,16 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'ticktock':
+            # EP024: clock tick-tock on the off-beats, soft kick on 1, a tiny chime every 2 bars
+            if bb == 0:
+                mx.add(kick(0.6), t, 0.6 * g)
+            mx.add(tock(1700 if bb % 2 == 0 else 1250), t, 0.8 * g, -0.3)
+            mx.add(tock(1700 if bb % 2 else 1250, 0.6), t + beat * 0.5, 0.6 * g, 0.3)
+            if bb == 2:
+                mx.add(snare(), t, 0.3 * g)
+            if bb == 0 and bar % 2 == 0:
+                mx.add(bell(note(key + 24), 0.6), t, 0.15 * g, 0.4)
         elif dr == 'chuff':
             # EP023: toy steam train - chuff-chuff on every 8th (accent on the beat), soft kick on 1 and 3, a tiny bell on bar 1
             if bb in (0, 2):
@@ -766,6 +793,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'harmonica':
+                mx.add(harmonica(note(m), max(0.18, ln * beat * 0.92)), t, 1.0 * g, 0.05)
             elif lead == 'clarinet':
                 mx.add(clarinet(note(m), max(0.18, ln * beat * 0.92)), t, 1.0 * g, 0.05)
             elif lead == 'toypiano':
@@ -782,7 +811,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
 MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
-               'cheesetrain': 'mid',
+               'cheesetrain': 'mid', 'clockwork': 'mid',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
                'sneaky': 'sneak', 'tension': 'sneak'}
 
@@ -1540,6 +1569,33 @@ def sfx_sound(name):
             i = int(st * SR)
             out[i:i + len(x)] += x
         return out
+    if n == 'squeegee':
+        # EP024 signature: the window cleaner's rubber squeegee - squeak squeak across the glass
+        out = np.zeros(int(0.7 * SR))
+        for k, st in enumerate((0.0, 0.3)):
+            t = tt(0.24)
+            f = 1300 + 500 * np.sin(np.pi * t / 0.24) + 80 * np.sin(2 * np.pi * 38 * t)
+            x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f) / SR)
+            x = lp(x, 4000) * np.sin(np.pi * t / 0.24) * 0.13
+            i = int(st * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'fearpuff':
+        # Bongo's hair puffs up with fear: quick 'fwoomp' + tiny wobble boing
+        t = tt(0.5)
+        x = bp(noise(len(t)), 300, 2200) * np.exp(-t * 9) * 0.45
+        f = 260 * (1 + 0.3 * np.sin(2 * np.pi * 14 * t) * np.exp(-t * 5))
+        x += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6) * 0.22
+        return x
+    if n == 'knees':
+        # knees knocking: fast double knocks
+        out = np.zeros(int(0.8 * SR))
+        for k in range(6):
+            t = tt(0.05)
+            x = np.sin(2 * np.pi * (520 + 60 * (k % 2)) * t) * np.exp(-t * 90) * 0.35
+            i = int(k * 0.11 * SR)
+            out[i:i + len(x)] += x
+        return out
     if n == 'choochoo':
         # EP023 signature: Captain Ruby's little toy train whistle - two-tone CHOO-CHOO (breathy, bright)
         out = np.zeros(int(1.05 * SR))
@@ -1643,7 +1699,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'zwip', 'grow_up', 'sploosh', 'croak', 'thwip', 'march', 'turbo', 'eek', 'honk', 'hup', 'beat', 'buzz_big', 'stretch', 'twang', 'tiny_cheer',
              'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub',
              'dundun', 'dunhum', 'bling',
-             'choochoo', 'nibble', 'squeak', 'sniff', 'tailthump']
+             'choochoo', 'nibble', 'squeak', 'sniff', 'tailthump',
+             'squeegee', 'fearpuff', 'knees']
 
 
 def build_audio(story, path):

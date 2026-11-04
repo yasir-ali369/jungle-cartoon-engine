@@ -157,6 +157,10 @@ HEADS.update(ant=head_ant, snail=head_snail, hopper=head_hopper, toad=head_toad)
 def tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back):
     t = p['turn']
     wag = math.sin(p['t'] * 3) * 0.05
+    if k in ('gorilla', 'koala', 'moose'):
+        from .towerchars import tower_back
+        tower_back(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
+        return
     if k == 'mouse':
         from .antchars import mouse_tail
         mouse_tail(cv, sp, p, cx, hipY, bwx)
@@ -217,6 +221,10 @@ def tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back):
     if back:
         return
     t = p['turn']
+    if k in ('gorilla', 'koala', 'moose'):
+        from .towerchars import tower_front
+        tower_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back)
+        return
     if k == 'ant':
         from .antchars import ant_front
         ant_front(cv, sp, p, cx, by, bwx, bH, hipY, topY)

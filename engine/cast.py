@@ -154,6 +154,13 @@ CAST = {
                  queen=True, female=True),
     # Milo Mouse: grey mouse with huge pink ears, whiskers and buck teeth; drawn ~3x an ant (actor.grow); always hungry.
     'milo': dict(kind='mouse'),
+    # ---- clock tower (EP024 "Don't Look Down!")
+    # Bongo Gorilla: big gentle window cleaner, BLUE overalls + YELLOW cap; SCARED OF HEIGHTS (fear puff: sp['puff']).
+    'bongo': dict(kind='gorilla', overall=(52, 110, 210), cap=(250, 200, 40)),
+    # Kip Koala: tiny brave koala, loves heights, RED scarf, hugs everything.
+    'kip': dict(kind='koala', scarf=(226, 50, 50)),
+    # Mayor Moose: tall brown moose, black top hat with a red band, red sash with a gold medal.
+    'mayor': dict(kind='moose', tophat=True, sash=True),
     # Sheldon the Snail: the garden TAXI - BLUE shell with a checker band + TAXI roof sign. Slow... then TURBO.
     'sheldon': dict(kind='snail', taxi=True, shell=(70, 140, 220)),
     # Grandpa Snail: old snail, brown shell, white brows + moustache, round glasses, red scarf. Knows the garden.
