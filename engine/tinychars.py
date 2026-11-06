@@ -157,6 +157,10 @@ HEADS.update(ant=head_ant, snail=head_snail, hopper=head_hopper, toad=head_toad)
 def tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back):
     t = p['turn']
     wag = math.sin(p['t'] * 3) * 0.05
+    if k == 'santa':
+        from .santachars import santa_back
+        santa_back(cv, sp, p, cx, hipY, topY, bwx, bH, back)
+        return
     if k in ('gorilla', 'koala', 'moose'):
         from .towerchars import tower_back
         tower_back(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
@@ -218,6 +222,10 @@ def tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back):
 
 def tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back):
     """drawn after the torso: belly marks, throat pouch, taxi seat etc."""
+    if k == 'santa':
+        from .santachars import santa_front
+        santa_front(cv, sp, p, cx, by, bwx, bH, hipY, topY, back)
+        return
     if back:
         return
     t = p['turn']

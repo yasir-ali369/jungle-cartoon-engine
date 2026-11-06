@@ -338,6 +338,21 @@ def harmonica(f, d, g=1.0):
     return lp(s, 3200) * env * 0.11 * g
 
 
+def celesta(f, d=0.8, g=1.0):
+    """EP025: soft sparkly celesta (warm sine + octave shimmer, gentle hammer, long soft tail) - snowy night sound"""
+    t = tt(max(d, 0.6))
+    s = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 2 * t) * np.exp(-t * 4) + 0.12 * np.sin(2 * np.pi * f * 4.02 * t) * np.exp(-t * 10)
+    s *= 1 + 0.03 * np.sin(2 * np.pi * 5.5 * t)
+    return s * np.exp(-t * 2.6) * np.minimum(1, t * 700) * 0.16 * g
+
+
+def triangle(g=1.0):
+    """EP025: orchestra triangle ting"""
+    t = tt(0.6)
+    s = np.sin(2 * np.pi * 4200 * t) + 0.5 * np.sin(2 * np.pi * 6650 * t) + 0.3 * np.sin(2 * np.pi * 9100 * t)
+    return s * np.exp(-t * 6) * np.minimum(1, t * 2000) * 0.05 * g
+
+
 def tock(f=1500.0, g=1.0):
     """EP024: clock tick / tock (short wooden click)"""
     t = tt(0.05)
@@ -437,6 +452,7 @@ MOODS = {
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
+    'xmas':      dict(bpm=120, key=63, scale='major', lead='celesta', drums='jingle', chords=[0, 9, 5, 7], bass='pizzbass', gain=1.05),
     'clockwork': dict(bpm=112, key=62, scale='major', lead='harmonica', drums='ticktock', chords=[0, 7, 5, 7], bass='bass', gain=1.0),
     'cheesetrain': dict(bpm=118, key=60, scale='major', lead='toypiano', drums='chuff', chords=[0, 5, 7, 0], bass='bass', gain=1.0),
     'reefjazz':  dict(bpm=124, key=58, scale='dorian', lead='mutetpt', drums='swing', chords=[0, 5, 10, 3], bass='walking', gain=1.05),
@@ -651,6 +667,17 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'jingle':
+            # EP025: sleigh-ride shuffle - sleigh bells on every 8th (swung), soft kick on 1 + 3, brush snare on 2 + 4,
+            # a triangle ting at the start of every second bar
+            if bb in (0, 2):
+                mx.add(kick(0.55), t, 0.55 * g)
+            if bb in (1, 3):
+                mx.add(brush(), t, 0.8 * g, 0.1)
+            mx.add(sleighbells(1.2), t, 0.9 * g, 0.35)
+            mx.add(sleighbells(0.7), t + beat * 0.62, 0.9 * g, -0.3)
+            if bb == 0 and bar % 2 == 0:
+                mx.add(triangle(), t, 0.9 * g, 0.4)
         elif dr == 'ticktock':
             # EP024: clock tick-tock on the off-beats, soft kick on 1, a tiny chime every 2 bars
             if bb == 0:
@@ -793,6 +820,10 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'celesta':
+                mx.add(celesta(note(m + 12), max(0.7, dur * 1.4)), t, 1.0 * g, -0.1)
+                if ln >= 1:
+                    mx.add(celesta(note(m + 24), 0.6), t + beat * 0.5, 0.3 * g, 0.2)
             elif lead == 'harmonica':
                 mx.add(harmonica(note(m), max(0.18, ln * beat * 0.92)), t, 1.0 * g, 0.05)
             elif lead == 'clarinet':
@@ -811,7 +842,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
 MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
-               'cheesetrain': 'mid', 'clockwork': 'mid',
+               'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
                'sneaky': 'sneak', 'tension': 'sneak'}
 
@@ -1580,6 +1611,62 @@ def sfx_sound(name):
             i = int(st * SR)
             out[i:i + len(x)] += x
         return out
+    if n == 'sleighbells':
+        # EP025: Santa's flying ship - a shake of sleigh bells (1.6 s, rhythmic jingle-jingle)
+        out = np.zeros(int(1.7 * SR))
+        for k in range(12):
+            x = sleighbells(1.4 if k % 4 == 0 else 0.9) * 2.0
+            i = int((k * 0.125 + (0.03 if k % 2 else 0.0)) * SR)
+            out[i:i + len(x)] += x[:len(out) - i]
+        return out * np.linspace(1.0, 0.5, len(out))
+    if n == 'beardpull':
+        # EP025 signature: Santa pulls something out of his beard - fluffy rummage, then a cartoon POP + a little sparkle
+        out = np.zeros(int(1.0 * SR))
+        t = tt(0.45)
+        x = bp(noise(len(t)), 600, 3000) * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * t)) * np.minimum(1, t * 10) * 0.18
+        out[:len(x)] += x
+        t = tt(0.25)
+        f = 300 + 900 * t / 0.25
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14) * 0.5
+        i = int(0.45 * SR)
+        out[i:i + len(x)] += x
+        for k, fq in enumerate((1760, 2350, 2790)):
+            x = bell(fq, 0.35) * 0.7
+            i = int((0.58 + k * 0.06) * SR)
+            out[i:i + len(x)] += x[:len(out) - i]
+        return out
+    if n == 'bellyjiggle':
+        # EP025: Santa's round belly bounces when he laughs - three soft low wobbly boings
+        out = np.zeros(int(1.0 * SR))
+        for k in range(3):
+            t = tt(0.3)
+            f = (150 - k * 12) * (1 + 0.25 * np.sin(2 * np.pi * 12 * t) * np.exp(-t * 6))
+            x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9) * 0.45
+            i = int(k * 0.24 * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'snowcrunch':
+        # EP025: deep snow - soft crunchy footstep / landing
+        t = tt(0.22)
+        return (bp(noise(len(t)), 900, 5000) * (0.5 + 0.5 * (np.sin(2 * np.pi * 70 * t) > 0)) * np.exp(-t * 16)) * 0.3
+    if n == 'snowfall':
+        # EP025: a big lump of snow sliding off and landing - fwump
+        t = tt(0.7)
+        x = bp(noise(len(t)), 200, 2000) * np.exp(-t * 7) * 0.5
+        x += np.sin(2 * np.pi * 70 * t) * np.exp(-t * 10) * 0.3
+        return x
+    if n == 'icecreak':
+        # EP025: ice creaking under a heavy foot (low groan + crackles)
+        t = tt(1.0)
+        f = 90 + 30 * np.sin(2 * np.pi * 1.5 * t)
+        x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.2 * np.sin(np.pi * t)
+        x = lp(x, 700)
+        rng = np.random.default_rng(3)
+        for k in range(6):
+            i = int(rng.uniform(0.1, 0.9) * SR)
+            c = hp(noise(int(0.03 * SR)), 2500) * 0.4
+            x[i:i + len(c)] += c[:len(x) - i]
+        return x / max(1e-6, np.abs(x).max()) * 0.45
     if n == 'fearpuff':
         # Bongo's hair puffs up with fear: quick 'fwoomp' + tiny wobble boing
         t = tt(0.5)
@@ -1700,7 +1787,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'cuckoo', 'bloop', 'stair', 'count', 'glug', 'snip', 'inhale', 'blub',
              'dundun', 'dunhum', 'bling',
              'choochoo', 'nibble', 'squeak', 'sniff', 'tailthump',
-             'squeegee', 'fearpuff', 'knees']
+             'squeegee', 'fearpuff', 'knees',
+             'sleighbells', 'beardpull', 'bellyjiggle', 'snowcrunch', 'snowfall', 'icecreak']
 
 
 def build_audio(story, path):

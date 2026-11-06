@@ -45,6 +45,15 @@ def _tower_kinds():
 ITEM_KINDS += ['squeegee', 'sponge', 'city_bus', 'parade_flyer', 'scarf_red', 'soap_bubble', 'wet_sign']
 
 
+def _santa_kinds():
+    from .santaworld import SANTA_ITEMS
+    return SANTA_ITEMS
+
+
+ITEM_KINDS += ['sky_ship', 'gift_box', 'gift_chute', 'gift_sack', 'gift_list', 'wool_hat', 'captain_hat', 'xmas_star', 'snow_lump',
+               'open_gift', 'specs', 'snow_burst', 'neck_scarf', 'pinecone_gold']
+
+
 def _ant_kinds():
     from .antworld import ANT_ITEMS
     return ANT_ITEMS
@@ -1195,6 +1204,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind.split('#')[0] in _santa_kinds():
+        from .santaworld import draw_santa_item
+        draw_santa_item(cv, kind, var)
     elif kind in _tower_kinds():
         from .towerworld import draw_tower_item
         draw_tower_item(cv, kind, var)

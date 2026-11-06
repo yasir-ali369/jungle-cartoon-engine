@@ -188,6 +188,10 @@ CAST = {
 }
 
 
+# ---- EP025 Santa's flying ship: jolly round Santa (red suit, long white beard, floppy hat) - things get lost in his beard
+CAST['santa'] = dict(kind='santa')
+
+
 def make_spec(name, **overrides):
     if name not in CAST:
         raise KeyError('unknown cast member %r. Locked cast: %s' % (name, ', '.join(sorted(CAST))))

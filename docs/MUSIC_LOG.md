@@ -6,3 +6,4 @@ Which YouTube Audio Library tracks each episode used (engine.musiclib avoids the
 |---|---|
 | ep023 | travelling_light, holding_on, wind_up_mountains, toys_are_us, travelling_light |
 | ep024 | viaje_en_tren, yacoby, ghibli_station, wind_up_mountains |
+| ep025 | sneaky_spelunking, goofy_gubbins, kitty_down_the_stairs, yacoby, pajama_party |

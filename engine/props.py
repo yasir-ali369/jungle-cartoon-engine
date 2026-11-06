@@ -238,6 +238,15 @@ def far_tree(cv, loc, x, D, h, r):
         a = j * 1.3 + r * 5
         cv.circ(math.cos(a) * 1.6, -h - 0.4 + math.sin(a) * 0.9, 1.9 + (j % 2) * 0.5, lc, None, 0, 18)
     cv.circ(0, -h - 1.2, 2.2, shade(lc, 1.08), None, 0, 18)
+    if getattr(loc, 'snow_caps', False):
+        # EP025: first snow in the jungle - white caps on the far tree crowns
+        sc = (246, 250, 255) if loc.sky != 'night' else (170, 186, 226)
+        if loc.sky == 'sunset':
+            sc = (252, 232, 228)
+        cv.poly(ell_pts(0, -h - 1.5, 2.1, 1.9, 0, 18, math.pi * 1.05, math.pi * 1.95), sc, None, 0)
+        for j in range(3):
+            a = j * 2.1 + r * 5
+            cv.ell(math.cos(a) * 1.6, -h - 0.9 + math.sin(a) * 0.6, 1.2, 0.5, sc, None, 0)
     cv.pop()
 
 
@@ -253,6 +262,9 @@ def far_palm(cv, loc, x, D, h, r, t):
         a = -math.pi + j * math.pi / 6 + math.sin(t * 0.7 + j + r) * 0.05
         ex, ey = tx + math.cos(a) * 3.2, ty + math.sin(a) * 1.2 + 1.3 * abs(math.cos(a))
         cv.poly(qbez((tx, ty), ((tx + ex) / 2, ty - 1.0), (ex, ey), 8) + qbez((ex, ey), ((tx + ex) / 2, ty - 0.3), (tx, ty), 8), lc, None, 0)
+        if getattr(loc, 'snow_caps', False):
+            sc = (246, 250, 255) if loc.sky != 'night' else (170, 186, 226)
+            cv.ell((tx + ex) / 2, ty - 0.8 + (ey - ty) * 0.2, 0.9, 0.3, sc, None, 0)
     cv.pop()
 
 
@@ -5723,18 +5735,28 @@ def el_ship_deck(e, t):
         H = 13.5
         cv.poly([(-0.18, 0.05), (0.18, 0.05), (0.12, -H), (-0.12, -H)], (150, 104, 62) if not night else (90, 70, 66), OL, 0.03)
         # sail
-        sc = (246, 238, 214) if not night else (150, 150, 170)
+        sc = e.get('sail', (246, 238, 214))
+        if night:
+            sc = mix(sc, (150, 150, 170), 0.55)
         sw = math.sin(t * 1.3) * 0.15
         cv.line([(-4.0, -11.2), (4.0, -11.2)], dark, 0.12)
         cv.line([(-3.4, -4.4), (3.4, -4.4)], dark, 0.1)
         cv.poly([(-3.9, -11.1), (3.9, -11.1), (3.4 + sw, -4.5), (-3.4 + sw, -4.5)], sc, OL, 0.04)
         for k in (-1.3, 0.0, 1.3):
             cv.line([(k * 1.0, -11.1), (k * 0.9 + sw * 0.6, -4.5)], shade(sc, 0.92), 0.04)
-        # cake emblem on the sail
-        cv.poly([(-0.9, -6.2), (0.9, -6.2), (0.9, -7.2), (-0.9, -7.2)], (250, 190, 200), OL, 0.03)
-        cv.poly([(-0.65, -7.2), (0.65, -7.2), (0.65, -7.9), (-0.65, -7.9)], (250, 220, 120), OL, 0.03)
-        cv.line([(0, -7.9), (0, -8.3)], (240, 80, 80), 0.06)
-        cv.circ(0, -8.4, 0.09, (255, 200, 60), None, 0, 8)
+        if e.get('emblem') == 'gift':
+            # EP025: white gift emblem on Santa's red sail
+            cv.poly([(-1.0, -6.0), (1.0, -6.0), (1.0, -7.8), (-1.0, -7.8)], (250, 250, 250), OL, 0.03)
+            cv.line([(0, -6.0), (0, -7.8)], sc, 0.16)
+            cv.line([(-1.0, -6.9), (1.0, -6.9)], sc, 0.16)
+            cv.ell(-0.35, -8.05, 0.42, 0.22, (250, 250, 250), OL, 0.03, 0.4)
+            cv.ell(0.35, -8.05, 0.42, 0.22, (250, 250, 250), OL, 0.03, -0.4)
+        else:
+            # cake emblem on the sail
+            cv.poly([(-0.9, -6.2), (0.9, -6.2), (0.9, -7.2), (-0.9, -7.2)], (250, 190, 200), OL, 0.03)
+            cv.poly([(-0.65, -7.2), (0.65, -7.2), (0.65, -7.9), (-0.65, -7.9)], (250, 220, 120), OL, 0.03)
+            cv.line([(0, -7.9), (0, -8.3)], (240, 80, 80), 0.06)
+            cv.circ(0, -8.4, 0.09, (255, 200, 60), None, 0, 8)
         # flag
         fw = math.sin(t * 5) * 0.15
         cv.poly([(0.1, -H), (1.5 + fw, -H + 0.3), (0.1, -H + 0.7)], (230, 60, 60), OL, 0.02)
@@ -5848,3 +5870,4 @@ from . import seaworld as _seaworld  # noqa: E402,F401  (EP021 sea + mountain ki
 from . import reefworld as _reefworld  # noqa: E402,F401  (EP022 reef kit)
 from . import antworld as _antworld  # noqa: E402,F401  (EP023 ant city kit)
 from . import towerworld as _towerworld  # noqa: E402,F401  (EP024 clock tower kit)
+from . import santaworld as _santaworld  # noqa: E402,F401  (EP025 Santa's flying ship kit)

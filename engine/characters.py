@@ -151,6 +151,10 @@ def spec(kind, **kw):
                       fur=(170, 172, 184), belly=(246, 244, 246), legcol=(156, 158, 170), foot=(140, 142, 154)),
         'moose': dict(H=2.4, leg=0.75, bodyH=0.75, bw=0.72, headR=0.27, neck=0.1, arm=0.62, limb=0.14,
                       fur=(140, 92, 60), belly=(176, 132, 96), legcol=(110, 72, 48), foot=(60, 44, 34)),
+        # ---- Santa's flying ship (EP025): santachars.py - big round jolly Santa
+        'santa': dict(H=2.25, leg=0.44, bodyH=1.04, bw=1.42, headR=0.31, neck=0.0, arm=0.68, limb=0.17,
+                      fur=(210, 34, 44), belly=(252, 252, 254), legcol=(190, 30, 40), foot=(34, 30, 34), shoe=(34, 30, 34),
+                      sleeve=(210, 34, 44), glove=(250, 250, 252), cuff=(252, 252, 254)),
         'eagle': dict(H=1.65, leg=0.36, bodyH=0.62, bw=0.6, headR=0.25, neck=0.0, arm=0.56, limb=0.12,
                       fur=(112, 74, 44), belly=(146, 102, 64), legcol=(132, 90, 54), foot=(250, 196, 50)),
     }
@@ -1605,7 +1609,7 @@ def draw_char(cv, sp, p):
     by_shell = (hipY + topY) / 2
     if not back:
         tail()
-        if k in ('ant', 'snail', 'hopper', 'toad', 'mouse', 'gorilla', 'koala', 'moose'):
+        if k in ('ant', 'snail', 'hopper', 'toad', 'mouse', 'gorilla', 'koala', 'moose', 'santa'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
 
@@ -1719,7 +1723,7 @@ def draw_char(cv, sp, p):
 
     # clothing
     cloth(cv, sp, p, cx, by, bwx, bH, hipY, topY, back)
-    if k in ('ant', 'snail', 'hopper', 'toad', 'gorilla', 'koala', 'moose'):
+    if k in ('ant', 'snail', 'hopper', 'toad', 'gorilla', 'koala', 'moose', 'santa'):
         from .tinychars import tiny_front
         tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back)
 
@@ -1770,6 +1774,10 @@ def draw_char(cv, sp, p):
     if p['tilt']:
         cv.rot(p['tilt'])
     HEADS[k](cv, sp, p, 0, 0, R)
+    # EP025: items worn on the head that follow it exactly: sp['head_items'] = [(t0, t1, kind, scale, dy_in_R, var)]
+    for hi in sp.get('head_items', ()):
+        if hi[0] <= p['t'] < hi[1]:
+            cv.push(); cv.tr(0, -R * hi[4]); cv.sc(hi[3]); IT.draw_item(cv, hi[2], hi[5] if len(hi) > 5 else 0); cv.pop()
     cv.pop()
 
     # ---- arms
@@ -1792,6 +1800,8 @@ def draw_char(cv, sp, p):
         cv.limb([(sx, shY), e], sleeve, aw)
         fore = sleeve if (k in ('rabbit',) or lion_dis) else (sp['sleeve'] if k == 'panda' else fur)
         cv.limb([e, h], fore, aw * 0.92)
+        if sp.get('cuff'):
+            cv.circ(lerp(e[0], h[0], 0.82), lerp(e[1], h[1], 0.82), aw * 0.58, sp['cuff'], OL, 0.012, 12)
         # armband
         if sp.get('band'):
             mpt = (lerp(sx, e[0], 0.55), lerp(shY, e[1], 0.55))
@@ -1813,6 +1823,8 @@ def draw_char(cv, sp, p):
             hc = (60, 60, 68)
         if k == 'ant':
             hc = shade(fur, 0.8)
+        if sp.get('glove'):
+            hc = sp['glove']
         cv.circ(h[0], h[1], aw * 0.62, hc, OL, 0.016, 14)
         side = 'L' if s < 0 else 'R'
         if side in p['hold'] and p['hold'][side]:
@@ -1829,7 +1841,7 @@ def draw_char(cv, sp, p):
 
     if back:
         tail()
-        if k in ('ant', 'snail', 'hopper', 'mouse', 'gorilla', 'koala', 'moose'):
+        if k in ('ant', 'snail', 'hopper', 'mouse', 'gorilla', 'koala', 'moose', 'santa'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
         if k == 'turtle':
@@ -2583,3 +2595,4 @@ HEADS.update(otter=head_otter, raccoon=head_raccoon, bear=head_bear_cap, turtle=
 from . import tinychars as _tinychars  # noqa: E402,F401  (EP019 tiny garden cast)
 from . import antchars as _antchars  # noqa: E402,F401  (EP023 ant city cast)
 from . import towerchars as _towerchars  # noqa: E402,F401  (EP024 clock tower cast)
+from . import santachars as _santachars  # noqa: E402,F401  (EP025 Santa's flying ship cast)

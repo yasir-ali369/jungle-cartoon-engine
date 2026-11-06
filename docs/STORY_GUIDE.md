@@ -467,3 +467,20 @@ after 11, dirt fades) + helper `clock_hand_tip(e, t, frac)` (attach a hanging ch
 `gear_room` (turning gears + pendulum), `wood_stairs`, `confetti_rain`. SOLID: bridge_tower, clock_face, gondola = 0.
 Items: `squeegee`, `sponge`, `city_bus` (CITY 24), `parade_flyer` (PARADE 12:00), `scarf_red`, `soap_bubble`, `wet_sign`.
 Audio: mood `clockwork`, lead `harmonica`, drums `ticktock`; SFX `squeegee`, `fearpuff`, `knees`.
+
+## 30. Santa's flying ship kit (EP025) - the jungle's first snow
+Cast: `santa` (engine/santachars.py: big round Santa, H 2.25, red suit + white trim, black belt, white gloves (`glove=`), sleeve
+`cuff=`, long white beard + floppy red hat; `sp['beard_puff']=[(t0,t1)]` = beard fluffs up (rummaging), `sp['hat_off']`).
+Beard height ~1.5 m above his feet (items fly into / out of it there).
+Generic: `actor.sp['head_items'] = [(t0, t1, kind, scale, dy_in_headR, var)]` draws an item ON the head that follows it exactly
+(hats, crown on top of a hat) - better than on_actor for hats. `loc.snow_caps = True` puts snow on the far jungle trees.
+Held items with a variant: `hold(..., 'gift_box#3')` (santaworld items only).
+Elements (engine/santaworld.py): `sky_below(D0, speed, sky, boost=(t0,t1,mult))` (cloud sea under the flying ship deck - use with
+`ship_deck(..., sail=(r,g,b), emblem='gift')` + `loc.open_water=True`), `palm_peak(slide=, hit=)`, `snow_palm`, `snow_banana(gift=,
+shake=, dump=)`, `snow_bamboo`, `tall_bamboo(bend=(t0,t1,t2), gift=)` + `bamboo_tip(e, t)`, `frozen_falls`, `snow_pile(boots=, burst=)`
+(not solid after burst), `ship_crashed`, `xmas_palm(lit=, star=)`, `snow_cap`, `gift_pile`.
+Items: sky_ship (var +1 torn, +2 patched, +10*k wing phase, +100 night, +1000 left), gift_box (var 0 Lion / 1 Bobo / 2 Pingo /
+3 Turtle with face tags, 4-9 plain), gift_chute, gift_sack, gift_list (var = ticks), wool_hat, captain_hat, xmas_star, snow_lump,
+open_gift, snow_burst, neck_scarf, pinecone_gold, specs. Story helpers in ep025: `fly_ship`, `chute`, `sled_ride`, `beard`, `belly`.
+Audio: mood `xmas`, lead `celesta`, drums `jingle`; SFX `sleighbells`, `beardpull`, `bellyjiggle`, `snowcrunch`, `snowfall`, `icecreak`.
+

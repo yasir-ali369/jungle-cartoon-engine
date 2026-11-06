@@ -679,7 +679,7 @@ class Story:
         return make_thumb(im, title, sub, color)
 
     # ---------------------------------------------------------------- logic checks
-    SOLID = {'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
+    SOLID = {'snow_palm': 0.3, 'snow_banana': 0.3, 'snow_bamboo': 0.6, 'tall_bamboo': 0.15, 'snow_pile': 1.4, 'xmas_palm': 0.35, 'gift_pile': 0.5, 'ship_crashed': 0.0, 'treehouse': 1.4, 'glow_mushroom': 0.3, 'geyser': 0.5, 'giant_trunk': 1.2, 'icy_tree': 0.4, 'igloo': 1.6, 'snowdrift': 0.8, 'ice_crystals': 0.4, 'snow_sign': 0.1, 'cabin': 2.0, 'bamboo': 0.6, 'tree': 0.45, 'palm': 0.3, 'banana_tree': 0.3, 'big_tree': 1.0, 'stump': 0.45, 'rock': 0.5,
              'hut': 1.6, 'sign': 0.15, 'table': 0.6, 'campfire': 0.5, 'waterfall': 2.5,
              'blossom_tree': 0.4, 'acacia': 0.35, 'autumn_tree': 0.45, 'hollow_log': 1.4, 'ruin_wall': 3.0, 'statue': 0.5, 'pillar': 0.35, 'cactus': 0.35, 'scoreboard': 0.9, 'baobab': 1.4, 'pride_rock': 2.4, 'windmill': 0.8, 'hive_cliff': 1.9, 'poster': 0.9, 'drums': 0.8, 'stage': 2.2, 'red_mesa': 1.2, 'coral': 0.45, 'mural': 1.8, 'bell_tower': 1.3, 'traffic_light': 0.15, 'lamp_post': 0.12, 'bench': 1.0, 'building': 3.0,
              'house': 2.0, 'crane': 0.6, 'bricks': 0.6, 'clock_tower': 1.2, 'fruit_cart': 1.1, 'bus_stop': 1.4, 'clothes_rack': 0.9, 'lighthouse': 1.3, 'board': 1.0, 'sandbags': 1.5, 'palisade': 2.5, 'team_flag': 0.1, 'catapult': 1.0,
@@ -805,6 +805,8 @@ class Story:
                 on_top = max(a.world_pos(min(self.duration, max(0.0, t + dt)))[2] for dt in (-0.4, 0.0, 0.4)) > 0.3
                 for e in ([] if (climbing or on_top) else loc.elements):
                     r = self.SOLID.get(e['kind'])
+                    if e['kind'] == 'snow_pile' and e.get('burst') is not None and t >= e['burst']:
+                        r = 0          # EP025: a burst snow pile is only flat lumps now
                     if r and abs(D - e['D']) < 0.35 and abs(x - e['x']) < r * e.get('scale', 1.0) * 0.8 and h < 1.5:
                         key = 's%d' % id(e)
                         if t - last.get(key, -9) > 1.5:
