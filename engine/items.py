@@ -45,6 +45,15 @@ def _tower_kinds():
 ITEM_KINDS += ['squeegee', 'sponge', 'city_bus', 'parade_flyer', 'scarf_red', 'soap_bubble', 'wet_sign']
 
 
+def _party_kinds():
+    from .partyworld import PARTY_ITEMS
+    return PARTY_ITEMS
+
+
+ITEM_KINDS += ['glitter_ball', 'party_horn', 'noodle_bowl', 'detective_hat', 'shiny_feather', 'swim_ring', 'shiny_pile', 'marker',
+               'confetti_popper', 'cake_face']
+
+
 def _santa_kinds():
     from .santaworld import SANTA_ITEMS
     return SANTA_ITEMS
@@ -1204,6 +1213,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind.split('#')[0] in _party_kinds():
+        from .partyworld import draw_party_item
+        draw_party_item(cv, kind, var)
     elif kind.split('#')[0] in _santa_kinds():
         from .santaworld import draw_santa_item
         draw_santa_item(cv, kind, var)

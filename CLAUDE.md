@@ -259,6 +259,6 @@ old behaviour unchanged so earlier episodes still render. Document it in docs/ST
 - engine/vocalcheck.py measures singing/voice in audio (vocal-separation model) - no vocals allowed in the music
 - kits (each episode kit lives in its own module, imported at the end of props.py / characters.py / items.py):
   tinyworld + tinychars (EP019), hideworld (EP020), seaworld + seachars (EP021), reefworld + reefchars (EP022),
-  antworld + antchars (EP023), towerworld + towerchars (EP024), santaworld + santachars (EP025). New kits go in a new module the same way.
+  antworld + antchars (EP023), towerworld + towerchars (EP024), santaworld + santachars (EP025), partyworld (EP026). New kits go in a new module the same way.
 - docs/OPENINGS.md    opening location of every episode (must be new each time)
 - legacy/jungle_party_v1/  the original hand-made pilot (reference only)

@@ -29,3 +29,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | ep023 | top of a picnic table in the park - red/white checkered cloth, giant sandwich, cup and apple (ant size) |
 | ep024 | window-cleaning gondola high on a glass skyscraper - the whole city far below |
 | ep025 | deck of Santa's flying ship high above a sea of clouds, snow falling |
+| ep026 | drone flight over a night-time jungle city with fireworks to a glowing party tower, in through the party window |

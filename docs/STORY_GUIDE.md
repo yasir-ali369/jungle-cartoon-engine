@@ -484,3 +484,16 @@ Items: sky_ship (var +1 torn, +2 patched, +10*k wing phase, +100 night, +1000 le
 open_gift, snow_burst, neck_scarf, pinecone_gold, specs. Story helpers in ep025: `fly_ship`, `chute`, `sled_ride`, `beard`, `belly`.
 Audio: mood `xmas`, lead `celesta`, drums `jingle`; SFX `sleighbells`, `beardpull`, `bellyjiggle`, `snowcrunch`, `snowfall`, `icecreak`.
 
+## 31. New Year party tower kit (EP026)
+engine/partyworld.py. Interiors: `s.location(..., sky='day', ground='mall')` + `loc.open_water = True` + `room_wall(D=13, theme=ballroom|lobby|
+kitchen|pool|arcade|disco, clock=(t0,t1,m0,m1) (ballroom screen 11:mm), dark=[(t0,t1)] (lights out), roof_x=, roof_open=t (disco door))`.
+`lift(x, D, open=[(t0,t1)], label=, arrow=)` - characters standing at D are INSIDE (hidden by the doors when shut). Outside: `party_tower(x, D)` +
+`tower_window(e, floor)`. Props: chandelier, ball_hook(until=), dj_booth, photo_booth(flash=), big_cake, pool (decal - use mode 'swim'),
+ball_pit, arcade_row, claw_machine(grab=), disco_floor, glitter_prints(pts), revolving_door(spin=) (not solid - walk inside it), reception,
+magpie_nest(ball=), roof_floor (deck in front of the rail - use with skyline; city_below's window glows show through it),
+roof_rail, drop_pole(ball=(t_on,t0,t1), sign=), count_screen(start=, n=10), party_poster(magpie=). Items: glitter_ball, party_horn (var 1 blown,
++10*k colour), noodle_bowl, detective_hat, shiny_feather, swim_ring, shiny_pile, marker, confetti_popper, cake_face; held variants work
+with 'party_horn#11'. Audio: mood `discoparty`, lead `clavi`, drums `disco`; SFX liftding, partyhorn, powerdown, camflash, clawwhirr, confetti.
+Music library tip: few tracks per category - force `lib='Title'` / `lib=False` per phase so nothing from the last 3 episodes repeats
+(`python -m engine.musiclib stories/epNNN.py` shows the plan).
+
