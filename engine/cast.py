@@ -192,6 +192,11 @@ CAST = {
 CAST['santa'] = dict(kind='santa')
 
 
+# ---- EP027 runaway stripes: Tiger (his stripes run away) + a shy Chameleon who blends into everything
+CAST['tiger'] = dict(kind='tiger')
+CAST['chameleon'] = dict(kind='chameleon')
+
+
 def make_spec(name, **overrides):
     if name not in CAST:
         raise KeyError('unknown cast member %r. Locked cast: %s' % (name, ', '.join(sorted(CAST))))

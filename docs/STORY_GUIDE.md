@@ -497,3 +497,14 @@ with 'party_horn#11'. Audio: mood `discoparty`, lead `clavi`, drums `disco`; SFX
 Music library tip: few tracks per category - force `lib='Title'` / `lib=False` per phase so nothing from the last 3 episodes repeats
 (`python -m engine.musiclib stories/epNNN.py` shows the plan).
 
+
+## 32. Runaway stripes kit (EP027)
+engine/tigerchars.py: NEW species `tiger` (orange, belly patch) and `chameleon` (turret eyes, casque, curled tail). Tiger stripes change
+over time: `a.sp['stripes'] = [(t0, t1, style)]`, style = normal|none|crooked|upside|polka|zigzag|half|wavy (default `sp['stripe0']`).
+Chameleon colour: `a.sp['tints'] = [(t0, t1, (r,g,b))]` (fades in/out over 0.6 s; body only). Stripes are only drawn on the tiger - to put
+stripes on anybody else use the item `stripe_patch` with `s.on_actor(..., dh≈body middle, scale 0.4-0.9)` (it grows UPWARD from dh).
+engine/stripeworld.py: contest_stage(x, D, night, lit) (BEST STRIPES banner + trophy, platform top ≈0.8 m: stand at D-0.15 with rise 0.8 +
+no_shadow), photo_camera(flash=[t..]), barber_pole, barber_chair, judges_table. Items: runaway_stripe (var 0-7 wiggle, +10 flipped, ~0.6 m -
+keep scale <= 1.0, many of them form a black blob), stripe_patch, stripe_net (var 1 full), glue_pot, score_card (var = number, 0 -> 10),
+mirror_hand. Audio: lead `sitar`, drums `tabla`, mood `stripes` (mixolydian); SFX stripezip (signature), netswish, gluesplat.
+Note: `sleep` = sitting with closed eyes for every species; `paint_splat` var 4 = brown mud splat.

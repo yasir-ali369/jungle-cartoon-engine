@@ -45,6 +45,14 @@ def _tower_kinds():
 ITEM_KINDS += ['squeegee', 'sponge', 'city_bus', 'parade_flyer', 'scarf_red', 'soap_bubble', 'wet_sign']
 
 
+def _stripe_kinds():
+    from .stripeworld import STRIPE_ITEMS
+    return STRIPE_ITEMS
+
+
+ITEM_KINDS += ['runaway_stripe', 'stripe_patch', 'stripe_net', 'glue_pot', 'score_card', 'mirror_hand']
+
+
 def _party_kinds():
     from .partyworld import PARTY_ITEMS
     return PARTY_ITEMS
@@ -1213,6 +1221,9 @@ def draw_item(cv, kind, var=0):
         for sx in (-1, 1):
             cv.ell(sx * 0.1, -0.05, 0.09, 0.06, (30, 30, 40), OL, 0.01)
         cv.line([(-0.02, -0.06), (0.02, -0.06)], (30, 30, 40), 0.02)
+    elif kind.split('#')[0] in _stripe_kinds():
+        from .stripeworld import draw_stripe_item
+        draw_stripe_item(cv, kind, var)
     elif kind.split('#')[0] in _party_kinds():
         from .partyworld import draw_party_item
         draw_party_item(cv, kind, var)

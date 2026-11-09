@@ -151,6 +151,11 @@ def spec(kind, **kw):
                       fur=(170, 172, 184), belly=(246, 244, 246), legcol=(156, 158, 170), foot=(140, 142, 154)),
         'moose': dict(H=2.4, leg=0.75, bodyH=0.75, bw=0.72, headR=0.27, neck=0.1, arm=0.62, limb=0.14,
                       fur=(140, 92, 60), belly=(176, 132, 96), legcol=(110, 72, 48), foot=(60, 44, 34)),
+        # ---- runaway stripes (EP027): tigerchars.py
+        'tiger': dict(H=1.85, leg=0.5, bodyH=0.62, bw=0.6, headR=0.28, arm=0.55, limb=0.13,
+                      fur=(242, 142, 46), belly=(252, 242, 224), foot=(242, 150, 60)),
+        'chameleon': dict(H=1.2, leg=0.3, bodyH=0.46, bw=0.46, headR=0.21, arm=0.38, limb=0.09,
+                          fur=(110, 200, 80), fur0=(110, 200, 80), belly=(196, 238, 150), foot=(90, 170, 60), stripe0='none'),
         # ---- Santa's flying ship (EP025): santachars.py - big round jolly Santa
         'santa': dict(H=2.25, leg=0.44, bodyH=1.04, bw=1.42, headR=0.31, neck=0.0, arm=0.68, limb=0.17,
                       fur=(210, 34, 44), belly=(252, 252, 254), legcol=(190, 30, 40), foot=(34, 30, 34), shoe=(34, 30, 34),
@@ -1609,7 +1614,7 @@ def draw_char(cv, sp, p):
     by_shell = (hipY + topY) / 2
     if not back:
         tail()
-        if k in ('ant', 'snail', 'hopper', 'toad', 'mouse', 'gorilla', 'koala', 'moose', 'santa'):
+        if k in ('ant', 'snail', 'hopper', 'toad', 'mouse', 'gorilla', 'koala', 'moose', 'santa', 'tiger', 'chameleon'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
 
@@ -1723,7 +1728,7 @@ def draw_char(cv, sp, p):
 
     # clothing
     cloth(cv, sp, p, cx, by, bwx, bH, hipY, topY, back)
-    if k in ('ant', 'snail', 'hopper', 'toad', 'gorilla', 'koala', 'moose', 'santa'):
+    if k in ('ant', 'snail', 'hopper', 'toad', 'gorilla', 'koala', 'moose', 'santa', 'tiger', 'chameleon'):
         from .tinychars import tiny_front
         tiny_front(cv, sp, p, k, cx, by, bwx, bH, hipY, topY, back)
 
@@ -1841,7 +1846,7 @@ def draw_char(cv, sp, p):
 
     if back:
         tail()
-        if k in ('ant', 'snail', 'hopper', 'mouse', 'gorilla', 'koala', 'moose', 'santa'):
+        if k in ('ant', 'snail', 'hopper', 'mouse', 'gorilla', 'koala', 'moose', 'santa', 'tiger', 'chameleon'):
             from .tinychars import tiny_tail
             tiny_tail(cv, sp, p, k, cx, hipY, topY, bwx, bH, back)
         if k == 'turtle':
@@ -2596,3 +2601,4 @@ from . import tinychars as _tinychars  # noqa: E402,F401  (EP019 tiny garden cas
 from . import antchars as _antchars  # noqa: E402,F401  (EP023 ant city cast)
 from . import towerchars as _towerchars  # noqa: E402,F401  (EP024 clock tower cast)
 from . import santachars as _santachars  # noqa: E402,F401  (EP025 Santa's flying ship cast)
+from . import tigerchars as _tigerchars  # noqa: E402,F401  (EP027 runaway stripes cast)
