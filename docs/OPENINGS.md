@@ -31,3 +31,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | ep025 | deck of Santa's flying ship high above a sea of clouds, snow falling |
 | ep026 | drone flight over a night-time jungle city with fireworks to a glowing party tower, in through the party window |
 | ep027 | snowy pine meadow with a 'BEST STRIPES' photo-contest stage, camera flash and gold trophy |
+| ep028 | giant nest tree on a snowy-mountain ledge at sunrise - eggs cracking in the nests |

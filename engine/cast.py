@@ -204,3 +204,16 @@ def make_spec(name, **overrides):
     kind = d.pop('kind')
     d.update(overrides)
     return spec(kind, **d)
+
+# EP028 flock (kind 'eagle' + bird=goose|stork|swallow, engine/birdchars.py); Pip = gosling chick with an eggshell cap
+CAST['honk'] = dict(kind='eagle', bird='goose', aviator=True, H=1.75, leg=0.36, bodyH=0.6, bw=0.66, headR=0.23, neck=0.26, arm=0.6, limb=0.11,
+                    fur=(142, 120, 96), belly=(236, 226, 206), legcol=(60, 56, 54), foot=(60, 56, 54), wingtip=(96, 80, 64))
+CAST['gus'] = dict(kind='eagle', bird='goose', H=1.6, leg=0.34, bodyH=0.56, bw=0.62, headR=0.22, neck=0.22, arm=0.55, limb=0.1,
+                   fur=(150, 128, 104), belly=(240, 232, 214), legcol=(60, 56, 54), foot=(60, 56, 54), wingtip=(100, 84, 68))
+CAST['gwen'] = dict(kind='eagle', bird='goose', H=1.55, leg=0.33, bodyH=0.55, bw=0.6, headR=0.22, neck=0.22, arm=0.54, limb=0.1,
+                    fur=(160, 136, 110), belly=(244, 236, 220), legcol=(60, 56, 54), foot=(60, 56, 54), wingtip=(104, 88, 70))
+CAST['stella'] = dict(kind='eagle', bird='stork', H=2.0, leg=0.66, bodyH=0.58, bw=0.58, headR=0.21, neck=0.3, arm=0.6, limb=0.09,
+                      fur=(248, 248, 246), belly=(252, 252, 252), legcol=(232, 90, 60), foot=(232, 90, 60), wingtip=(40, 40, 44))
+CAST['zip'] = dict(kind='eagle', bird='swallow', H=1.0, leg=0.18, bodyH=0.4, bw=0.42, headR=0.19, arm=0.38, limb=0.08,
+                   fur=(46, 70, 150), belly=(248, 246, 240), legcol=(60, 50, 50), foot=(60, 50, 50), wingtip=(30, 44, 100))
+CAST['pip'] = dict(kind='chick', H=0.66, fur=(246, 214, 92), belly=(252, 236, 160), legcol=(240, 150, 60), foot=(240, 150, 60))

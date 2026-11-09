@@ -5873,3 +5873,4 @@ from . import towerworld as _towerworld  # noqa: E402,F401  (EP024 clock tower k
 from . import santaworld as _santaworld  # noqa: E402,F401  (EP025 Santa's flying ship kit)
 from . import partyworld as _partyworld  # noqa: E402,F401  (EP026 New Year party tower kit)
 from . import stripeworld as _stripeworld  # noqa: E402,F401  (EP027 runaway stripes kit)
+from . import birdworld as _birdworld  # noqa: E402,F401  (EP028 flock kit)

@@ -1589,6 +1589,9 @@ def draw_char(cv, sp, p):
                 c = fur if (j // 2) % 2 == 0 else (54, 54, 62)
                 cv.limb([pts[j], pts[j + 1]], c, 0.21, None, 0)
             cv.circ(pts[-1][0], pts[-1][1], 0.1, (54, 54, 62), OL, 0.012, 12)
+        elif k == 'eagle' and sp.get('bird') in ('goose', 'stork', 'swallow'):
+            from .birdchars import tail_bird2
+            tail_bird2(cv, sp, cx, hipY, wag)
         elif k == 'eagle' and sp.get('bird') == 'pigeon':
             for j in range(5):
                 a = math.pi * (0.3 + 0.1 * j)
@@ -2179,6 +2182,9 @@ def head_bird(cv, sp, p, hx, hy, R):
     """EP017 birds on the eagle body: pigeon (grey, shiny purple-green neck, small dark beak with a white bump, pink-orange
     eyes ring), hawk (brown, cream face, hooked dark beak, ranger hat), kite (dark brown, pale grey head, yellow beak, sharp brows)"""
     b = sp['bird']
+    if b in ('goose', 'stork', 'swallow'):
+        from .birdchars import head_bird2
+        return head_bird2(cv, sp, p, hx, hy, R)
     t = p['turn']
     back = p['back'] > 0.5
     f = sp['fur']
@@ -2326,7 +2332,7 @@ def draw_wing(cv, sp, k, s, cx, shY, e, h, hipY, bwx):
         a0 = math.atan2(dy, dx)
         for j in (-1, 0, 1):
             a = a0 + j * 0.35
-            cv.ell(h[0] + math.cos(a) * 0.12, h[1] + math.sin(a) * 0.12, 0.13, 0.045, shade(sp['fur'], 0.7), OL, 0.01, a)
+            cv.ell(h[0] + math.cos(a) * 0.12, h[1] + math.sin(a) * 0.12, 0.13, 0.045, sp.get('wingtip') or shade(sp['fur'], 0.7), OL, 0.01, a)
 
 
 HEADS.update(goat=head_goat, bat=head_bat, eagle=head_eagle, cloud=None)

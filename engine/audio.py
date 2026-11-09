@@ -372,6 +372,29 @@ def sitar(f, d=0.6, g=1.0):
     return lp(s, 3800) * np.exp(-t * 3.2) * np.minimum(1, t * 1500) * 0.08 * g
 
 
+def panpipe(f, d=0.5, g=1.0):
+    """EP028: breathy pan pipe - soft hollow tone with a chiff of breath at the start and a gentle vibrato"""
+    t = tt(max(d, 0.25))
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t * 3)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    s = np.sin(ph) + 0.18 * np.sin(3 * ph) + 0.25 * bp(noise(len(t)), max(60.0, min(f * 0.8, 15000.0)), max(120.0, min(f * 2.5, 20000.0))) * (0.3 + np.exp(-t * 18))
+    env = np.minimum(1, t * 25) * np.minimum(1, (len(t) / SR - t) * 8 + 0.02)
+    return lp(s, 3000) * env * 0.09 * g
+
+
+def framedrum(kind='low', g=1.0):
+    """EP028: soft frame drum ('low' = round boom, 'rim' = papery rim tap) + 'flutter' = feathery shaker swish"""
+    if kind == 'low':
+        t = tt(0.4)
+        f = 110 + 40 * np.exp(-t * 14)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7) * 0.4 * g
+    if kind == 'rim':
+        t = tt(0.1)
+        return bp(noise(len(t)), 1500, 5000) * np.exp(-t * 45) * 0.22 * g
+    t = tt(0.22)
+    return bp(noise(len(t)), 3000, 9000) * np.sin(np.pi * t / 0.22) * (0.6 + 0.4 * np.sin(2 * np.pi * 40 * t)) * 0.12 * g
+
+
 def tabla(kind='tin', g=1.0):
     """EP027: tabla-like hand drum: 'dha' = deep bending bass stroke, 'tin' = ringing high stroke, 'ka' = dry slap"""
     if kind == 'dha':
@@ -454,6 +477,7 @@ SCALES = {
     'minor_pent': [0, 3, 5, 7, 10],
     'dorian': [0, 2, 3, 5, 7, 9, 10],
     'mixolydian': [0, 2, 4, 5, 7, 9, 10],
+    'lydian': [0, 2, 4, 6, 7, 9, 11],
 }
 
 MOODS = {
@@ -485,6 +509,7 @@ MOODS = {
     'peekaboo':  dict(bpm=112, key=62, scale='major', lead='uke', drums='skiffle', chords=[0, 9, 2, 7], bass='bass', gain=1.05),
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
+    'skyward':   dict(bpm=104, key=64, scale='lydian', lead='panpipe', drums='wingbeat', chords=[0, 2, 5, 4], bass='pizzbass', gain=1.0),
     'stripes':   dict(bpm=112, key=62, scale='mixolydian', lead='sitar', drums='tabla', chords=[0, 5, 3, 0], bass='pizzbass', gain=1.0),
     'discoparty': dict(bpm=118, key=62, scale='major', lead='clavi', drums='disco', chords=[0, 5, 3, 4], bass='slap', gain=1.0),
     'xmas':      dict(bpm=120, key=63, scale='major', lead='celesta', drums='jingle', chords=[0, 9, 5, 7], bass='pizzbass', gain=1.05),
@@ -702,6 +727,15 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'wingbeat':
+            # EP028: frame drum like slow wing beats - boom on 1 and the 'a' of 2, rim taps, feathery flutter swishes
+            if bb == 0:
+                mx.add(framedrum('low'), t, 0.9 * g, -0.1)
+            if bb == 1:
+                mx.add(framedrum('low'), t + beat * 0.75, 0.6 * g, -0.1)
+            if bb in (1, 3):
+                mx.add(framedrum('rim'), t, 0.8 * g, 0.2)
+            mx.add(framedrum('flutter'), t + beat * 0.5, 0.6 * g, -0.3 if bb % 2 else 0.3)
         elif dr == 'tabla':
             # EP027: tabla groove - dha on 1 and the 'and' of 2, tin on the off-beats, ka slaps, soft shaker
             if bb == 0:
@@ -874,6 +908,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'panpipe':
+                mx.add(panpipe(note(m + 12), max(0.25, dur * 0.95)), t, 1.0 * g, -0.1)
             elif lead == 'sitar':
                 mx.add(sitar(note(m + 12), max(0.5, dur * 1.2)), t, 1.0 * g, -0.1)
             elif lead == 'clavi':
@@ -902,7 +938,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
 MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
-               'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid', 'discoparty': 'party', 'stripes': 'mid',
+               'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid', 'discoparty': 'party', 'stripes': 'mid', 'skyward': 'mid',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
                'sneaky': 'sneak', 'tension': 'sneak'}
 
@@ -1689,6 +1725,37 @@ def sfx_sound(name):
             i = int((0.75 + 0.18 * k) * SR)
             out[i:i + len(x)] += x[:len(out) - i]
         return out / max(1e-6, np.abs(out).max()) * 0.5
+    if n == 'goosehonk':
+        # EP028 signature: Captain Honk's big goose HONK-HONK (nasal, brassy, with a little crack at the end)
+        out = np.zeros(int(0.9 * SR))
+        for k, st in enumerate((0.0, 0.34)):
+            t = tt(0.26)
+            f = (330 if k == 0 else 300) * (1 + 0.08 * np.sin(np.pi * t / 0.26)) * (1 - 0.06 * (t / 0.26) ** 3)
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            x = 0.6 * np.sign(np.sin(ph)) + 0.4 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)
+            x = bp(x, 400, 2600) * np.sin(np.pi * t / 0.26) ** 0.5
+            i = int(st * SR)
+            out[i:i + len(x)] += x[:len(out) - i]
+        return out / max(1e-6, np.abs(out).max()) * 0.5
+    if n == 'peep':
+        # Pip's tiny peep (the little copy of the honk)
+        t = tt(0.16)
+        f = 2300 + 600 * np.sin(np.pi * t / 0.16)
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.16) * 0.22
+    if n == 'eggcrack':
+        # egg shell cracking: three dry little cracks
+        out = np.zeros(int(0.5 * SR))
+        for k in range(3):
+            t = tt(0.05)
+            x = hp(noise(len(t)), 2500) * np.exp(-t * 90) * (0.4 - 0.08 * k)
+            i = int(k * 0.12 * SR)
+            out[i:i + len(x)] += x
+        return out
+    if n == 'wingwhoosh':
+        # big wing flap gust (low whoosh + feather rustle)
+        t = tt(0.5)
+        x = lp(noise(len(t)), 700) * np.sin(np.pi * t / 0.5) ** 2 * 0.5 + bp(noise(len(t)), 3000, 8000) * np.sin(np.pi * t / 0.5) * 0.08
+        return x
     if n == 'netswish':
         # butterfly net swoosh + soft catch
         t = tt(0.45)
@@ -1925,7 +1992,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'squeegee', 'fearpuff', 'knees',
              'sleighbells', 'beardpull', 'bellyjiggle', 'snowcrunch', 'snowfall', 'icecreak',
              'liftding', 'partyhorn', 'powerdown', 'camflash', 'clawwhirr', 'confetti',
-             'stripezip', 'netswish', 'gluesplat']
+             'stripezip', 'netswish', 'gluesplat',
+             'goosehonk', 'peep', 'eggcrack', 'wingwhoosh']
 
 
 def build_audio(story, path):

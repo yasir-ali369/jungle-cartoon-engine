@@ -694,6 +694,16 @@ class Actor:
         elif name == 'scratch':
             setarm(key, ik(sp, side, side * sp['headR'] * 0.6, headY - sp['headR'] * 0.5 + 0.03 * math.sin(lt * 20)))
             p['tilt'] = -0.1 * side * w
+        elif name == 'salute':
+            # EP028: wing / hand to the brow, chin up
+            setarm(key, ik(sp, side, side * sp['headR'] * 0.7, headY - sp['headR'] * 0.25))
+            p['tilt'] = -0.06 * side
+        elif name == 'bow':
+            # EP028: polite bow - lean forward, wings out to the sides
+            k_ = math.sin(math.pi * clamp(lt / max(1e-6, t1 - t0)))
+            p['lean'] = 0.35 * k_
+            setarm('armL', (0.9, 0.3))
+            setarm('armR', (0.9, 0.3))
         elif name == 'facepalm':
             setarm(key, ik(sp, side, 0.0, headY + 0.02))
             p['eyes'] = 'closed'

@@ -508,3 +508,20 @@ no_shadow), photo_camera(flash=[t..]), barber_pole, barber_chair, judges_table. 
 keep scale <= 1.0, many of them form a black blob), stripe_patch, stripe_net (var 1 full), glue_pot, score_card (var = number, 0 -> 10),
 mirror_hand. Audio: lead `sitar`, drums `tabla`, mood `stripes` (mixolydian); SFX stripezip (signature), netswish, gluesplat.
 Note: `sleep` = sitting with closed eyes for every species; `paint_splat` var 4 = brown mud splat.
+
+## 33. Flock kit (EP028) - birds that really fly
+engine/birdchars.py: new birds on the eagle body (kind 'eagle' + `bird=`): `goose` (Canada goose, black neck via `neck=`, white chin
+strap; `aviator=True` = leather flying cap + goggles, `acc_off` removes it), `stork` (white, `wingtip=` black, long orange beak, red legs),
+`swallow` (glossy blue, rusty face, forked tail). Any bird can set `wingtip=(r,g,b)`. Cast: `honk` (Captain), `gus`, `gwen`, `stella`
+(stork), `zip` (swallow), `pip` (gosling chick; extra goslings = `s.add('pip', as_name='bee', fur=...)`).
+New gestures: `salute`, `bow`. Hats on the head: `sp['head_items']` dy is in head radii UP (+0.6 = cap on top).
+engine/birdworld.py: `nest_tree(x, D, scale, shake)` + `birdworld.nest_spots(e)` (chicks/eggs stand at D-0.25 with rise to the spot h,
+`nest_front` item 0.4 m nearer hides their feet), `flock_far(x0, x1, D, h, t0, t1, n)` (far V of silhouettes), `wind_lane(x0, x1, D, h, on,
+dir)` (visible tail-wind: streaks + tumbling leaves). Decal keys must be numbers (D). Items: goose_egg (var 0 still / 1 wobble / 2-3 cracked,
++10 speckled), egg_top, shell_cap, flight_cap, leaf_map, nest_front, seed_pile.
+Flying (see ep028): `fly(s, a, t0, t1, to, h0, h1)` (glide + rise + flap pulses), `vform(s, C, names, t0, t1, x0, x1, D, h, d)` = V formation
+(names[0] leads, others alternate near/far rows, bobbing), `ride(P, t0, t1, carrier)` = sit on a bird's back (dx -0.36, dD +0.12 = behind
+the neck so faces stay clear). Sky scenes: `ground='clouds'` + `sky_below` + `far_trees=False`. Landing on water: `mode('swim')` plus an
+`a.ok_water = [(t0, t1)]` window for the last part of the descent. Night scenes: `fireflies=False` (the glow blobs get huge at night).
+Audio: lead `panpipe`, drums `wingbeat` (frame drum + feathery flutter), mood `skyward` (lydian); SFX goosehonk (signature), peep,
+eggcrack, wingwhoosh.
