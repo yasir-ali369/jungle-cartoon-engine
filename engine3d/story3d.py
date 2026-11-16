@@ -140,7 +140,9 @@ class Story3D:
         for n in on:
             a = self.actors[n]
             for dt in (-0.25, 0.0, 0.25):          # smooth the follow a little
-                q = a.pose(t + dt)
+                q = dict(a.pose(t + dt))
+                if q.get('hang', 0) > 0.5:          # hanging upside down: frame it as if the head were on top
+                    q['y'] = a.head_pos(t + dt)[1] - HEAD[a.kind] * q['squash']
                 hh = HEAD[a.kind] * q['squash']
                 sz = SIZE[a.kind]
                 if kind == 'close':
@@ -170,7 +172,7 @@ class Story3D:
         if kind == 'wide':
             dist = max(dist, kw.get('min_dist', 8.0))
         if on and kind in ('close', 'medium'):
-            mins = {'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9}
+            mins = {'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
             dist = max(dist, max(mins.get(self.actors[n].kind, 2.0) for n in on) * (1.0 if kind == 'close' else 1.35) * kw.get('zoom', 1.0))
         ang = math.radians(kw.get('ang', 0.0))
         elev = kw.get('elev', 0.18)
@@ -202,6 +204,8 @@ class Story3D:
                 continue
             q = a.pose(t)
             prims += a.build(q)
+            q = dict(q)
+            q['y'] = a.base_y(q)
             sz = SIZE[a.kind]
             hh = HEAD[a.kind] * q['squash']
             casters.append(((q['x'], q['y'] + hh * 0.48, q['z']), sz * 0.6))

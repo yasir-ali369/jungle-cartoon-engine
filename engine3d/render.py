@@ -81,9 +81,17 @@ class Renderer:
     def bbox(self, cam, c, rad):
         v = c - cam.pos
         z = v @ cam.f
-        if z <= rad * 1.05:
-            return 0, self.W, 0, self.H
+        if z < -rad:                      # completely behind the camera: invisible (was drawn full-screen = very slow)
+            return 0, 0, 0, 0
         th = math.tan(math.radians(cam.fov) / 2)
+        if z <= rad * 1.05:
+            # near the camera plane: cull it if the bounding sphere is outside one of the 4 side planes of the view
+            tv = th * self.H / self.W
+            vx, vy = v @ cam.r, v @ cam.u
+            for (a_, b_, tt_) in ((vx, 1, th), (vx, -1, th), (vy, 1, tv), (vy, -1, tv)):
+                if (z * tt_ - b_ * a_) / math.sqrt(1 + tt_ * tt_) < -rad:
+                    return 0, 0, 0, 0
+            return 0, self.W, 0, self.H
         sx = (v @ cam.r) / (z * th)
         sy = (v @ cam.u) / (z * th)
         sr = rad / (math.sqrt(max(1e-9, z * z - rad * rad)) * th) * 1.08

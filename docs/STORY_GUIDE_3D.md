@@ -6,13 +6,19 @@ blinn spec, rim light, sky gradient + distance fog. ~1.3 s per 1440x810 frame (u
 
 ## Files
 - engine3d/render.py   renderer (Ell(c, M, col, spec, clip, emit), Cap(a, b, r, col), Camera(pos, look, fov=HORIZONTAL fov))
-- engine3d/cast3d.py   LOCKED 3D cast: pudding (hippo), hopper (frog), zuzu (bird). New characters = new builder + BUILDERS/HEAD/SIZE.
+- engine3d/cast3d.py   LOCKED 3D cast: pudding (hippo), hopper (frog), zuzu (bird), momo (monkey), tukki (toucan), bubbles (elephant),
+                       slo (sloth). New characters = new builder + BUILDERS/HEAD/SIZE (+ HANG_HEAD if it can hang upside down).
+                       Extra pose channels: tail (monkey tail sway), trunk (elephant: 0 hang .. 1 curled up), hang (1 = upside down
+                       by the feet; slo + momo turn the head so the face stays upright), flap (wings / elephant ears).
+                       Hand items via acc: 'bananaR'/'bananaL', 'peelR'/'peelL'; momo: 'leaves', 'muddy', 'peelhead';
+                       slo: 'leaves' (leaf camouflage, only the eyes peek out); tukki: 'berry'; bubbles: 'bananaT', 'squash'.
 - engine3d/actor3d.py  Actor3D timeline (see docstring): place/walk(style walk|waddle|tiptoe|run|stomp)/jump/rise/face/drive,
                        expr presets (neutral happy grin shock scared angry grumpy sad sleepy asleep yawn sneaky determined laugh
                        relieved strain love proud worried), arms presets (down up out wave shh point_up point push hips hold_front
                        stretch cheer cover_eyes facepalm thumbs offer), squash/shake/laugh/talk/osc_add, set(**channels), hide.
                        Blinks are automatic (no endless closed eyes). Accessories: set(t, acc=('leaves'|'lily'|'dirt'|'leaf',)).
-- engine3d/world3d.py  tree, bush, rock, flowers, hills, far_trees, pond(+pads), ripples, splash, droplets, leaf, mango, Hammock.
+- engine3d/world3d.py  tree, bush, rock, flowers, hills, far_trees, pond(+pads), ripples, splash, droplets, leaf, mango, Hammock,
+                       banana, peel, bunch, banana_tree, vine, leaf_pile(burst), stump, crate (box trap), mud_pool (3D-002).
 - engine3d/story3d.py  Story3D: scene(t, sky, sun, static, casters, ground), dyn(fn(t)->(prims, casters)),
                        shot(t, 'close'|'medium'|'full'|'wide'|'fixed', on=[...], ang, elev, zoom, move, dx, dy) - AUTO FRAMING keeps
                        the 'on' characters in frame; overlays title / bubble (picture thought bubble, icon = small 3D render made by
@@ -28,3 +34,11 @@ blinn spec, rim light, sky gradient + distance fog. ~1.3 s per 1440x810 frame (u
 - Camera: run --qa (faces in frame, not under the title). 'fixed' shots are not auto-framed - check them on a sheet.
 - Things flying across the set must not pass through tree canopies (bend the path in z, see fling()/to_pond()).
 - Sound + music library + subscribe x3 + YouTube package + publish: same rules as 2D (CLAUDE.md).
+
+## Lessons from 3D-002 (keep)
+- Eyes: the pupil is pushed forward by its size, so small 'shock' pupils stay visible; closed eyes hide the pupil + draw a lash line.
+- Hand items must be built through the rig (rg.pt / rg.A) - never in local coordinates.
+- Renderer: primitives behind / beside the camera are culled (they used to be drawn full-screen = 3x slower renders).
+- Hanging characters: use 'fixed' shots for the faces or the 'hang' channel (camera frames the head correctly).
+- Look at a 9-frame sheet of EVERY minute before rendering: blocked views (a big elephant between camera and hero), faces turned
+  away and props in front of the camera are the most common mistakes.

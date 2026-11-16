@@ -96,6 +96,10 @@ every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
 - **3D HOOK (owner's wish 2026-11-16):** frame 1 = an ACTION that raises a QUESTION (e.g. the hero falls out of a tree holding
   something - why? what happens next?). The first minute = action after action, never calm. Logic always: no path through
   trees/canopies/rocks (bend the path), sleeping = eyes fully closed.
+- **A SOUND FOR EVERY EXPRESSION AND EVERY FALL (owner 2026-11-16, every video):** each clear expression change gets its own
+  sound (shock = gasp, angry = grumble, happy = the character's call, sad = aww, thinking = hmm ...) and every fall, bump, landing
+  or hit gets a sound (whoosh + thump/bonk/splat). In 3D use the `X(actor, t, expr)` helper of ep3d002 (expression + voice sound
+  together, per-species VOICE map).
 - **End dance only when it fits the story (owner 2026-11-16)** - a relevant ending beats a forced dance.
 - **Final dance max ~30 s (EP022+):** the dance party at the end stays (with the subscribe pop-up), but no character dances longer
   than 30 s there - end on the last gag/laugh, The End card, full-screen subscribe.

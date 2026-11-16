@@ -239,7 +239,7 @@ class Actor3D:
                 elif ch == 'armR_wave':
                     ra, fw = q['armR']
                     q['armR'] = (ra + amp_ * w, fw)
-                elif ch in ('roll', 'head_roll', 'head_turn', 'lean', 'y', 'flap', 'puff', 'head_nod'):
+                elif ch in ('roll', 'head_roll', 'head_turn', 'lean', 'y', 'flap', 'puff', 'head_nod', 'tail', 'trunk', 'x', 'yaw'):
                     q[ch] = q[ch] + amp_ * (abs(w) if ch in ('puff', 'y') else w)
         for (a, b, amp_, f) in self.shakes:
             if a <= t < b:
@@ -267,4 +267,15 @@ class Actor3D:
         from .cast3d import HEAD
         q = self.pose(t)
         sq = q['squash']
+        if q.get('hang', 0) > 0.5:          # hanging upside down: head below the feet
+            from .cast3d import HANG_HEAD
+            return (q['x'], q['y'] + HANG_HEAD.get(self.kind, -HEAD[self.kind]) + 0.1, q['z'])
         return (q['x'], q['y'] + HEAD[self.kind] * sq, q['z'])
+
+    def base_y(self, q):
+        """lowest point of the body (feet, or the head when hanging upside down)"""
+        from .cast3d import HEAD
+        if q.get('hang', 0) > 0.5:
+            from .cast3d import HANG_HEAD
+            return q['y'] + HANG_HEAD.get(self.kind, -HEAD[self.kind]) - 0.35
+        return q['y']

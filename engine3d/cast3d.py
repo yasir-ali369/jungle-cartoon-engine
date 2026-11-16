@@ -3,6 +3,10 @@
   pudding - Pudding the hippo (lavender, big belly, eyes on top of the head)
   hopper  - Hopper the frog (bright green, big eye bumps, wide mouth)
   zuzu    - Zuzu the bird (round sky-blue bird, orange beak, yellow belly)
+  momo    - Momo the monkey (brown, heart-shaped peach face, big round ears, long curly tail)   [3D-002]
+  tukki   - Tukki the toucan (black, white chest, HUGE orange beak with a red tip, blue eye patches)
+  bubbles - Bubbles the elephant (blue-grey, giant pink-lined ears, long trunk: pose 'trunk' 0 hang .. 1 curled up)
+  slo     - Slo the sloth (shaggy tan fur, dark eye stripes, long claws; pose 'hang' 1 = upside down by the feet)
 
 Every builder takes a pose dict (see DEFAULTS) and returns a list of primitives (render.Ell / render.Cap).
 Pose channels shared by everybody: x y z yaw lean roll squash | look blink squint brow brow_h eyes_big pupil | mouth mouth_w smile puff
@@ -56,12 +60,11 @@ def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None):
         lk = look[i] if isinstance(look[0], (tuple, list)) else look
         dvec = np.array([lk[0] * 0.55, lk[1] * 0.45 + 0.05, 1.0])
         dvec = dvec / np.linalg.norm(dvec)
-        pc = e + dvec * re * 0.62
         pr = re * 0.5 * pup
+        pc = e + dvec * re * (0.98 - 0.42 * pup)      # the pupil always pokes out of the white (small pupils too)
         if blink < 0.6:            # closed eyes: no pupil poking through the lid (fix: 'asleep' looked awake)
-            pc = e + dvec * re * 0.55
-            rg.ell(pc, (pr, pr * 1.1, pr * 0.8), DARK, 0.9, H=H, pivot=pv)
-            rg.ell(pc + np.array([-0.22, 0.25, 0.38]) * re, (re * 0.14 * min(1.2, pup + 0.2),) * 3, WHITE, 0, H=H, pivot=pv, emit=True)
+            rg.ell(pc, (pr, pr * 1.1, pr), DARK, 0.9, H=H, pivot=pv)
+            rg.ell(pc + np.array([-0.22, 0.25, 0.42]) * re, (re * 0.14 * min(1.2, pup + 0.2),) * 3, WHITE, 0, H=H, pivot=pv, emit=True)
         a = brow * 0.45 * side
         n = (math.sin(a), math.cos(a), 0.0)
         k = 0.92 - 1.05 * blink - 0.15 * max(0, brow) - 0.12 * max(0, -brow)
@@ -112,7 +115,7 @@ def _arm_dir(ra, fw, s_):
 BASE = dict(x=0.0, y=0.0, z=0.0, yaw=0.0, lean=0.0, roll=0.0, squash=1.0, walk=0.0, walk_amp=0.0, sit=0.0,
             armL=(0.35, 0.0), armR=(0.35, 0.0), head_turn=0.0, head_roll=0.0, head_nod=0.0, look=(0.0, 0.0),
             blink=0.0, squint=0.0, brow=0.0, brow_h=0.0, eyes_big=1.0, pupil=1.0, mouth=0.0, mouth_w=1.0, smile=0.6, puff=0.0,
-            belly=1.0, stretch=0.0, flap=0.0, acc=())
+            belly=1.0, stretch=0.0, flap=0.0, tail=0.0, trunk=0.0, hang=0.0, acc=())
 
 # ============================================================================ Pudding the hippo
 HIP = (148, 140, 206)
@@ -238,7 +241,273 @@ def zuzu(P):
     return rg.out
 
 
-BUILDERS = dict(pudding=pudding, hopper=hopper, zuzu=zuzu)
+# ============================================================================ 3D-002: Momo the monkey
+MON = (150, 96, 58)
+MON_D = (120, 74, 44)
+MON_F = (244, 204, 168)
+
+
+def _hand_item(rg, hand, acc, side):
+    from . import world3d as W3
+    if ('banana' + side) in acc:
+        for pr in W3.banana(rg.pt(hand + np.array([0, 0.13, 0.04])), rg.A @ rot_z(1.35 if side == 'R' else -1.35), 1.2):
+            rg.out.append(pr)
+    if ('peel' + side) in acc:
+        for pr in W3.peel(rg.pt(hand + np.array([0, -0.02, 0.05])), rg.A, 1.0):
+            rg.out.append(pr)
+
+
+def momo(P):
+    q = dict(BASE)
+    q.update(P)
+    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'], pivot_y=0.55)
+    ph = q['walk']
+    sit = q['sit']
+    acc = q['acc']
+    for s_ in (-1, 1):
+        sw = math.sin(ph + (0 if s_ < 0 else math.pi)) * 0.16 * q['walk_amp']
+        lift = max(0, math.sin(ph + (0 if s_ < 0 else math.pi))) * 0.1 * q['walk_amp']
+        hip = (s_ * 0.13, 0.34, 0.0)
+        foot = (s_ * 0.18, 0.07 + lift + 0.24 * sit, sw + 0.06 + 0.34 * sit)
+        knee = ((hip[0] + foot[0]) / 2 + s_ * 0.05, (hip[1] + foot[1]) / 2 + 0.02, (hip[2] + foot[2]) / 2 + 0.06)
+        rg.cap(hip, knee, 0.075, MON)
+        rg.cap(knee, foot, 0.07, MON)
+        rg.ell((foot[0], foot[1] - 0.025, foot[2] + 0.06), (0.09, 0.05, 0.14), MON_F, 0.25)
+    # long curly tail (the monkey's signature)
+    tw = q['tail']
+    tp = [(0, 0.36, -0.2), (0, 0.3, -0.42), (0.02, 0.36, -0.62), (0.05, 0.56, -0.72), (0.08, 0.78, -0.68), (0.1, 0.9, -0.55),
+          (0.09, 0.92, -0.44), (0.07, 0.84, -0.4), (0.05, 0.78, -0.46)]
+    pts = []
+    for i, p_ in enumerate(tp):
+        u = i / (len(tp) - 1)
+        pts.append(np.array(p_) + np.array([math.sin(tw) * 0.35 * u, 0, 0]))
+    for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        rg.cap(a, b, 0.05 - 0.003 * i, MON, 0.2)
+    rg.ell((0, 0.56, 0), (0.29, 0.3, 0.25), MON, 0.3)
+    rg.ell((0, 0.52, 0.11), (0.21, 0.22, 0.17), MON_F, 0.3)
+    for s_, (ra, fw) in ((-1, q['armL']), (1, q['armR'])):
+        sh = np.array([s_ * 0.25, 0.76, 0.02])
+        hand = sh + _arm_dir(ra, fw, s_) * 0.5
+        el = sh + _arm_dir(ra, fw, s_) * 0.25 + np.array([0, 0, -0.02])
+        rg.cap(sh, el, 0.065, MON)
+        rg.cap(el, hand, 0.06, MON)
+        rg.ell(hand, (0.085, 0.08, 0.085), MON_F, 0.3)
+        _hand_item(rg, hand, acc, 'L' if s_ < 0 else 'R')
+    Hh = rot_y(q['head_turn']) @ rot_z(q['head_roll']) @ rot_x(q['head_nod'])
+    pv = (0, 0.84, 0.02)
+    if q.get('hang', 0) > 0.01:          # hanging upside down: the head turns about its centre so the face stays upright
+        Rh = rot_z(math.pi * q['hang'])
+        hc = np.array([0, 1.16, 0.02])
+        pv = tuple(hc + Rh @ (np.array(pv) - hc))
+        Hh = Rh @ Hh
+    rg.ell((0, 0.32, 0), (0.36, 0.33, 0.32), MON, 0.3, H=Hh, pivot=pv)
+    for k, (dx, dz, a) in enumerate(((-0.06, 0.05, 0.3), (0.04, 0.0, -0.2), (0.0, -0.08, 0.1))):
+        rg.ell((dx, 0.66, dz), (0.05, 0.11, 0.05), MON_D, 0.2, R=rot_z(a), H=Hh, pivot=pv)
+    for s_ in (-1, 1):                    # big round ears
+        rg.ell((s_ * 0.39, 0.33, -0.01), (0.07, 0.16, 0.15), MON, 0.25, H=Hh, pivot=pv)
+        rg.ell((s_ * 0.425, 0.33, 0.02), (0.035, 0.11, 0.1), MON_F, 0.2, H=Hh, pivot=pv)
+    # heart-shaped peach face: two eye discs + a muzzle
+    for s_ in (-1, 1):
+        rg.ell((s_ * 0.12, 0.39, 0.17), (0.15, 0.16, 0.15), MON_F, 0.25, H=Hh, pivot=pv)
+    pf = q['puff']
+    rg.ell((0, 0.18, 0.22), (0.22 + 0.05 * pf, 0.14 + 0.02 * pf, 0.15), MON_F, 0.3, H=Hh, pivot=pv)
+    for s_ in (-1, 1):
+        rg.ell((s_ * 0.04, 0.25, 0.355), (0.022, 0.016, 0.012), (110, 70, 50), 0.1, H=Hh, pivot=pv)
+        rg.ell((s_ * 0.2, 0.22, 0.29), (0.05 + 0.03 * pf, 0.035 + 0.02 * pf, 0.03), (250, 160, 160), 0.1, H=Hh, pivot=pv)
+    qq = dict(q)
+    qq['brow_h'] = q['brow_h'] - 0.01
+    face_parts(rg, Hh, pv, MON_F, [(-0.11, 0.43, 0.27), (0.11, 0.43, 0.27)], 0.085, qq, brow_col=MON_D, lid=MON_F)
+    mouth_parts(rg, Hh, pv, (0, 0.15, 0.37), q['mouth_w'] * 0.85, q['mouth'] * 0.8, q['smile'], depth=0.06,
+                surf=((0, 0.18, 0.22), (0.22 + 0.05 * pf, 0.14 + 0.02 * pf, 0.15)), teeth=False)
+    if 'leaves' in acc:          # leaves stuck in the fur after the leaf pile
+        for (dx, dy, dz, a, c) in ((-0.1, 0.66, 0.12, 0.4, (220, 150, 50)), (0.2, 0.55, 0.15, -0.6, (200, 100, 40)),
+                                   (-0.28, 0.42, 0.1, 1.0, (232, 190, 70))):
+            rg.ell((dx, dy, dz), (0.12, 0.02, 0.07), c, 0.2, R=rot_y(a) @ rot_x(-0.5), H=Hh, pivot=pv)
+    if 'muddy' in acc:           # mud splats from Bubbles' spray
+        for (dx, dy, r) in ((-0.22, 0.52, 0.06), (0.25, 0.3, 0.06), (0.2, 0.58, 0.05), (-0.27, 0.22, 0.05), (0.05, 0.63, 0.07)):
+            u = 1 - (dx / 0.36) ** 2 - ((dy - 0.32) / 0.33) ** 2
+            zz = 0.32 * math.sqrt(max(0.0, u))
+            n_ = np.array([dx / 0.36 ** 2, (dy - 0.32) / 0.33 ** 2, zz / 0.32 ** 2])
+            n_ /= np.linalg.norm(n_)
+            ang_y = math.atan2(n_[0], n_[2])
+            ang_x = -math.asin(max(-1, min(1, n_[1])))
+            rg.ell((dx, dy, zz - 0.005), (r, r * 0.8, 0.02), (112, 78, 52), 0.5, R=rot_y(ang_y) @ rot_x(ang_x), H=Hh, pivot=pv)
+        for (dx, dy) in ((-0.12, 0.6), (0.14, 0.45), (0.0, 0.3)):
+            rg.ell((dx, dy, 0.24), (0.07, 0.06, 0.04), (120, 84, 56), 0.4)
+    if 'peelhead' in acc:        # a banana peel on the head
+        from . import world3d as W3
+        for pr in W3.peel(rg.pt((0, 0.74, 0.02), Hh, pv), None, 1.5):
+            rg.out.append(pr)
+    return rg.out
+
+
+# ============================================================================ 3D-002: Tukki the toucan
+TUC = (40, 40, 52)
+TUC_W = (250, 246, 230)
+BEAK = (255, 160, 40)
+
+
+def tukki(P):
+    q = dict(BASE)
+    q.update(P)
+    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'], pivot_y=0.4)
+    fl = q['flap']
+    ph = q['walk']
+    for s_ in (-1, 1):
+        lift = max(0, math.sin(ph + (0 if s_ < 0 else math.pi))) * 0.06 * q['walk_amp']
+        rg.cap((s_ * 0.09, 0.2, 0.0), (s_ * 0.1, 0.05 + lift, 0.03), 0.025, (90, 110, 200))
+        rg.ell((s_ * 0.1, 0.03 + lift, 0.08), (0.06, 0.02, 0.08), (90, 110, 200), 0.2)
+    rg.ell((0, 0.42, -0.04), (0.24, 0.27, 0.22), TUC, 0.45)
+    rg.ell((0, 0.5, 0.1), (0.17, 0.17, 0.12), TUC_W, 0.35)
+    rg.ell((0, 0.3, -0.36), (0.09, 0.03, 0.22), TUC, 0.4, R=rot_x(0.6))         # tail
+    rg.ell((0, 0.2, -0.12), (0.1, 0.05, 0.08), (230, 60, 50), 0.3)               # red under-tail
+    for s_ in (-1, 1):
+        a = 0.25 + fl * 1.1
+        rg.ell((s_ * 0.24, 0.46 + 0.06 * fl, -0.06), (0.24, 0.06, 0.15), TUC, 0.4, R=rot_z(s_ * a))
+    Hh = rot_y(q['head_turn']) @ rot_z(q['head_roll']) @ rot_x(q['head_nod'])
+    pv = (0, 0.72, 0.02)
+    rg.ell((0, 0.06, 0), (0.2, 0.2, 0.19), TUC, 0.45, H=Hh, pivot=pv)
+    rg.ell((0, -0.02, 0.1), (0.15, 0.12, 0.1), TUC_W, 0.35, H=Hh, pivot=pv)
+    for s_ in (-1, 1):
+        rg.ell((s_ * 0.1, 0.1, 0.12), (0.075, 0.08, 0.06), (90, 200, 240), 0.3, H=Hh, pivot=pv)
+    face_parts(rg, Hh, pv, (90, 200, 240), [(-0.1, 0.11, 0.15), (0.1, 0.11, 0.15)], 0.06, q, brow_col=TUC_W)
+    o = q['mouth']
+    rg.ell((0, 0.04, 0.38), (0.085, 0.085, 0.27), BEAK, 0.55, R=rot_x(0.12), H=Hh, pivot=pv)
+    rg.ell((0, 0.0, 0.61), (0.055, 0.06, 0.07), (240, 70, 50), 0.5, H=Hh, pivot=pv)
+    rg.ell((0, 0.1, 0.24), (0.07, 0.035, 0.12), (255, 220, 70), 0.4, H=Hh, pivot=pv)
+    rg.ell((0, -0.06 - 0.08 * o, 0.33), (0.07, 0.035, 0.22), (250, 140, 30), 0.5, R=rot_x(-0.5 * o), H=Hh, pivot=pv)
+    if o > 0.2:
+        rg.ell((0, -0.03 - 0.03 * o, 0.25), (0.05, 0.03 * o, 0.12), (150, 40, 50), 0.3, H=Hh, pivot=pv)
+    if 'berry' in q['acc']:
+        rg.ell((0, -0.02, 0.62), (0.05, 0.05, 0.05), (160, 40, 160), 0.6, H=Hh, pivot=pv)
+    return rg.out
+
+
+# ============================================================================ 3D-002: Bubbles the elephant
+ELE = (150, 164, 196)
+ELE_B = (184, 196, 222)
+ELE_P = (240, 176, 196)
+
+
+def bubbles(P):
+    q = dict(BASE)
+    q.update(P)
+    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'], pivot_y=0.9)
+    ph = q['walk']
+    sit = q['sit']
+    for s_ in (-1, 1):
+        sw = math.sin(ph + (0 if s_ < 0 else math.pi)) * 0.16 * q['walk_amp']
+        lift = max(0, math.sin(ph + (0 if s_ < 0 else math.pi))) * 0.1 * q['walk_amp']
+        hip = (s_ * 0.3, 0.5, 0.0)
+        foot = (s_ * 0.32, 0.16 + lift + 0.3 * sit, sw + 0.04 + 0.45 * sit)
+        rg.cap(hip, foot, 0.19, ELE)
+        rg.ell((foot[0], foot[1] - 0.06, foot[2] + 0.03), (0.21, 0.11, 0.22), ELE, 0.2)
+        for k in (-1, 0, 1):
+            rg.ell((foot[0] + k * 0.08, foot[1] - 0.06, foot[2] + 0.22), (0.04, 0.035, 0.025), (236, 230, 220), 0.3)
+    rg.ell((0, 0.92, 0), (0.62, 0.62, 0.56), ELE, 0.3)
+    rg.ell((0, 0.84, 0.18), (0.45, 0.45, 0.4), ELE_B, 0.3)
+    rg.cap((0, 0.85, -0.52), (0, 0.55, -0.68), 0.035, ELE)
+    rg.ell((0, 0.52, -0.69), (0.05, 0.08, 0.05), (90, 90, 110), 0.1)
+    for s_, (ra, fw) in ((-1, q['armL']), (1, q['armR'])):
+        sh = np.array([s_ * 0.55, 1.15, 0.05])
+        hand = sh + _arm_dir(ra, fw, s_) * 0.42
+        rg.cap(sh, hand, 0.13, ELE)
+        rg.ell(hand, (0.14, 0.13, 0.14), ELE, 0.3)
+    Hh = rot_y(q['head_turn']) @ rot_z(q['head_roll']) @ rot_x(q['head_nod'])
+    pv = (0, 1.45, 0.08)
+    rg.ell((0, 0.25, 0), (0.48, 0.45, 0.45), ELE, 0.3, H=Hh, pivot=pv)
+    fl = q['flap']
+    for s_ in (-1, 1):                         # giant floppy ears
+        R = rot_y(s_ * (0.5 + 0.35 * fl)) @ rot_z(-s_ * 0.12)
+        rg.ell((s_ * 0.55, 0.22, -0.08), (0.42, 0.46, 0.06), ELE, 0.2, R=R, H=Hh, pivot=pv)
+        rg.ell((s_ * 0.56, 0.22, -0.04), (0.32, 0.36, 0.05), ELE_P, 0.2, R=R, H=Hh, pivot=pv)
+    face_parts(rg, Hh, pv, ELE, [(-0.2, 0.36, 0.33), (0.2, 0.36, 0.33)], 0.12, q)
+    for s_ in (-1, 1):
+        rg.ell((s_ * 0.3, 0.12, 0.34), (0.08, 0.05, 0.04), ELE_P, 0.1, H=Hh, pivot=pv)
+    # trunk: 9 segments, trunk 0 = hanging, 1 = curled up high, -0.5 = straight forward-down
+    tr = q['trunk']
+    p_ = np.array([0, 0.16, 0.4])
+    d = np.array([0, -0.55, 0.85])
+    d /= np.linalg.norm(d)
+    pts = [p_]
+    for k in range(10):
+        ang = (-0.16 + 0.42 * tr) * (1 + 0.1 * k * max(0, tr))
+        d = rot_x(-ang) @ d
+        p_ = p_ + d * 0.1
+        pts.append(p_)
+    for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        rg.cap(a, b, 0.12 - 0.007 * k, ELE, 0.25, H=Hh, pivot=pv)
+    rg.ell(pts[-1] + d * 0.02, (0.065, 0.065, 0.05), ELE_B, 0.2, R=np.eye(3), H=Hh, pivot=pv)
+    mouth_parts(rg, Hh, pv, (0, 0.0, 0.36), q['mouth_w'] * 0.9, q['mouth'], q['smile'], depth=0.07,
+                surf=((0, 0.25, 0), (0.48, 0.45, 0.45)), teeth=False)
+    if 'bananaT' in q['acc']:
+        from . import world3d as W3
+        for pr in W3.banana(rg.pt(pts[-1] + np.array([0, -0.05, 0.05]), Hh, pv), rot_z(0.3), 1.0):
+            rg.out.append(pr)
+    if 'squash' in q['acc']:     # a yellow squash (looks like a banana from far away!)
+        from . import world3d as W3
+        for pr in W3.banana(rg.pt(pts[-1] + np.array([0, -0.06, 0.05]), Hh, pv), rot_z(0.3), 1.0, ripe=(240, 190, 50)):
+            rg.out.append(pr)
+    return rg.out
+
+
+# ============================================================================ 3D-002: Slo the sloth
+SLO = (176, 146, 108)
+SLO_D = (120, 92, 66)
+SLO_F = (238, 222, 190)
+
+
+def slo(P):
+    """hang = 1 -> hangs upside down by the feet (feet at the origin, head down); otherwise feet on the ground"""
+    q = dict(BASE)
+    q.update(P)
+    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'] + math.pi * q['hang'], pivot_y=0.0)
+    for s_ in (-1, 1):
+        hip = (s_ * 0.13, 0.28, 0.0)
+        foot = (s_ * 0.17, 0.04, 0.04)
+        rg.cap(hip, foot, 0.075, SLO)
+        for k in (-1, 0, 1):
+            rg.cap(foot, (foot[0] + k * 0.035, foot[1] - 0.07, foot[2] + 0.05), 0.016, SLO_F, 0.2)
+    rg.ell((0, 0.5, 0), (0.27, 0.36, 0.24), SLO, 0.15)
+    for k in range(7):                        # shaggy fur tufts
+        a = k * 0.9
+        rg.ell((math.cos(a) * 0.22, 0.42 + 0.05 * (k % 3), math.sin(a) * 0.18), (0.08, 0.12, 0.06), SLO_D if k % 2 else SLO, 0.1)
+    rg.ell((0, 0.5, 0.12), (0.18, 0.24, 0.13), (200, 176, 140), 0.15)
+    for s_, (ra, fw) in ((-1, q['armL']), (1, q['armR'])):
+        sh = np.array([s_ * 0.23, 0.74, 0.0])
+        dv = _arm_dir(ra, fw, s_)
+        hand = sh + dv * 0.62
+        rg.cap(sh, hand, 0.06, SLO)
+        for k in (-1, 0, 1):
+            tip = hand + dv * 0.1 + np.array([k * 0.03, 0, 0.03])
+            rg.cap(hand, tip, 0.016, SLO_F, 0.2)
+        _hand_item(rg, hand, q['acc'], 'L' if s_ < 0 else 'R')
+    Hh = rot_y(q['head_turn']) @ rot_z(q['head_roll'] + math.pi * q['hang']) @ rot_x(q['head_nod'])
+    pv = (0, 1.03, 0.02)
+    rg.ell((0, 0.0, 0), (0.27, 0.25, 0.25), SLO, 0.2, H=Hh, pivot=pv)
+    pf = q['puff']
+    rg.ell((0, -0.03, 0.13), (0.23 + 0.06 * pf, 0.18, 0.16 + 0.02 * pf), SLO_F, 0.25, H=Hh, pivot=pv)
+    for s_ in (-1, 1):                        # the dark eye stripes
+        rg.ell((s_ * 0.11, 0.0, 0.235), (0.1, 0.055, 0.04), (110, 80, 58), 0.15, R=rot_z(s_ * 0.35), H=Hh, pivot=pv)
+        if pf > 0.05:
+            rg.ell((s_ * 0.16, -0.12, 0.22), (0.07 * pf, 0.06 * pf, 0.05 * pf), SLO_F, 0.3, H=Hh, pivot=pv)
+    face_parts(rg, Hh, pv, (110, 80, 58), [(-0.105, 0.01, 0.25), (0.105, 0.01, 0.25)], 0.06, q, brow_col=SLO_D)
+    rg.ell((0, -0.08, 0.31), (0.05, 0.035, 0.03), (60, 44, 36), 0.4, H=Hh, pivot=pv)
+    mouth_parts(rg, Hh, pv, (0, -0.14, 0.28), q['mouth_w'] * 0.75, q['mouth'], q['smile'], depth=0.05,
+                surf=((0, -0.03, 0.13), (0.23 + 0.06 * pf, 0.18, 0.16 + 0.02 * pf)), teeth=False)
+    if 'leaves' in q['acc']:     # camouflage on the head too: only the eyes peek out between the leaves
+        for (dx, dy, dz, a) in ((-0.17, 0.2, 0.2, 0.5), (0.17, 0.21, 0.2, -0.5), (0.0, 0.27, 0.12, 0.0), (0.0, -0.17, 0.3, 0.1),
+                                (-0.2, -0.12, 0.26, -0.6), (0.2, -0.12, 0.26, 0.6)):
+            rg.ell((dx, dy, dz), (0.2, 0.1, 0.03), (86, 172, 70) if dx <= 0 else (74, 156, 64), 0.2, R=rot_z(a), H=Hh, pivot=pv)
+    if 'leaves' in q['acc']:     # camouflage: big leaves in front of the body, the face just peeking out
+        for (dx, dy, dz, a) in ((-0.15, 0.55, 0.3, 0.6), (0.15, 0.5, 0.3, -0.5), (0.0, 0.32, 0.3, 0.1), (-0.25, 0.75, 0.22, 1.1),
+                                (0.26, 0.78, 0.22, -1.0), (0.0, 0.7, 0.32, 0.0)):
+            rg.ell((dx, dy, dz), (0.22, 0.13, 0.03), (80, 164, 66) if a > 0 else (96, 182, 78), 0.2, R=rot_z(a))
+    return rg.out
+
+
+BUILDERS = dict(pudding=pudding, hopper=hopper, zuzu=zuzu, momo=momo, tukki=tukki, bubbles=bubbles, slo=slo)
 # head height (m, above y) used by the camera and QA for framing
-HEAD = dict(pudding=1.62, hopper=0.5, zuzu=0.25)
-SIZE = dict(pudding=1.0, hopper=0.35, zuzu=0.25)       # body radius for shadows / framing
+HEAD = dict(pudding=1.62, hopper=0.5, zuzu=0.25, momo=1.2, tukki=0.82, bubbles=1.75, slo=1.15)
+HANG_HEAD = dict(slo=-1.03, momo=-0.06)      # head centre relative to y when hanging upside down
+SIZE = dict(pudding=1.0, hopper=0.35, zuzu=0.25, momo=0.5, tukki=0.4, bubbles=1.0, slo=0.42)       # body radius for shadows / framing
