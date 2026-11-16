@@ -5,6 +5,17 @@ You make **family-friendly 2D cartoon episodes** (simple, funny, no dialogue) fo
 "nayi video apni marzi se". You write the script, render the video and hand back the MP4 + thumbnail.
 Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to do manual/technical steps.
 
+## FORMAT: 2D or 3D? (owner's decision 2026-11-16 - read this FIRST)
+Both formats live in this repo. The owner's prompt decides:
+- "3D" / "3d video" / "3D wali" -> **3D** (`engine3d/`, the round clay-toy look, locked 3D cast in `engine3d/cast3d.py`).
+- "2D" / "2d video" / "2D wali" -> **2D** (`engine/`, everything below).
+- **Nothing said -> 3D is the DEFAULT** (the owner's new main format). If the prompt is truly unclear, ask ONE short question.
+Rules for BOTH formats: the same hook / retention / story / anti-repetition / music library / subscribe / YouTube package / publish
+rules below; 4-6 min; a NEW location (and opening) every story; characters always fully in frame (face close-ups for reactions);
+big clear expressions (eyes open, no endless blinking; shock = huge eyes + tiny pupils + jaw drop); a clear story told by
+actions + picture thought-bubbles (the goal is always visible); rapid action where the story needs it, ~1 s reaction holds after
+every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
+
 ## QUICK START (every new chat)
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
@@ -19,9 +30,9 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
    OPENINGS, commit + push (never `out/`), reply with the link + package.
 
 ## Fixed requirements (do not compromise)
-- 1920x1080, 30 fps, 16:9 (YouTube long format). **Length: DEFAULT = MORE THAN 8 MIN, ALWAYS (owner's standing rule).**
-  Every story idea and every video must be **over 8:00 (aim 8:20–9:30)** even when the owner does not mention a duration.
-  Only if the owner explicitly asks for a longer length, follow that. Never make anything shorter than 8 min.
+- 1920x1080, 30 fps, 16:9 (YouTube long format). **Length: 4:00 - 6:00 (owner's standing rule since 2026-11-16, replaces the old
+  8-min rule):** fewer, stronger minutes - quality over length. Every story idea and every video (2D AND 3D) is between 4:00 and 6:00.
+  Only if the owner explicitly asks for another length, follow that.
 - Characters are LOCKED (engine/cast.py) — never redesign them unless the owner asks. Locations change every episode.
 - Every action must be logical (see "Animation logic" below) — no walking on water, no passing through trees.
 - Funny, clear, engaging story a 4–8 year-old understands **without dialogue** (no voices, no subtitles
@@ -99,12 +110,12 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 - **Lighting v2 (owner approved, EP012+):** set `s.lighting = True` right after `Story(...)` in every new episode (body shading,
   long soft shadows away from the sun, warm sun glow / cool moonlight). Do NOT turn on `s.depth_blur` (slow renders).
 - **SUBSCRIBE in EVERY video (owner's wish, updated again before EP013) - THREE times:**
-  1) **Middle of the video** (around the halfway point, e.g. ~4:00 of 8:20): `s.subscribe(t, '<main character>')` - small funny
+  1) **Middle of the video** (around the halfway point, e.g. ~2:30 of 5:00): `s.subscribe(t, '<main character>')` - small funny
      pop-up from the bottom (6.6 s, bottom-right; character waves, hand clicks SUBSCRIBE -> SUBSCRIBED, bell rings). Pick a calm
      moment so it never covers a face or important action.
   2) **During the final dance party / ending:** the same small pop-up again, `s.subscribe(t, ...)`, while everybody dances.
   3) **Very end:** after "The End" (~5.5 s), `s.subscribe_full(t, ...)` = 3 s FULL-SCREEN subscribe animation; the video ends there.
-- **Long videos (8+ min) must stay engaging the whole time:** 55–80 beats; 5–7 locations; a new mini-goal, twist, gag or
+- **Videos (4-6 min) must stay engaging the whole time:** 35–60 beats; 2–5 locations (fewer, clearer); a new mini-goal, twist, gag or
   new place every 20–30 s; a running gag that pays off at the end; rising stakes; biggest laugh
   in the last quarter; never let the same shot/action run longer than ~5 s. Tell the story visually
   (actions, faces, props — no dialogue needed).

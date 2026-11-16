@@ -3,7 +3,7 @@
   python -m engine.qa stories/epNNN_x.py                 # story checks (+ the YouTube package if out/<name>/youtube.md exists)
 
 Prints PROBLEMS (fix them) and WARNINGS (look at them). Checks:
-  story   : length >= 8:00, lighting + music_fx on, 3 subscribe moments, opening location not used before (docs/OPENINGS.md),
+  story   : length 4:00-6:00 (owner's rule since 2026-11-16), lighting + music_fx on, 3 subscribe moments, opening location not used before (docs/OPENINGS.md),
             library music planned (s.music_lib), framing (characters in shot) + logic (water / solid objects), music changes at least every 40 s, no track more than
             2x, plain 'happy'/'adventure' only with a variation, end dance <= 30 s, main characters' eyes mostly OPEN
             (closed/sleepy/squint eyes max ~20 % of their screen time), plain `run` max 8x per character.
@@ -24,8 +24,8 @@ def _load(path):
 
 def story_checks(s, path):
     P, W = [], []
-    if s.duration < 480:
-        P.append('video is %.0f s - must be at least 8:00 (aim 8:20-9:30)' % s.duration)
+    if s.duration < 240 or s.duration > 375:
+        P.append('video is %.0f s - must be 4:00-6:00 (owner rule since 2026-11-16)' % s.duration)
     if not getattr(s, 'lighting', False):
         P.append('s.lighting = True is missing')
     if not getattr(s, 'eyes_open', False):
