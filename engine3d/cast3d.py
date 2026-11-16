@@ -58,12 +58,18 @@ def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None):
         dvec = dvec / np.linalg.norm(dvec)
         pc = e + dvec * re * 0.62
         pr = re * 0.5 * pup
-        rg.ell(pc, (pr, pr * 1.1, pr), DARK, 0.9, H=H, pivot=pv)
-        rg.ell(pc + np.array([-0.22, 0.25, 0.42]) * re, (re * 0.14 * min(1.2, pup + 0.2),) * 3, WHITE, 0, H=H, pivot=pv, emit=True)
+        if blink < 0.6:            # closed eyes: no pupil poking through the lid (fix: 'asleep' looked awake)
+            pc = e + dvec * re * 0.55
+            rg.ell(pc, (pr, pr * 1.1, pr * 0.8), DARK, 0.9, H=H, pivot=pv)
+            rg.ell(pc + np.array([-0.22, 0.25, 0.38]) * re, (re * 0.14 * min(1.2, pup + 0.2),) * 3, WHITE, 0, H=H, pivot=pv, emit=True)
         a = brow * 0.45 * side
         n = (math.sin(a), math.cos(a), 0.0)
         k = 0.92 - 1.05 * blink - 0.15 * max(0, brow) - 0.12 * max(0, -brow)
+        if blink > 0.85:
+            k = -1.1               # fully closed lid
         rg.ell(e, (re * 1.07,) * 3, lid, 0.2, H=H, pivot=pv, clip=(n, k))
+        if blink > 0.85:           # sleepy lash line
+            rg.cap(e + np.array([-re * 0.6, -re * 0.05, re * 0.95]), e + np.array([re * 0.6, -re * 0.05, re * 0.95]), re * 0.07, DARK, 0.1, H=H, pivot=pv)
         if squint > 0.02:
             rg.ell(e, (re * 1.06,) * 3, lid, 0.2, H=H, pivot=pv, clip=((0, -1, 0), 0.95 - 0.75 * squint))
         bc = e + np.array([0, re * 1.0 + brow_h, re * 0.55])

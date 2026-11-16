@@ -93,6 +93,10 @@ every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
   opening - check `docs/OPENINGS.md` (one row per episode, add yours). Later scenes may visit familiar kinds of places.
 - **Scene-to-scene change (EP022+):** every new location also changes the music (new mood/lead/drums), the sound ambience and the
   way characters move. Something visibly new every 20-30 s.
+- **3D HOOK (owner's wish 2026-11-16):** frame 1 = an ACTION that raises a QUESTION (e.g. the hero falls out of a tree holding
+  something - why? what happens next?). The first minute = action after action, never calm. Logic always: no path through
+  trees/canopies/rocks (bend the path), sleeping = eyes fully closed.
+- **End dance only when it fits the story (owner 2026-11-16)** - a relevant ending beats a forced dance.
 - **Final dance max ~30 s (EP022+):** the dance party at the end stays (with the subscribe pop-up), but no character dances longer
   than 30 s there - end on the last gag/laugh, The End card, full-screen subscribe.
 - **EYES BIG + OPEN, clear expressions (EP022+):** set `s.eyes_open = True` - squint/closed eyes ('happy', 'closed', 'sleepy')
