@@ -495,6 +495,22 @@ def bassoon(f, d, g=1.0):
     return s * env * 0.16 * g
 
 
+def oboe(f, d, g=1.0):
+    """3D-003: nasal, cheeky double-reed (oboe) - bright odd/even harmonics with a reedy buzz"""
+    t = tt(d)
+    ph = 2 * np.pi * f * t * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * t))
+    s = 0.6 * np.sin(ph) + 0.9 * np.sin(2 * ph) + 0.7 * np.sin(3 * ph) + 0.45 * np.sin(4 * ph) + 0.3 * np.sin(5 * ph)
+    s = bp(s, 300, 3800)
+    env = np.minimum(1, t * 25) * np.minimum(1, np.maximum(0, d - t) * 12)
+    return s * env * 0.12 * g
+
+
+def dig_scrape(g=1.0):
+    """3D-003 drum voice: a short shovel-in-dirt scrape"""
+    t = tt(0.12)
+    return bp(noise(len(t)), 600, 3200) * np.exp(-t * 28) * (0.6 + 0.4 * np.sin(2 * np.pi * 90 * t)) * 0.35 * g
+
+
 def taiko(f=70):
     t = tt(0.6)
     fr = f * (1 + 0.5 * np.exp(-t * 18))
@@ -540,6 +556,7 @@ MOODS = {
     # EP021: calypso coast (penny whistle + congas/claves) and the deep sea (glass bells + slow ocean swell)
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
     'sleepy':    dict(bpm=86, key=60, scale='major', lead='kalimba', drums='pillow', chords=[0, 5, 3, 4], bass='pizzbass', gain=0.95),
+    'burrow':    dict(bpm=108, key=57, scale='dorian', lead='oboe', drums='dig', chords=[0, 5, 3, 7], bass='pizzbass', gain=1.0),
     'junglejam': dict(bpm=116, key=62, scale='mixolydian', lead='balafon', drums='djembe', chords=[0, 10, 5, 0], bass='pizzbass', gain=1.0),
     'skyward':   dict(bpm=104, key=64, scale='lydian', lead='panpipe', drums='wingbeat', chords=[0, 2, 5, 4], bass='pizzbass', gain=1.0),
     'stripes':   dict(bpm=112, key=62, scale='mixolydian', lead='sitar', drums='tabla', chords=[0, 5, 3, 0], bass='pizzbass', gain=1.0),
@@ -759,6 +776,15 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'dig':
+            # 3D-003 burrow groove: low tom on 1+3, woodblock offbeats, shovel scrapes on 2+4, tambourine on the 'and' of 4
+            if bb in (0, 2):
+                mx.add(djembe('bass'), t, 0.8 * g, 0.0)
+            mx.add(woodblock(900 if bb % 2 else 1200), t + beat * 0.5, 0.7 * g, 0.3 if bb % 2 else -0.3)
+            if bb in (1, 3):
+                mx.add(dig_scrape(), t, 0.9 * g, -0.15)
+            if bb == 3:
+                mx.add(tambourine(), t + beat * 0.5, 0.35 * g, 0.25)
         elif dr == 'djembe':
             # 3D-002: jungle djembe groove - bass on 1 and the 'a' of 2, open tones, slaps on 2 and 4, shaker 16ths
             if bb == 0:
@@ -958,6 +984,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             elif lead == 'uke':
                 mx.add(uke(note(m), dur), t, 1.0 * g, -0.1)
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
+            elif lead == 'oboe':
+                mx.add(oboe(note(m + 12), max(0.16, ln * beat * 0.85)), t, 1.0 * g, 0.05)
             elif lead == 'balafon':
                 mx.add(balafon(note(m + 12), max(0.4, dur)), t, 1.0 * g, -0.1)
                 if ln >= 1:
@@ -994,7 +1022,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
 MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
-               'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid', 'discoparty': 'party', 'stripes': 'mid', 'skyward': 'mid', 'junglejam': 'mid', 'sleepy': 'calm',
+               'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid', 'discoparty': 'party', 'stripes': 'mid', 'skyward': 'mid', 'junglejam': 'mid', 'burrow': 'mid', 'sleepy': 'calm',
                'sleepy': 'calm', 'sad': 'calm', 'dreamy': 'calm', 'deepsea': 'calm', 'bossa': 'calm', 'cave': 'calm',
                'sneaky': 'sneak', 'tension': 'sneak'}
 
@@ -1812,6 +1840,64 @@ def sfx_sound(name):
         t = tt(0.5)
         x = lp(noise(len(t)), 700) * np.sin(np.pi * t / 0.5) ** 2 * 0.5 + bp(noise(len(t)), 3000, 8000) * np.sin(np.pi * t / 0.5) * 0.08
         return x
+    if n == 'dirtburst':
+        # 3D-003 signature: the mole bursting out of the ground - deep thud + crumbly dirt spray + a little 'pomf'
+        t = tt(0.8)
+        x = np.sin(2 * np.pi * np.cumsum(70 + 80 * np.exp(-t * 14)) / SR) * np.exp(-t * 7) * 0.8
+        x += bp(noise(len(t)), 300, 2500) * np.exp(-t * 4) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 23 * t))) * 0.45
+        x += np.sin(2 * np.pi * 520 * t) * np.exp(-t * 30) * 0.2
+        return x * 0.55
+    if n == 'dizzy':
+        # cartoon dizzy: little birds tweeting in a circle
+        out = np.zeros(int(1.3 * SR))
+        for k in range(6):
+            t = tt(0.12)
+            f = 2600 + 500 * np.sin(np.pi * t / 0.12) + 300 * (k % 2)
+            x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.12)
+            i = int(k * 0.2 * SR)
+            out[i:i + len(x)] += x * (0.6 + 0.4 * math.sin(k * 1.3))
+        return out * 0.18
+    if n == 'drain':
+        # bath water gurgling down a hole
+        t = tt(1.6)
+        x = np.zeros(len(t))
+        for k in range(14):
+            st = int((0.05 + k * 0.1 + 0.03 * math.sin(k * 7)) * SR)
+            tb = tt(0.09)
+            fb = (300 + 250 * (k % 3)) * (1 + 1.5 * tb / 0.09)
+            b_ = np.sin(2 * np.pi * np.cumsum(fb) / SR) * np.exp(-tb * 30)
+            x[st:st + len(b_)] += b_[:max(0, min(len(b_), len(x) - st))]
+        x += lp(noise(len(t)), 500) * np.sin(np.pi * t / 1.6) * 0.3
+        return x * 0.35
+    if n == 'dig':
+        # fast digging: 6 quick dirt scrapes
+        out = np.zeros(int(0.9 * SR))
+        for k in range(6):
+            x = dig_scrape(1.0) * 2.2
+            i = int(k * 0.14 * SR)
+            out[i:i + len(x)] += x
+        return out * 0.7
+    if n == 'snicker':
+        # sly fox snicker 'heh-heh-heh'
+        out = np.zeros(int(0.8 * SR))
+        for k in range(4):
+            t = tt(0.1)
+            x = bp(noise(len(t)), 700, 2400) * np.sin(np.pi * t / 0.1) * 0.8 + np.sin(2 * np.pi * 260 * t) * np.sin(np.pi * t / 0.1) * 0.3
+            i = int(k * 0.16 * SR)
+            out[i:i + len(x)] += x
+        return out * 0.35
+    if n == 'clink':
+        t = tt(0.6)
+        return (np.sin(2 * np.pi * 2900 * t) + 0.6 * np.sin(2 * np.pi * 4100 * t)) * np.exp(-t * 9) * 0.22
+    if n == 'sip':
+        t = tt(0.5)
+        return bp(noise(len(t)), 1500, 6000) * np.sin(np.pi * t / 0.5) ** 2 * 0.25
+    if n == 'whee':
+        # sliding down a long slide: rising-falling slide whistle + rumble
+        t = tt(1.6)
+        f = 700 + 500 * np.sin(np.pi * t / 1.6)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5 + lp(noise(len(t)), 300) * 0.3
+        return x * np.sin(np.pi * t / 1.6) * 0.3
     if n == 'monkeycall':
         # 3D-002 signature: monkey 'ook-ook-AAH!' (three hoots, the last one high)
         out = np.zeros(int(0.85 * SR))
@@ -2150,7 +2236,8 @@ SFX_NAMES = ['boing', 'whoosh', 'whoosh_up', 'whoosh_down', 'pop', 'splash', 'cr
              'stripezip', 'netswish', 'gluesplat',
              'goosehonk', 'peep', 'eggcrack', 'wingwhoosh',
              'ribbit', 'yawn', 'shh', 'ropecreak',
-             'monkeycall', 'gasp', 'grumble', 'hmm', 'toucan', 'munch', 'vinesnap', 'leafburst', 'slowmo']
+             'monkeycall', 'gasp', 'grumble', 'hmm', 'toucan', 'munch', 'vinesnap', 'leafburst', 'slowmo',
+             'dirtburst', 'dizzy', 'drain', 'dig', 'snicker', 'clink', 'sip', 'whee']
 
 
 def build_audio(story, path):

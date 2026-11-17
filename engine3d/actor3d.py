@@ -215,8 +215,8 @@ class Actor3D:
         amp = 0.0
         for (a, b, style) in self.walks:
             if a <= t < b:
-                amp = {'walk': 1.0, 'waddle': 1.0, 'tiptoe': 0.5, 'run': 1.4, 'stomp': 1.2}.get(style, 1.0)
-                per = {'walk': 0.8, 'waddle': 0.9, 'tiptoe': 1.1, 'run': 0.42, 'stomp': 0.7}.get(style, 0.8)
+                amp = {'walk': 1.0, 'waddle': 1.0, 'tiptoe': 0.5, 'run': 1.4, 'stomp': 1.2, 'hop': 0.35, 'sneak': 0.8, 'scurry': 0.8, 'stroll': 1.0, 'dash': 1.5}.get(style, 1.0)
+                per = {'walk': 0.8, 'waddle': 0.9, 'tiptoe': 1.1, 'run': 0.42, 'stomp': 0.7, 'hop': 0.46, 'sneak': 1.3, 'scurry': 0.3, 'stroll': 0.75, 'dash': 0.36}.get(style, 0.8)
                 q['walk'] = (t - a) * 2 * math.pi / per
                 q['walk_amp'] = amp
                 q['squash'] *= 1 + 0.035 * math.sin(q['walk'] * 2) * amp
@@ -228,6 +228,24 @@ class Actor3D:
                 if style == 'run':
                     q['lean'] += 0.15
                 if style == 'stomp':
+                    q['y'] += 0.05 * abs(math.sin(q['walk']))
+                # 3D-003 styles: smoother, with body bob
+                if style == 'hop':           # bunny hops: both feet together, squash on landing, stretch in the air
+                    u = ((t - a) / per) % 1.0
+                    q['y'] += 0.26 * math.sin(math.pi * u)
+                    q['squash'] *= 1.0 + 0.12 * math.cos(2 * math.pi * u) * (1 if u > 0.15 and u < 0.85 else -1) * 0.6
+                    q['lean'] += 0.18 * math.sin(math.pi * u)
+                    q['walk'] = 0.0
+                if style == 'stroll' or style == 'walk_b':
+                    q['y'] += 0.03 * abs(math.sin(q['walk']))
+                if style == 'sneak':         # long careful steps, crouched forward
+                    q['lean'] += 0.3
+                    q['y'] += 0.03 * abs(math.sin(q['walk']))
+                if style == 'scurry':
+                    q['y'] += 0.025 * abs(math.sin(q['walk']))
+                    q['lean'] += 0.1
+                if style == 'dash':
+                    q['lean'] += 0.28
                     q['y'] += 0.05 * abs(math.sin(q['walk']))
         for (a, b, ch, amp_, f) in self.osc:
             if a <= t < b:

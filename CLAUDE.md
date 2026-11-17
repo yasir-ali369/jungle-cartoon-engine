@@ -7,7 +7,9 @@ Reply to the owner in **Roman Urdu**, short and friendly. Never ask the owner to
 
 ## FORMAT: 2D or 3D? (owner's decision 2026-11-16 - read this FIRST)
 Both formats live in this repo. The owner's prompt decides:
-- "3D" / "3d video" / "3D wali" -> **3D** (`engine3d/`, the round clay-toy look, locked 3D cast in `engine3d/cast3d.py`).
+- "3D" / "3d video" / "3D wali" -> **3D** (`engine3d/`, the round clay-toy look, locked 3D cast in `engine3d/cast3d.py` +
+  `engine3d/cast3d_b.py` = the 2nd generation with real fingers, teeth + tongue, irises, sharp round-cone shapes - build every NEW
+  character this way; if the owner sends a reference image, model the character on it). Template for new 3D episodes: ep3d003.
 - "2D" / "2d video" / "2D wali" -> **2D** (`engine/`, everything below).
 - **Nothing said -> 3D is the DEFAULT** (the owner's new main format). If the prompt is truly unclear, ask ONE short question.
 - **3D workflow:** read `docs/STORY_GUIDE_3D.md`, copy the structure of `stories3d/ep3d001_just_one_nap.py`, then

@@ -42,3 +42,18 @@ blinn spec, rim light, sky gradient + distance fog. ~1.3 s per 1440x810 frame (u
 - Hanging characters: use 'fixed' shots for the faces or the 'hang' channel (camera frames the head correctly).
 - Look at a 9-frame sheet of EVERY minute before rendering: blocked views (a big elephant between camera and hero), faces turned
   away and props in front of the camera are the most common mistakes.
+
+## 3D-003 generation (keep for every new character)
+- engine3d/cast3d_b.py: benny (rabbit), ember (fox), digby (mole) = the new standard: `hand()` with real fingers (modes via acc
+  'pointR', 'fistR', 'thumbR', 'openR'), `mouth2()` (teeth row + tongue inside), coloured irises (`face_parts(..., iris=)`),
+  `taper()` = ROUND CONE primitive (Cap(..., r2=...)) for snouts, ears, claws, tails - smooth, no rings.
+- Owner reference images: build the character from the image (colours, proportions, signature items) in our round-cone style.
+- Walk styles (actor3d): 'hop' (bunny), 'sneak', 'dash', 'scurry', 'stroll' + natural arm swing in the new builders.
+- engine3d/burrow3d.py: underground kit (dirt_wall ring, roots, lanterns, armchair, table, teapot, carrot_cake, bed, bathtub,
+  stove, cupboard, round_door, frame_pic, hole, dirt_spray, mound, worm_glow, tunnel, stones, fireplace, slide).
+- Underground rooms: build the dirt wall as a FULL ring (0..350 deg) and set `s.cam_bounds` so the auto camera stays inside.
+- `s.cam_face = True`: shot 'ang' is relative to the facing of the first actor (ang=0 = we see the face). `s.cam_face_off`
+  windows for side-view sets (tunnels), with ~38 deg 3/4 views.
+- Lying poses look bad (spider legs): falls end SITTING (sit=1) + dizzy; use 'fixed' cameras for jumps, slides and pile-ups.
+- Helpers in ep3d003: X() expression+sound, ffall() fast fall with landing sound, dizzy() spinning head + crossed eyes + birds,
+  pop_up()/sink() for a digging character.

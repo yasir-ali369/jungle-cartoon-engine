@@ -172,14 +172,28 @@ class Story3D:
         if kind == 'wide':
             dist = max(dist, kw.get('min_dist', 8.0))
         if on and kind in ('close', 'medium'):
-            mins = {'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
+            mins = {'benny': 2.6, 'ember': 2.7, 'digby': 2.5, 'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
             dist = max(dist, max(mins.get(self.actors[n].kind, 2.0) for n in on) * (1.0 if kind == 'close' else 1.35) * kw.get('zoom', 1.0))
         ang = math.radians(kw.get('ang', 0.0))
+        if getattr(self, 'cam_face', False) and on and not any(a_ <= t < b_ for (a_, b_) in getattr(self, 'cam_face_off', ())):
+            ang += self.actors[on[0]].pose(t0 + 0.3)['yaw']
         elev = kw.get('elev', 0.18)
         d = np.array([math.sin(ang), elev, math.cos(ang)])
         d /= np.linalg.norm(d)
         pos = c + d * dist
         pos[1] = max(pos[1], 0.25)
+        # keep the camera inside a round room (underground sets): pull it in along the view line
+        for (b0, b1, bx, bz, bR) in getattr(self, 'cam_bounds', ()):
+            if b0 <= t < b1 and math.hypot(pos[0] - bx, pos[2] - bz) > bR:
+                lo_, hi_ = 0.0, 1.0
+                for _ in range(20):
+                    mid = (lo_ + hi_) / 2
+                    pm = c + (pos - c) * mid
+                    if math.hypot(pm[0] - bx, pm[2] - bz) > bR:
+                        hi_ = mid
+                    else:
+                        lo_ = mid
+                pos = c + (pos - c) * max(0.35, lo_)
         return R3.Camera(pos, c, fov)
 
     def project(self, cam, p, W, H):

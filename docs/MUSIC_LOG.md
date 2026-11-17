@@ -12,3 +12,4 @@ Which YouTube Audio Library tracks each episode used (engine.musiclib avoids the
 | ep028 | summer_thyme, travelling_light, lace_tablecloths, stick_with_it, glass_chinchilla, sol_en_mi_cara |
 | ep3d001_just_one_nap | goofy_gubbins, fireflies, redding_rainbow |
 | ep3d002_banana_thief | toys_are_us, sneaky_spelunking, carousel_canoodle |
+| ep3d003_holes_in_my_house | pajama_party |

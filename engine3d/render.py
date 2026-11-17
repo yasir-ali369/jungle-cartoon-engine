@@ -47,16 +47,21 @@ class Ell:
 
 
 class Cap:
-    __slots__ = ('a', 'b', 'r', 'col', 'spec', 'c', 'rad')
+    """capsule; with r2 given = ROUND CONE (radius r at a, r2 at b) - smooth tapers for snouts, ears, claws (3D-003)"""
+    __slots__ = ('a', 'b', 'r', 'r2', 'col', 'spec', 'c', 'rad')
 
-    def __init__(self, a, b, r, col, spec=0.2):
+    def __init__(self, a, b, r, col, spec=0.2, r2=None):
         self.a = np.asarray(a, float)
         self.b = np.asarray(b, float)
         self.r = float(r)
+        self.r2 = None if r2 is None or abs(r2 - r) < 1e-6 else float(r2)
+        if self.r2 is not None and abs(self.r - self.r2) >= np.linalg.norm(self.b - self.a) * 0.98:
+            self.r2 = None
+            self.r = max(r, r2)
         self.col = lin(col)
         self.spec = spec
         self.c = (self.a + self.b) / 2
-        self.rad = np.linalg.norm(self.b - self.a) / 2 + self.r
+        self.rad = np.linalg.norm(self.b - self.a) / 2 + max(self.r, self.r2 or 0.0)
 
 
 class Camera:
@@ -158,6 +163,46 @@ class Renderer:
                     continue
                 pl = o + dl * t[..., None]
                 nw = nrm(pl[ok] @ Mi)
+            elif p.r2 is not None:            # round cone (iq's analytic intersection)
+                ra, rb = p.r, p.r2
+                ba = p.b - p.a
+                oa = O - p.a
+                ob = O - p.b
+                rr = ra - rb
+                m0 = ba @ ba
+                m1 = ba @ oa
+                m2 = d @ ba
+                m3 = d @ oa
+                m5 = oa @ oa
+                m6 = d @ ob
+                m7 = ob @ ob
+                d2 = m0 - rr * rr
+                k2 = d2 - m2 * m2
+                k1 = d2 * m3 - m1 * m2 + m2 * rr * ra
+                k0 = d2 * m5 - m1 * m1 + m1 * rr * ra * 2.0 - m0 * ra * ra
+                h = k1 * k1 - k0 * k2
+                okb = h > 0
+                tb = (-np.sqrt(np.where(okb, h, 0)) - k1) / np.where(np.abs(k2) < 1e-12, 1e-12, k2)
+                yb = m1 - ra * rr + tb * m2
+                body = okb & (yb > 0) & (yb < d2)
+                h1 = m3 * m3 - m5 + ra * ra
+                h2 = m6 * m6 - m7 + rb * rb
+                t1 = np.where(h1 > 0, -m3 - np.sqrt(np.maximum(h1, 0)), 1e9)
+                t2 = np.where(h2 > 0, -m6 - np.sqrt(np.maximum(h2, 0)), 1e9)
+                use2 = t2 < t1
+                tc = np.where(use2, t2, t1)
+                t = np.where(body, tb, tc)
+                ok = (t > 0.01) & (t < 1e8)
+                zc = Z[y0:y1, x0:x1]
+                ok &= t < zc
+                if not ok.any():
+                    continue
+                dd = d[ok]
+                tt_ = t[ok][:, None]
+                bo = body[ok]
+                nb = d2 * (oa + tt_ * dd) - ba[None, :] * yb[ok][:, None]
+                nc = np.where(use2[ok][:, None], (ob + tt_ * dd) / rb, (oa + tt_ * dd) / ra)
+                nw = nrm(np.where(bo[:, None], nb, nc))
             else:
                 ba = p.b - p.a
                 oa = O - p.a

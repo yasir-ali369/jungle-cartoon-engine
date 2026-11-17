@@ -34,3 +34,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | ep028 | giant nest tree on a snowy-mountain ledge at sunrise - eggs cracking in the nests |
 | 3D-001 | (3D) jungle glade with a striped hammock between two trees - a yawning hippo |
 | 3D-002 | (3D) mid-air vine swing in a vine grove - a monkey peels the last banana, the vine snaps, he falls into a leaf pile |
+| 3D-003 | (3D) cosy underground rabbit burrow (armchair, tea, lanterns, roots) - the floor bulges and explodes under the rabbit |

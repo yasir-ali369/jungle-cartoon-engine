@@ -42,12 +42,12 @@ class Rig:
         Hm = H if H is not None else np.eye(3)
         self.out.append(Ell(self.pt(c, H, pivot), self.A @ Hm @ Mloc, col, spec, clip, emit))
 
-    def cap(self, a, b, r, col, spec=0.2, H=None, pivot=(0, 0, 0)):
+    def cap(self, a, b, r, col, spec=0.2, H=None, pivot=(0, 0, 0), r2=None):
         sc = float(np.cbrt(abs(np.linalg.det(self.A))))
-        self.out.append(Cap(self.pt(a, H, pivot), self.pt(b, H, pivot), r * sc, col, spec))
+        self.out.append(Cap(self.pt(a, H, pivot), self.pt(b, H, pivot), r * sc, col, spec, r2=None if r2 is None else r2 * sc))
 
 
-def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None):
+def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None, iris=None, brow_w=1.0):
     lid = lid or skin
     look, blink, squint, brow, brow_h = q['look'], q['blink'], q['squint'], q['brow'], q['brow_h']
     big = q.get('eyes_big', 1.0)
@@ -62,6 +62,11 @@ def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None):
         dvec = dvec / np.linalg.norm(dvec)
         pr = re * 0.5 * pup
         pc = e + dvec * re * (0.98 - 0.42 * pup)      # the pupil always pokes out of the white (small pupils too)
+        if blink < 0.6 and iris is not None:       # coloured iris ring (3D-003+ characters)
+            ri = re * 0.56 * min(1.15, 0.75 + 0.3 * pup)
+            ic = e + dvec * re * (1.0 - 0.5 * ri / re)
+            rg.ell(ic, (ri, ri * 1.08, ri * 0.55), iris, 0.6, R=_face_to(dvec), H=H, pivot=pv)
+            pc = e + dvec * re * (1.0 - 0.3 * pr / re) + dvec * 0.004
         if blink < 0.6:            # closed eyes: no pupil poking through the lid (fix: 'asleep' looked awake)
             rg.ell(pc, (pr, pr * 1.1, pr), DARK, 0.9, H=H, pivot=pv)
             rg.ell(pc + np.array([-0.22, 0.25, 0.42]) * re, (re * 0.14 * min(1.2, pup + 0.2),) * 3, WHITE, 0, H=H, pivot=pv, emit=True)
@@ -77,8 +82,18 @@ def face_parts(rg, H, pv, skin, eyes, re, q, brow_col=DARK, lid=None):
             rg.ell(e, (re * 1.06,) * 3, lid, 0.2, H=H, pivot=pv, clip=((0, -1, 0), 0.95 - 0.75 * squint))
         bc = e + np.array([0, re * 1.0 + brow_h, re * 0.55])
         ang = brow * 0.42 * side
-        dx = np.array([math.cos(ang), math.sin(ang), 0]) * re * 0.62
+        dx = np.array([math.cos(ang), math.sin(ang), 0]) * re * 0.62 * brow_w
         rg.cap(bc - dx, bc + dx, re * 0.16, brow_col, 0.1, H=H, pivot=pv)
+
+
+def _face_to(d):
+    """rotation whose local z axis points along d"""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    up = np.array([0, 1.0, 0]) if abs(d[1]) < 0.95 else np.array([1.0, 0, 0])
+    x = np.cross(up, d)
+    x /= np.linalg.norm(x)
+    y = np.cross(d, x)
+    return np.column_stack([x, y, d])
 
 
 def _surf(x, y, surf):
@@ -87,7 +102,7 @@ def _surf(x, y, surf):
     return sc[2] + sr[2] * math.sqrt(max(0.0, u))
 
 
-def mouth_parts(rg, H, pv, c, w, open_, smile, inner=(120, 30, 46), line=DARK, depth=0.05, surf=None, teeth=True):
+def mouth_parts(rg, H, pv, c, w, open_, smile, inner=(120, 30, 46), line=DARK, depth=0.05, surf=None, teeth=True, lw=0.016):
     c = np.asarray(c, float)
     if surf is not None:
         c = np.array([c[0], c[1], _surf(c[0], c[1], surf) - depth * 0.35])
@@ -105,7 +120,7 @@ def mouth_parts(rg, H, pv, c, w, open_, smile, inner=(120, 30, 46), line=DARK, d
             pz = (_surf(px, py, surf) + 0.004) if surf is not None else c[2] + depth * 0.6
             pts.append(np.array([px, py, pz]))
         for a, b in zip(pts[:-1], pts[1:]):
-            rg.cap(a, b, 0.016, line, 0.1, H=H, pivot=pv)
+            rg.cap(a, b, lw, line, 0.1, H=H, pivot=pv)
 
 
 def _arm_dir(ra, fw, s_):
@@ -115,7 +130,7 @@ def _arm_dir(ra, fw, s_):
 BASE = dict(x=0.0, y=0.0, z=0.0, yaw=0.0, lean=0.0, roll=0.0, squash=1.0, walk=0.0, walk_amp=0.0, sit=0.0,
             armL=(0.35, 0.0), armR=(0.35, 0.0), head_turn=0.0, head_roll=0.0, head_nod=0.0, look=(0.0, 0.0),
             blink=0.0, squint=0.0, brow=0.0, brow_h=0.0, eyes_big=1.0, pupil=1.0, mouth=0.0, mouth_w=1.0, smile=0.6, puff=0.0,
-            belly=1.0, stretch=0.0, flap=0.0, tail=0.0, trunk=0.0, hang=0.0, acc=())
+            belly=1.0, stretch=0.0, flap=0.0, tail=0.0, trunk=0.0, hang=0.0, grip=0.35, acc=())
 
 # ============================================================================ Pudding the hippo
 HIP = (148, 140, 206)
@@ -508,6 +523,10 @@ def slo(P):
 
 BUILDERS = dict(pudding=pudding, hopper=hopper, zuzu=zuzu, momo=momo, tukki=tukki, bubbles=bubbles, slo=slo)
 # head height (m, above y) used by the camera and QA for framing
-HEAD = dict(pudding=1.62, hopper=0.5, zuzu=0.25, momo=1.2, tukki=0.82, bubbles=1.75, slo=1.15)
-HANG_HEAD = dict(slo=-1.03, momo=-0.06)      # head centre relative to y when hanging upside down
-SIZE = dict(pudding=1.0, hopper=0.35, zuzu=0.25, momo=0.5, tukki=0.4, bubbles=1.0, slo=0.42)       # body radius for shadows / framing
+HEAD = dict(benny=1.2, ember=1.25, digby=1.0, pudding=1.62, hopper=0.5, zuzu=0.25, momo=1.2, tukki=0.82, bubbles=1.75, slo=1.15)
+HANG_HEAD = dict(slo=-1.03, momo=-0.06, benny=-0.06)      # head centre relative to y when hanging upside down
+SIZE = dict(benny=0.5, ember=0.5, digby=0.55, pudding=1.0, hopper=0.35, zuzu=0.25, momo=0.5, tukki=0.4, bubbles=1.0, slo=0.42)       # body radius for shadows / framing
+
+
+from .cast3d_b import benny, ember, digby   # noqa: E402  (3D-003 generation: hands, teeth, irises, sharp shapes)
+BUILDERS.update(benny=benny, ember=ember, digby=digby)
