@@ -57,3 +57,21 @@ blinn spec, rim light, sky gradient + distance fog. ~1.3 s per 1440x810 frame (u
 - Lying poses look bad (spider legs): falls end SITTING (sit=1) + dizzy; use 'fixed' cameras for jumps, slides and pile-ups.
 - Helpers in ep3d003: X() expression+sound, ffall() fast fall with landing sound, dizzy() spinning head + crossed eyes + birds,
   pop_up()/sink() for a digging character.
+
+## Collisions + lips (owner 2026-11-17, every new 3D episode)
+Owner: "rabbit har chez k beech me sy gzr rha, har charactar ik dosry k beech me sy gzr rha ... takratny ki awaaz ho".
+- `s.collide = True` right after `Story3D(...)`. Then **nobody passes through anybody**: `Actor3D.pose()` = `pose_raw()` +
+  `Story3D.push_apart()`. Two bodies (radius = SIZE*0.8) that meet are pushed apart half each; a body that heads straight into
+  another one or into a prop SIDE-STEPS around it smoothly (never pops through). Bodies more than 0.6 m apart in height
+  (climbing, jumping over, hanging) are ignored.
+- Register EVERY prop a character could walk into: `s.solid(x, z, r, t0=0, t1=1e9, name='table')` (round footprint). Walls of
+  round rooms are handled by `cam_bounds`/paths - keep paths inside.
+- Wanted contact (hug, carry, high five, a push in the story): `s.touch(t0, t1, 'benny', 'digby')` (no names = everybody).
+- **Bump sound automatically:** at every collision start the audio gets `s.bump_sfx` ('bonk') unless a bonk/thump/boing is
+  already within 0.25 s (`s.auto_bumps()`, called by `--render`). Add your own bigger sound for story bumps.
+- `--qa` prints `BUMP t a <-> b` for every body-to-body contact (fine, but check it looks intended) and a **PROBLEM** for every
+  walk INTO a solid prop - bend that path (the push-apart is a safety net, not the plan). QA also fails if `s.collide` is off.
+- **Lips:** an open mouth now has an upper + lower lip (and a chin that drops with the jaw), so it reads as part of the face,
+  not a red patch. 2nd-gen cast: `mouth2(..., lip=<lip colour>, skin=<muzzle colour>, hmax=...)` (Benny pale pink, Digby
+  dusty brown-pink; Ember has a real jaw). 1st-gen cast (Momo, Pudding ...): put `from engine3d import cast3d; cast3d.LIPS = True`
+  at the top of the story file. Every NEW character gets lips in its mouth code.

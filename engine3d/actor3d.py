@@ -204,6 +204,12 @@ class Actor3D:
 
     # ---------------------------------------------------------------- evaluate
     def pose(self, t):
+        q = self.pose_raw(t)
+        if getattr(self.s, 'collide', False):
+            self.s.push_apart(self, q, t)
+        return q
+
+    def pose_raw(self, t):
         q = {}
         for ch in self.keys:
             q[ch] = self.val(ch, t)

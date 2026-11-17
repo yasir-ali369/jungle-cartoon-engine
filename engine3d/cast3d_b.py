@@ -120,8 +120,34 @@ def flat_leaf(rg, pts, widths, thick, col, side_vec, spec=0.2, H=None, pivot=(0,
             rg.ell(c + nv * thick * front, (w * fscale, L * 1.05, thick * 0.5), fcol, 0.15, R=R, H=H, pivot=pivot)
 
 
-def mouth2(rg, H, pv, c, w, open_, smile, depth=0.05, surf=None, teeth=True, tongue=True, line=DARK, inner=(96, 26, 40), lw=0.011, wc=0.8):
-    """open mouth with a dark inside, a row of upper teeth and a pink tongue; closed = smile line"""
+def lips(rg, H, pv, c, ww, h, depth, surf, lip, skin=None, r=0.016):
+    """upper + lower lip around an open mouth (owner 2026-11-17: an open mouth must be PART of the face, not a red patch):
+    two soft lip arcs that meet at the corners, the lower lip + chin drop down with the jaw."""
+    from .cast3d import _surf
+    cy = c[1] - h * 0.45
+
+    def arc(sign, rr):
+        pts = []
+        for i in range(9):
+            u = i / 8 * 2 - 1
+            px = c[0] + u * ww * 1.04
+            py = cy + sign * h * 1.0 * math.sqrt(max(0.0, 1 - u * u)) ** 0.8
+            pz = (_surf(px, py, surf) + rr * 0.4) if surf is not None else c[2] + depth * 0.75
+            pts.append(np.array([px, py, pz]))
+        for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+            k = 1 - abs(i - 3.5) / 3.5           # thicker in the middle, thin corners
+            rg.cap(a, b, rr * (0.6 + 0.4 * k), lip, 0.35, H=H, pivot=pv)
+        return pts
+    arc(1, r * 0.85)                              # upper lip
+    low = arc(-1, r * 1.15)                       # lower lip (fuller)
+    if skin is not None:                          # chin under the lower lip moves down with the jaw
+        m = low[4]
+        rg.ell(m + np.array([0, -r * 1.8, -r * 0.6]), (ww * 0.75, r * 1.6, r * 1.4), skin, 0.25, H=H, pivot=pv)
+
+
+def mouth2(rg, H, pv, c, w, open_, smile, depth=0.05, surf=None, teeth=True, tongue=True, line=DARK, inner=(96, 26, 40), lw=0.011,
+           wc=0.8, lip=None, skin=None, hmax=0.11):
+    """open mouth with a dark inside, a row of upper teeth, a pink tongue and LIPS around it; closed = smile line"""
     if open_ <= 0.12:
         mouth_parts(rg, H, pv, c, w * wc, 0.0, smile, line=line, depth=depth, surf=surf, teeth=False, lw=lw)
         return
@@ -129,16 +155,16 @@ def mouth2(rg, H, pv, c, w, open_, smile, depth=0.05, surf=None, teeth=True, ton
     if surf is not None:
         from .cast3d import _surf
         c = np.array([c[0], c[1], _surf(c[0], c[1], surf) - depth * 0.35])
-    h = 0.025 + 0.13 * open_ * w
+    h = min(hmax, 0.025 + 0.12 * open_ * w)
     ww = w * 0.2 * (1 + 0.15 * max(0, smile))
-    rg.ell(c + np.array([0, -h * 0.45, 0]), (ww, h, depth), inner, 0.3, H=H, pivot=pv)
+    rg.ell(c + np.array([0, -h * 0.45, -depth * 0.15]), (ww * 0.96, h * 0.96, depth), inner, 0.3, H=H, pivot=pv)
     if teeth:
-        rg.ell(c + np.array([0, h * 0.38, depth * 0.45]), (ww * 0.78, h * 0.2, depth * 0.45), WHITE, 0.5, H=H, pivot=pv)
+        rg.ell(c + np.array([0, h * 0.3, depth * 0.4]), (ww * 0.74, h * 0.2, depth * 0.45), WHITE, 0.5, H=H, pivot=pv)
     if tongue:
-        rg.ell(c + np.array([0, -h * 1.0, depth * 0.4]), (ww * 0.62, h * 0.42, depth * 0.6), (240, 112, 132), 0.4, H=H, pivot=pv)
-    # lips (thin dark rim at the corners)
-    for s_ in (-1, 1):
-        rg.ell(c + np.array([s_ * ww * 0.95, -h * 0.3 + 0.01 * smile, depth * 0.3]), (0.012, h * 0.55, 0.012), line, 0.1, H=H, pivot=pv)
+        rg.ell(c + np.array([0, -h * 1.0, depth * 0.35]), (ww * 0.6, h * 0.4, depth * 0.6), (240, 112, 132), 0.4, H=H, pivot=pv)
+    if lip is None:
+        lip = (150, 70, 80)
+    lips(rg, H, pv, c, ww, h, depth, surf, lip, skin, r=0.018 + 0.012 * w)
 
 
 def _swing_arms(q, amp=0.35):
@@ -263,7 +289,7 @@ def benny(P):
             a = np.array([s_ * 0.13, 0.205 + 0.01 * k, 0.27])
             rg.cap(a, a + np.array([s_ * 0.18, 0.04 * k + 0.01, -0.03]), 0.005, (120, 110, 110), 0.1, H=Hh, pivot=pv)
     mouth2(rg, Hh, pv, (0, 0.075, 0.25), q['mouth_w'] * 0.85, q['mouth'], q['smile'], depth=0.05,
-           surf=((0, 0.15, 0.15), (0.26, 0.14, 0.14)), teeth=False)
+           surf=((0, 0.15, 0.15), (0.26, 0.14, 0.14)), teeth=False, lip=(240, 206, 210), skin=BUN, hmax=0.085)
     if 'dirt' in acc:                # soil on the fur after the explosion
         for (dx, dy, r) in ((-0.12, 0.62, 0.05), (0.14, 0.5, 0.04), (0.02, 0.4, 0.035)):
             rg.ell((dx, dy, 0.245 if dy < 0.6 else 0.2), (r, r * 0.8, 0.012), (130, 92, 62), 0.2)
@@ -430,7 +456,7 @@ def digby(P):
     else:
         face_parts(rg, Hh, pv, MOL, [(-0.105, 0.2, 0.2), (0.105, 0.2, 0.2)], 0.05, qq, brow_col=MOL_D, iris=(70, 50, 44), brow_w=1.4)
     mouth2(rg, Hh, pv, (0, -0.02, 0.27), q['mouth_w'] * 0.8, q['mouth'], q['smile'], depth=0.05,
-           surf=((0, 0.08, 0.05), (0.24, 0.16, 0.24)))
+           surf=((0, 0.08, 0.05), (0.24, 0.16, 0.24)), lip=(176, 120, 118), skin=MOL_B)
     # helmet with brim
     rg.ell((0, 0.3, -0.01), (0.31, 0.21, 0.3), LEATH, 0.45, H=Hh, pivot=pv, clip=((0, 1, 0), -0.15))
     rg.ell((0, 0.28, 0.0), (0.36, 0.025, 0.35), (110, 74, 44), 0.4, H=Hh, pivot=pv)

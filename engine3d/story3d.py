@@ -49,6 +49,11 @@ class Story3D:
         self.thumb = None
         self.icons = {}
         self._icon_cache = {}
+        # COLLISIONS (owner 2026-11-17: nobody passes through a prop or another character, every bump has a sound)
+        self.collide = False      # True in every new episode: bodies are pushed apart, props are solid
+        self.solids = []          # (x, z, r, t0, t1, name) round solid footprint of a prop
+        self.touch_ok = []        # (t0, t1, names) windows where bodies may touch on purpose (hug, carry, high five)
+        self.bump_sfx = 'bonk'
 
     # ------------------------------------------------------------------ building
     def add(self, kind, name=None, **pose):
@@ -62,6 +67,107 @@ class Story3D:
         self.scenes.append((t, dict(sky=sky, sun=sun, ground=ground or {}, static=static, casters=list(casters), prims=None,
                                     sun_col=sun_col, fog=fog)))
         self.scenes.sort(key=lambda a: a[0])
+
+    def solid(self, x, z, r, t0=0.0, t1=1e9, name='prop'):
+        """a prop nobody can walk through (footprint circle on the ground)"""
+        self.solids.append((x, z, r, t0, t1, name))
+
+    def touch(self, t0, t1, *names):
+        """allow body contact between these actors (or any actor if none given) in [t0, t1)"""
+        self.touch_ok.append((t0, t1, set(names)))
+
+    def _touch_allowed(self, t, a, b=None):
+        for (t0, t1, ns) in self.touch_ok:
+            if t0 <= t < t1 and (not ns or (a in ns and (b is None or b in ns))):
+                return True
+        return False
+
+    @staticmethod
+    def body_r(kind):
+        from .cast3d import SIZE
+        return SIZE[kind] * 0.8
+
+    def overlaps(self, a, q, t, raw=True):
+        """list of (other_name, x, z, need) this actor overlaps at time t"""
+        out = []
+        ra = self.body_r(a.kind)
+        if q.get('hang', 0) > 0.5:
+            return out
+        for (x, z, r, t0, t1, nm) in self.solids:
+            if t0 <= t < t1 and q['y'] < 0.5 and not self._touch_allowed(t, a.name, nm):
+                out.append((nm, x, z, ra + r))
+        for b in self.actors.values():
+            if b is a or b.hidden(t):
+                continue
+            qb = b.pose_raw(t)
+            if qb.get('hang', 0) > 0.5 or abs(qb['y'] - q['y']) > 0.6 or self._touch_allowed(t, a.name, b.name):
+                continue
+            out.append((b.name, qb['x'], qb['z'], ra + self.body_r(b.kind)))
+        return out
+
+    def push_apart(self, a, q, t):
+        """move this actor out of props and (half way) out of other characters - nothing passes through anything.
+        A body that heads straight into something steps AROUND it (side-step), it never pops through."""
+        if a.hidden(t):
+            return
+        q0 = a.pose_raw(max(0.0, t - 0.06))
+        for (nm, x, z, need) in self.overlaps(a, q, t):
+            rx, rz = q['x'] - x, q['z'] - z
+            if math.hypot(rx, rz) >= need:
+                continue
+            vx, vz = q['x'] - q0['x'], q['z'] - q0['z']
+            if nm in self.actors:
+                qb1, qb0 = self.actors[nm].pose_raw(t), self.actors[nm].pose_raw(max(0.0, t - 0.06))
+                vx -= qb1['x'] - qb0['x']
+                vz -= qb1['z'] - qb0['z']
+            vl = math.hypot(vx, vz)
+            if vl > 1e-4:                      # split into along / sideways; force a side-step if head-on
+                ux, uz = vx / vl, vz / vl
+                nx, nz = -uz, ux
+                al, e = rx * ux + rz * uz, rx * nx + rz * nz
+                pen = 1 - math.hypot(rx, rz) / need          # 0 at first touch .. 1 at the centre -> smooth side-step
+                emin = 0.45 * need * min(1.0, pen * 1.6)
+                if abs(e) < emin:
+                    e = (1 if e >= 0 else -1) * emin
+                rx2, rz2 = al * ux + e * nx, al * uz + e * nz
+            else:
+                rx2, rz2 = (rx, rz) if math.hypot(rx, rz) > 1e-4 else (need, 0.0)
+            d2 = math.hypot(rx2, rz2)
+            if d2 < 1e-6:
+                rx2, rz2, d2 = need, 0.0, need
+            tx, tz = (rx2 * need / d2, rz2 * need / d2) if d2 < need else (rx2, rz2)
+            share = 1.0 if nm not in self.actors else 0.5
+            q['x'] += (tx - rx) * share
+            q['z'] += (tz - rz) * share
+
+    def contacts(self, step=1 / 15.0):
+        """[(t, a, b)] moments where two bodies (or a body and a prop) START to collide on their planned paths"""
+        res, on = [], set()
+        t = 0.0
+        while t < self.duration:
+            now = set()
+            for a in self.actors.values():
+                if a.hidden(t):
+                    continue
+                q = a.pose_raw(t)
+                for (nm, x, z, need) in self.overlaps(a, q, t):
+                    if math.hypot(q['x'] - x, q['z'] - z) < need - 0.03:
+                        key = tuple(sorted((a.name, nm)))
+                        if key not in on and key not in now:
+                            res.append((t, key[0], key[1]))
+                        now.add(key)
+            on = now
+            t += step
+        return res
+
+    def auto_bumps(self):
+        """a bump sound at every collision start (added once, before the audio is built)"""
+        if getattr(self, '_bumped', False):
+            return
+        self._bumped = True
+        for (t, a, b) in self.contacts():
+            if not any(abs(t - ts) < 0.25 and n in (self.bump_sfx, 'bonk', 'thump', 'boing') for (ts, n, g) in self.sfx_list):
+                self.sfx(t, self.bump_sfx, 0.7)
 
     def dyn(self, fn):
         self.dyns.append(fn)

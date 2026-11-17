@@ -102,12 +102,20 @@ def _surf(x, y, surf):
     return sc[2] + sr[2] * math.sqrt(max(0.0, u))
 
 
-def mouth_parts(rg, H, pv, c, w, open_, smile, inner=(120, 30, 46), line=DARK, depth=0.05, surf=None, teeth=True, lw=0.016):
+LIPS = False      # set True in a story file (cast3d.LIPS = True) -> the 1st-generation cast gets lips around an open mouth too
+
+
+def mouth_parts(rg, H, pv, c, w, open_, smile, inner=(120, 30, 46), line=DARK, depth=0.05, surf=None, teeth=True, lw=0.016,
+                lip=None):
+    """lip = lip colour (a darker shade of the muzzle) - only drawn when LIPS is on (old episodes stay unchanged)"""
     c = np.asarray(c, float)
     if surf is not None:
         c = np.array([c[0], c[1], _surf(c[0], c[1], surf) - depth * 0.35])
     if open_ > 0.12:
         h = 0.02 + 0.13 * open_ * w
+        if LIPS:
+            from .cast3d_b import lips
+            lips(rg, H, pv, c, w * 0.2, h, depth, surf, lip or (170, 96, 96), None, r=0.018 + 0.012 * w)
         rg.ell(c + np.array([0, -h * 0.4, 0]), (w * 0.2, h, depth), inner, 0.3, H=H, pivot=pv)
         rg.ell(c + np.array([0, -h * 1.05, depth * 0.35]), (w * 0.12, h * 0.42, depth * 0.7), (236, 120, 140), 0.3, H=H, pivot=pv)
         for s_ in ((-1, 1) if teeth else ()):
@@ -333,7 +341,7 @@ def momo(P):
     qq['brow_h'] = q['brow_h'] - 0.01
     face_parts(rg, Hh, pv, MON_F, [(-0.11, 0.43, 0.27), (0.11, 0.43, 0.27)], 0.085, qq, brow_col=MON_D, lid=MON_F)
     mouth_parts(rg, Hh, pv, (0, 0.15, 0.37), q['mouth_w'] * 0.85, q['mouth'] * 0.8, q['smile'], depth=0.06,
-                surf=((0, 0.18, 0.22), (0.22 + 0.05 * pf, 0.14 + 0.02 * pf, 0.15)), teeth=False)
+                surf=((0, 0.18, 0.22), (0.22 + 0.05 * pf, 0.14 + 0.02 * pf, 0.15)), teeth=False, lip=(214, 162, 128))
     if 'leaves' in acc:          # leaves stuck in the fur after the leaf pile
         for (dx, dy, dz, a, c) in ((-0.1, 0.66, 0.12, 0.4, (220, 150, 50)), (0.2, 0.55, 0.15, -0.6, (200, 100, 40)),
                                    (-0.28, 0.42, 0.1, 1.0, (232, 190, 70))):

@@ -98,6 +98,9 @@ every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
 - **3D HOOK (owner's wish 2026-11-16):** frame 1 = an ACTION that raises a QUESTION (e.g. the hero falls out of a tree holding
   something - why? what happens next?). The first minute = action after action, never calm. Logic always: no path through
   trees/canopies/rocks (bend the path), sleeping = eyes fully closed.
+- **NOTHING PASSES THROUGH ANYTHING + BUMP SOUNDS + LIPS (owner 2026-11-17, every 3D video):** `s.collide = True`, `s.solid(...)`
+  for every prop on a walk path, `s.touch(...)` only for wanted contact, `cast3d.LIPS = True`; `--qa` must show 0 PROBLEMS (walks
+  into props) - see docs/STORY_GUIDE_3D.md "Collisions + lips". 2D: same rule - characters never overlap/pass through each other.
 - **A SOUND FOR EVERY EXPRESSION AND EVERY FALL (owner 2026-11-16, every video):** each clear expression change gets its own
   sound (shock = gasp, angry = grumble, happy = the character's call, sad = aww, thinking = hmm ...) and every fall, bump, landing
   or hit gets a sound (whoosh + thump/bonk/splat). In 3D use the `X(actor, t, expr)` helper of ep3d002 (expression + voice sound

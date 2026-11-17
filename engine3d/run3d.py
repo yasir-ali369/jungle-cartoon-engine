@@ -63,6 +63,16 @@ def qa(path):
                 elif any(a0 <= t < b0 for (a0, b0) in titles) and p[1] < 150:
                     P.append('%.1fs %s: face under the title banner' % (t, n))
         t += 0.5
+    if getattr(s, 'collide', False):
+        # characters walking through PROPS = a story mistake -> bend the path; body-to-body bumps get a sound automatically
+        for (tc, a, b) in s.contacts():
+            if a in s.actors and b in s.actors:
+                print('BUMP %.1fs %s <-> %s (pushed apart + bump sound; use s.touch() if the contact is wanted)' % (tc, a, b))
+            else:
+                P.append('%.1fs %s walks into the solid prop %s - bend the path around it' % (tc, a if a in s.actors else b,
+                                                                                            b if a in s.actors else a))
+    else:
+        P.append('s.collide is off - set s.collide = True (+ s.solid(...) for every prop) in new episodes')
     subs = [k for (k, a, b, kw) in s.overlays if k in ('sub', 'subfull')]
     if subs.count('sub') < 2 or 'subfull' not in subs:
         P.append('subscribe: need 2 pop-ups + 1 full-screen')
@@ -100,6 +110,8 @@ def build_audio3d(path, wav, ep_name=None):
     a.soft_bass = True
     a.music_lib = s.music_lib
     a.ep_name = getattr(s, 'ep_name', None)
+    if getattr(s, 'collide', False):
+        s.auto_bumps()
     for (t, n, g) in s.sfx_list:
         a.sfx(t, n, g)
     for (t, mood, kw) in s.music_list:
