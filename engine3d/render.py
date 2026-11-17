@@ -142,6 +142,8 @@ class Renderer:
                 continue
             d = D[y0:y1, x0:x1]
             if isinstance(p, Ell):
+                if abs(np.linalg.det(p.M)) < 1e-12:      # degenerate (zero-size) ellipsoid: nothing to draw
+                    continue
                 Mi = np.linalg.inv(p.M)
                 o = Mi @ (O - p.c)
                 dl = d @ Mi.T

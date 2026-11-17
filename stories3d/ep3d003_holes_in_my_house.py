@@ -434,8 +434,13 @@ def build():
     X(DIG, 46.6, 'happy', 0.3, snd='')
     s.shot(46.0, 'fixed', pos=((w5[0] + pos4[0]) / 2 + 0.4, 1.3, 4.9), look=((w5[0] + pos4[0]) / 2, 0.8, 1.9), fov=50)
     BEN.face(47.4, math.atan2(w5[0] - pos4[0], w5[1] - pos4[1]), 0.15)
-    DIG.walk(47.2, 47.6, (w5[0] + 0.18, w5[1] + 0.2), 'scurry')
-    s.shot(47.4, 'fixed', pos=(pos4[0] + 2.3, 1.05, pos4[1] - 0.1), look=(pos4[0] - 0.25, 0.95, pos4[1] - 0.25), fov=44)
+    DIG.walk(47.2, 47.6, (w5[0] + 0.04, w5[1] + 0.04), 'scurry')
+    _m = np.array([(pos4[0] + w5[0] + 0.18) / 2, (pos4[1] + w5[1] + 0.2) / 2])
+    _d = np.array([pos4[0] - (w5[0] + 0.18), pos4[1] - (w5[1] + 0.2)])
+    _p = np.array([-_d[1], _d[0]]) / np.linalg.norm(_d)
+    if _p[1] < 0:
+        _p = -_p
+    nose_shot = 47.4      # camera placed after all moves are known (see the end of build)
     X(BEN, 47.8, 'shock', 1.0, snd='eek')
     BEN.set(47.9, 0.2, sit=0.0)
     BEN.jump(48.0, 48.9, (CH[0] - 0.05, CH[1] - 0.75), 1.1)
@@ -1147,7 +1152,7 @@ def build():
                     prims.append(Ell((-2.0 + k * 0.4, 3.2 - 3.0 * ph, -2.6 + (k % 3) * 0.6), np.eye(3) * 0.05, B.DIRT_L, 0.05))
             # skylight sunbeam sparkles (rebuilt home)
             if t >= sky_on:
-                prims += skylight_slide(min(1.0, (t - sky_on) / 0.6))
+                prims += skylight_slide(max(0.05, min(1.0, (t - sky_on) / 0.6)))
                 if t < sky_on + 1.2:
                     prims += B.dirt_spray(t, sky_on, SKY_C[0], SKY_C[1], 0.8, 1.2, n=10, y0=3.2)
         # holes
@@ -1204,6 +1209,14 @@ def build():
                       Ell(c + np.array([0, 0.088, 0]), np.diag([0.045, 0.006, 0.045]), (150, 90, 50), 0.7)]
         return prims, cast
     s.dyn(dyn)
+    # nose-to-nose shot: perpendicular to the line Benny-Digby, on the side towards the front of the room
+    qb, qd = BEN.pose(47.7), DIG.pose(47.7)
+    m_ = np.array([(qb['x'] + qd['x']) / 2, (qb['z'] + qd['z']) / 2])
+    d_ = np.array([qb['x'] - qd['x'], qb['z'] - qd['z']])
+    p_ = np.array([-d_[1], d_[0]]) / max(1e-6, np.linalg.norm(d_))
+    if p_[1] < 0:
+        p_ = -p_
+    s.shot(nose_shot, 'fixed', pos=(m_[0] + p_[0] * 2.4, 1.05, m_[1] + p_[1] * 2.4), look=(m_[0], 0.85, m_[1]), fov=50)
     # tunnel shots: always a 3/4 view from the open (+z) side, towards the face of the first actor
     for i, (ts, kind, on, kw) in enumerate(s.shots):
         if any(a_ <= ts < b_ for (a_, b_) in s.cam_face_off) and kind in ('close', 'medium', 'full') and on:
@@ -1230,5 +1243,5 @@ def build():
                            (189.0, 'dreamy', dict(lead='oboe', lib=False)),
                            (TP, 'party', dict(lead='oboe', drums='dig', lib='Pajama Party'))]:
         s.music(tm, mood, **kw)
-    s.thumbnail(47.8, 'WHO DUG THIS?!', 'WATCH TILL THE END!')
+    s.thumbnail(128.9, 'WHO DUG THIS?!', 'WATCH TILL THE END!')
     return s
