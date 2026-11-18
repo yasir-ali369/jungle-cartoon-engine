@@ -75,3 +75,20 @@ Owner: "rabbit har chez k beech me sy gzr rha, har charactar ik dosry k beech me
   not a red patch. 2nd-gen cast: `mouth2(..., lip=<lip colour>, skin=<muzzle colour>, hmax=...)` (Benny pale pink, Digby
   dusty brown-pink; Ember has a real jaw). 1st-gen cast (Momo, Pudding ...): put `from engine3d import cast3d; cast3d.LIPS = True`
   at the top of the story file. Every NEW character gets lips in its mouth code.
+
+## 3D-004 additions (camel in the snow) - new template for winter / multi-location 3D episodes
+- NEW cast `engine3d/cast3d_c.py`: **dune** (camel: one wobbly hump, long neck, droopy lips, lashes, knobby knees; acc 'scarf',
+  'pebhat', 'icicle', 'snowcov', 'shades', 'postcardR', 'coneR', 'mugR', 'frosty' (pale cold fur), 'icecrust' (blue, frozen),
+  'sweat'), **pebble** (penguin: flippers, opening beak + tongue, blue bobble hat; acc 'nohat', 'scarf', 'rodR', 'fishR', 'coneR',
+  'sweat'), **bruno** (polar bear: striped ice-cream cap + apron; acc 'mugR', 'box'). `cast3d.SIT_DROP` = how far the head drops
+  when sitting (camera framing + head_pos use it for these characters).
+- NEW kit `engine3d/winter3d.py`: pine (pointy tiers with snow), snowbank, mountains, road, snowman (head can come off),
+  igloo (glowing door), fishing_hut, ice_hole, lake (frozen), sled, lamp, string_lights (blinking), truck (ice-cream truck: door
+  0..1, bump, wheels, lights, desert sign), crate_box, ice_block, dunes, palm, cactus, cart (ice-cream cart + umbrella),
+  snow_puff, snowflakes, steam, footprints; skies SKY_MORNING / SKY_LAKE / SKY_AFTERNOON / SKY_DUSK / SKY_DESERT / SKY_SUNSET.
+- The renderer is opaque: a character "inside" ice = back half-shell (Ell clip ((0,0,-1), 0.05)) + 'icecrust' + blue fur.
+- Lessons: put most cameras as `fixed` shots in busy sets (auto close/medium shots end up behind trees, lamps, trucks);
+  keep trees OUT of the strip between the camera side (+z) and the action; library sections must be >= 18 s with music_flow;
+  mood names must exist in engine/audio MOODS ('calm' does not - use 'dreamy').
+- Touch windows: `s.touch(t0, t1, 'dune')` with ONE name = that actor may touch anything (props included) - used for scripted
+  crashes into snowbanks / pines / lamps.

@@ -78,7 +78,8 @@ class Story3D:
 
     def _touch_allowed(self, t, a, b=None):
         for (t0, t1, ns) in self.touch_ok:
-            if t0 <= t < t1 and (not ns or (a in ns and (b is None or b in ns))):
+            if t0 <= t < t1 and (not ns or (a in ns and (b is None or b in ns or len(ns) == 1))
+                                 or (len(ns) == 1 and b in ns)):
                 return True
         return False
 
@@ -249,7 +250,8 @@ class Story3D:
                 q = dict(a.pose(t + dt))
                 if q.get('hang', 0) > 0.5:          # hanging upside down: frame it as if the head were on top
                     q['y'] = a.head_pos(t + dt)[1] - HEAD[a.kind] * q['squash']
-                hh = HEAD[a.kind] * q['squash']
+                from .cast3d import SIT_DROP
+                hh = HEAD[a.kind] * q['squash'] - SIT_DROP.get(a.kind, 0.0) * q.get('sit', 0.0)
                 sz = SIZE[a.kind]
                 if kind == 'close':
                     pts += [(q['x'], q['y'] + hh - 0.62 * sz, q['z']), (q['x'], q['y'] + hh + 0.42 * sz, q['z'])]
@@ -278,7 +280,7 @@ class Story3D:
         if kind == 'wide':
             dist = max(dist, kw.get('min_dist', 8.0))
         if on and kind in ('close', 'medium'):
-            mins = {'benny': 2.6, 'ember': 2.7, 'digby': 2.5, 'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
+            mins = {'dune': 3.0, 'pebble': 2.0, 'bruno': 3.2, 'benny': 2.6, 'ember': 2.7, 'digby': 2.5, 'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
             dist = max(dist, max(mins.get(self.actors[n].kind, 2.0) for n in on) * (1.0 if kind == 'close' else 1.35) * kw.get('zoom', 1.0))
         ang = math.radians(kw.get('ang', 0.0))
         if getattr(self, 'cam_face', False) and on and not any(a_ <= t < b_ for (a_, b_) in getattr(self, 'cam_face_off', ())):

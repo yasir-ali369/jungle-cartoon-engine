@@ -538,3 +538,9 @@ SIZE = dict(benny=0.5, ember=0.5, digby=0.55, pudding=1.0, hopper=0.35, zuzu=0.2
 
 from .cast3d_b import benny, ember, digby   # noqa: E402  (3D-003 generation: hands, teeth, irises, sharp shapes)
 BUILDERS.update(benny=benny, ember=ember, digby=digby)
+
+from .cast3d_c import dune, pebble, bruno   # noqa: E402  (3D-004: camel, penguin, polar bear)
+BUILDERS.update(dune=dune, pebble=pebble, bruno=bruno)
+HEAD.update(dune=1.6, pebble=0.63, bruno=1.43)
+SIZE.update(dune=0.5, pebble=0.3, bruno=0.68)
+SIT_DROP = dict(dune=0.2, pebble=0.06, bruno=0.2)      # how far the head drops when sitting (3D-004+ cast)

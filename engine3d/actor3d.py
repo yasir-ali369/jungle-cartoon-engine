@@ -294,7 +294,8 @@ class Actor3D:
         if q.get('hang', 0) > 0.5:          # hanging upside down: head below the feet
             from .cast3d import HANG_HEAD
             return (q['x'], q['y'] + HANG_HEAD.get(self.kind, -HEAD[self.kind]) + 0.1, q['z'])
-        return (q['x'], q['y'] + HEAD[self.kind] * sq, q['z'])
+        from .cast3d import SIT_DROP
+        return (q['x'], q['y'] + HEAD[self.kind] * sq - SIT_DROP.get(self.kind, 0.0) * q.get('sit', 0.0), q['z'])
 
     def base_y(self, q):
         """lowest point of the body (feet, or the head when hanging upside down)"""

@@ -13,3 +13,4 @@ Which YouTube Audio Library tracks each episode used (engine.musiclib avoids the
 | ep3d001_just_one_nap | goofy_gubbins, fireflies, redding_rainbow |
 | ep3d002_banana_thief | toys_are_us, sneaky_spelunking, carousel_canoodle |
 | ep3d003_holes_in_my_house | pajama_party |
+| ep3d004_camel_in_the_snow | kitty_down_the_stairs, viaje_en_tren, powdered_waltz |
