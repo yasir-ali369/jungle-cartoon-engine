@@ -101,6 +101,12 @@ every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
 - **NOTHING PASSES THROUGH ANYTHING + BUMP SOUNDS + LIPS (owner 2026-11-17, every 3D video):** `s.collide = True`, `s.solid(...)`
   for every prop on a walk path, `s.touch(...)` only for wanted contact, `cast3d.LIPS = True`; `--qa` must show 0 PROBLEMS (walks
   into props) - see docs/STORY_GUIDE_3D.md "Collisions + lips". 2D: same rule - characters never overlap/pass through each other.
+- **CHARACTER DESIGN RULES (owner 2026-11-23, every video):** (1) if the owner sends a reference image, the character must LOOK
+  LIKE it (proportions, colours, signature parts) - e.g. the 3D lion Rocco follows the owner's sheet: chubby, big belly, the mane is a
+  shaggy RING AROUND THE FACE + NECK (not piled on the head), small ears on top, belt, tail tuft. (2) No unnecessary extra things on
+  characters - only what the design / story needs; design within what the engine renders well. (3) EVERY open mouth shows TEETH
+  (upper + lower, separate teeth) and a clear TONGUE - never an empty dark hole (`mouth2()` in cast3d_b.py does this; new
+  characters use `mouth2(..., teeth=True)`).
 - **A SOUND FOR EVERY EXPRESSION AND EVERY FALL (owner 2026-11-16, every video):** each clear expression change gets its own
   sound (shock = gasp, angry = grumble, happy = the character's call, sad = aww, thinking = hmm ...) and every fall, bump, landing
   or hit gets a sound (whoosh + thump/bonk/splat). In 3D use the `X(actor, t, expr)` helper of ep3d002 (expression + voice sound

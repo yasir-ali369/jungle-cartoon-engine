@@ -51,28 +51,36 @@ def _tool_items(rg, palm, acc, side, R):
 
 
 # ============================================================================ Rocco the lion
-LION = (230, 170, 74)
-LION_L = (250, 226, 178)
-LION_D = (196, 132, 54)
-MANE = (186, 92, 36)
-MANE2 = (170, 78, 30)
-MANE_W = (120, 64, 34)        # wet mane
-SKIN = (244, 172, 150)        # shaved skin (pink, easy to see)
-NOSE = (120, 58, 52)
+# Owner's reference sheet (2026-11-23): chubby golden lion, big cream belly, short legs + big round feet, round head with a cream
+# muzzle and a big brown nose, small round ears poking out on top, a SHAGGY MANE that is a RING AROUND THE FACE AND NECK (a ruff
+# under the chin onto the chest) - not piled on the head (only a small forelock), brown belt with a buckle + pouch, tail tuft.
+LION = (232, 176, 96)
+LION_L = (248, 224, 172)
+LION_D = (200, 142, 70)
+MANE = (184, 104, 46)
+MANE2 = (164, 88, 36)
+MANE_W = (120, 66, 36)        # wet mane
+SKIN = (244, 176, 156)        # shaved skin (pink, easy to see)
+NOSE = (112, 56, 46)
+BELT = (112, 70, 40)
 
 
 def _mane_spots():
-    """tufts around the face: (angle from the top, x, y, z, r, layer). angle 0 = top, pi = chin, +x side = his left on
-    screen-right (the shaved side)."""
+    """shaggy cone tufts in a ring around the face + neck: (angle from the top, base point, direction, length, radius, layer).
+    angle 0 = top of the head, pi = under the chin. +x side = the right half (the shaved side)."""
     out = []
-    for layer, (R0, z0, r, n) in enumerate(((0.33, -0.08, 0.13, 16), (0.41, -0.16, 0.13, 18), (0.24, -0.2, 0.15, 10))):
+    for layer, (R0, z0, L, r, n) in enumerate(((0.25, -0.02, 0.13, 0.1, 22), (0.3, -0.12, 0.16, 0.12, 18))):
         for i in range(n):
-            a = 2 * math.pi * (i + 0.5 * (layer % 2)) / n
-            x = math.sin(a) * R0
-            y = math.cos(a) * R0 * 0.98 + 0.1
-            if y < -0.2:                           # no tufts in front of the chin
-                y = -0.2 + (y + 0.2) * 0.35
-            out.append((a, x, y, z0, r * (1.0 + 0.1 * math.sin(i * 2.3)), layer))
+            a = 2 * math.pi * (i + 0.5 * layer) / n
+            if abs(a - 0.0) < 0.55 or abs(a - 2 * math.pi) < 0.55:       # the top of the head stays free (only a forelock)
+                continue
+            sx, cy = math.sin(a), math.cos(a)
+            y = 0.1 + cy * R0 * (1.0 if cy > 0 else 1.25)                    # longer ruff under the chin / on the neck
+            base = np.array([sx * R0, y, z0])
+            d = np.array([sx, cy * (1.0 if cy > 0 else 1.15), -0.15 - 0.25 * layer])
+            d = d / np.linalg.norm(d)
+            ln = L * (1.25 if cy < -0.3 else 1.0) * (1.0 + 0.12 * math.sin(i * 2.7))
+            out.append((a, base, d, ln, r, layer))
     return out
 
 
@@ -82,103 +90,113 @@ MANE_SPOTS = _mane_spots()
 def rocco(P):
     q = dict(BASE)
     q.update(P)
-    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'], pivot_y=0.75)
+    rg = Rig((q['x'], q['y'], q['z']), q['yaw'], q['lean'], q['squash'], q['roll'], pivot_y=0.7)
     ph, wa, sit = q['walk'], q['walk_amp'], q['sit']
     acc = q['acc']
     mane = q.get('mane', 1.0)
     wet = 'wet' in acc
     hay = 'hay' in acc
     bob = 0.02 * math.sin(2 * ph) * wa
-    for s_ in (-1, 1):                                  # strong legs + big round paws
-        foot = _leg(rg, s_, ph, wa, sit, (s_ * 0.15, 0.52 - 0.18 * sit, 0.0), (s_ * 0.17, 0.07, 0.05), LION, r=0.09,
-                    knee_fwd=0.06, lift_h=0.11, stride=0.2)
-        rg.ell((foot[0], foot[1] - 0.005, foot[2] + 0.06), (0.1, 0.065, 0.13), LION, 0.25)
+    for s_ in (-1, 1):                                  # short stubby legs + big round feet with toes
+        foot = _leg(rg, s_, ph, wa, sit, (s_ * 0.15, 0.4 - 0.15 * sit, 0.0), (s_ * 0.17, 0.08, 0.05), LION, r=0.1,
+                    knee_fwd=0.04, lift_h=0.1, stride=0.17)
+        rg.ell((foot[0], foot[1] - 0.01, foot[2] + 0.06), (0.12, 0.075, 0.15), LION, 0.25)
         for k in (-1, 0, 1):
-            rg.ell((foot[0] + k * 0.045, foot[1] - 0.01, foot[2] + 0.17), (0.028, 0.03, 0.025), LION_L, 0.2)
-    by = 0.82 + bob - 0.2 * sit
-    rg.ell((0, by, 0), (0.31, 0.35, 0.27), LION, 0.25)
-    rg.ell((0, by - 0.04, 0.12), (0.22, 0.26, 0.16), LION_L, 0.25)
-    tl = q['tail']                                       # long tail with a dark tuft
-    t0 = np.array([0, by - 0.15, -0.24])
-    t1 = np.array([0.1 * math.sin(tl), by - 0.38, -0.44])
-    t2 = np.array([0.2 * math.sin(tl), by - 0.6 + 0.05 * math.cos(tl * 2), -0.66])
-    rg.cap(t0, t1, 0.035, LION, 0.2, r2=0.03)
-    rg.cap(t1, t2, 0.03, LION, 0.2, r2=0.026)
-    rg.ell(t2 + np.array([0, 0.04, -0.02]), (0.07, 0.09, 0.07), MANE_W if wet else MANE, 0.2)
+            rg.ell((foot[0] + k * 0.05, foot[1] - 0.01, foot[2] + 0.19), (0.032, 0.035, 0.028), LION_L, 0.2)
+    by = 0.72 + bob - 0.17 * sit
+    rg.ell((0, by, 0), (0.33, 0.36, 0.3), LION, 0.25)                  # chubby pear body
+    rg.ell((0, by - 0.06, 0.14), (0.25, 0.27, 0.18), LION_L, 0.25)     # big cream belly
+    if 'cape' not in acc:                                                # brown belt with a gold buckle
+        rg.ell((0, by - 0.17, 0.02), (0.325, 0.05, 0.33), BELT, 0.3)
+        rg.ell((0, by - 0.17, 0.34), (0.065, 0.05, 0.025), (214, 176, 80), 0.7)
+    tl = q['tail']                                       # thin tail with a dark tuft
+    t0 = np.array([0, by - 0.2, -0.27])
+    t1 = np.array([0.1 * math.sin(tl), by - 0.38, -0.5])
+    t2 = np.array([0.2 * math.sin(tl), by - 0.28 + 0.05 * math.cos(tl * 2), -0.68])
+    rg.cap(t0, t1, 0.03, LION, 0.2, r2=0.026)
+    rg.cap(t1, t2, 0.026, LION, 0.2, r2=0.022)
+    rg.ell(t2 + np.array([0, 0.03, -0.02]), (0.06, 0.08, 0.06), MANE_W if wet else MANE2, 0.2)
     if 'cape' in acc:                                    # barber cape: white with blue stripes + neck band
-        rg.ell((0, by + 0.0, 0.03), (0.37, 0.37, 0.32), (250, 250, 252), 0.3)
+        rg.ell((0, by + 0.0, 0.03), (0.38, 0.38, 0.33), (250, 250, 252), 0.3)
         for k in (-1, 0, 1):
             rg.cap((k * 0.16, by + 0.3, 0.3 - 0.08 * abs(k)), (k * 0.2, by - 0.32, 0.33 - 0.12 * abs(k)), 0.025, (90, 150, 230), 0.3)
-        rg.ell((0, by + 0.36, 0.06), (0.22, 0.05, 0.2), (90, 150, 230), 0.3)
     gr = q.get('grip', 0.35)
     for s_, ra, fw in _swing_arms(q, 0.3):
-        sh = np.array([s_ * 0.27, by + 0.17, 0.04])
+        sh = np.array([s_ * 0.29, by + 0.16, 0.03])
         dv = _arm_dir(ra, fw, s_)
-        el = sh + dv * 0.21
-        wr = sh + dv * 0.41
-        rg.cap(sh, el, 0.075, LION)
-        rg.cap(el, wr, 0.068, LION)
+        el = sh + dv * 0.19
+        wr = sh + dv * 0.37
+        rg.cap(sh, el, 0.085, LION)
+        rg.cap(el, wr, 0.078, LION)
         side = 'L' if s_ < 0 else 'R'
         holding = ('clipper' + side) in acc
-        palm = hand(rg, wr, dv, s_, LION, 1.1, 0.85 if holding else gr, hand_mode(acc, side), claw=(250, 244, 230), claw_len=0.018)
+        palm = hand(rg, wr, dv, s_, LION, 1.15, 0.85 if holding else gr, hand_mode(acc, side))
         fr = _frame(dv)
         _tool_items(rg, rg.pt(palm), acc, side, rg.A @ np.column_stack([fr[1], fr[0], fr[2]]))
-    # ---- head
+    # ---- head (big + round)
     Hh = rot_y(q['head_turn']) @ rot_z(q['head_roll']) @ rot_x(q['head_nod'])
-    pv = (0, by + 0.5, 0.05)
-    # mane (behind + around the face). Right half (+x) disappears top -> bottom as 'mane' goes 1 -> 0
-    for (a, x, y, z, r, layer) in MANE_SPOTS:
-        right = x > 0.03
+    pv = (0, by + 0.46, 0.05)
+    # the mane ring: the right half (+x) disappears top -> bottom as 'mane' goes 1 -> 0
+    for (a, base, d, ln, r, layer) in MANE_SPOTS:
+        right = base[0] > 0.03
         frac = (a if a <= math.pi else 2 * math.pi - a) / math.pi        # 0 top .. 1 chin
-        gone = right and frac < (1.0 - mane) * 1.02
-        col = MANE_W if wet else (MANE if (layer + int(a * 3)) % 2 == 0 else MANE2)
+        gone = right and frac < (1.0 - mane) * 1.02 + 0.0
+        if right and mane < 0.02:
+            gone = True
+        col = MANE_W if wet else (MANE if (layer + int(a * 4)) % 2 == 0 else MANE2)
         if hay:
             col = tuple(int(c * 0.7 + h * 0.3) for c, h in zip(col, (230, 200, 110)))
         if not gone:
-            rr = r * (0.82 if wet else 1.0)
-            rg.ell((x * (0.95 if wet else 1.0), y - (0.03 if wet else 0.0), z), (rr, rr * (1.25 if wet else 1.0), rr * 0.9), col, 0.15, H=Hh, pivot=pv)
+            dd = d if not wet else (d + np.array([0, -0.6, 0])) / np.linalg.norm(d + np.array([0, -0.6, 0]))
+            taper(rg, base, base + dd * ln * (0.85 if wet else 1.0), r, r * 0.42, col, H=Hh, pivot=pv)
             continue
-        # bald half: what is on it now?
-        d = np.array([math.sin(a), math.cos(a) * 0.98, 0.0])
-        if layer == 0 and 'sunmane' in acc:            # yellow sunflower petals sticking out
-            c = np.array([x * 0.85, y * 0.95, z + 0.06])
-            rg.cap(c, c + d * 0.2, 0.05, (255, 206, 40), 0.3, H=Hh, pivot=pv, r2=0.02)
-        elif 'woolmane' in acc and layer < 2:          # a white wool cloud
-            rg.ell((x, y, z + 0.02), (r * 1.15, r * 1.1, r), (252, 252, 248), 0.1, H=Hh, pivot=pv)
+        if layer == 0 and 'sunmane' in acc:            # yellow sunflower petals stick out of the bald half
+            taper(rg, base + np.array([0, 0, 0.05]), base + np.array([0, 0, 0.05]) + d * 0.2, 0.05, 0.015, (255, 206, 40), H=Hh, pivot=pv)
+        elif 'woolmane' in acc:                          # a white wool cloud
+            rg.ell(base + d * 0.08, (0.1, 0.095, 0.09), (252, 252, 248), 0.1, H=Hh, pivot=pv)
         elif layer == 0 and 'stubble' in acc:
-            rg.ell((x * 0.82, y * 0.85, z + 0.1), (0.03, 0.03, 0.02), MANE2, 0.1, H=Hh, pivot=pv)
-    rg.ell((0, 0.12, 0), (0.25, 0.24, 0.235), LION, 0.25, H=Hh, pivot=pv)
-    if mane < 0.98:                                       # shaved skin patch on the right side of the head
+            rg.ell(base * 0.95 + np.array([0, 0, 0.06]), (0.025, 0.025, 0.015), MANE2, 0.1, H=Hh, pivot=pv)
+    mc = MANE_W if wet else MANE2                         # full fluffy mane mass behind the head + ruff on the neck (2 halves)
+    for sd, keep in ((-1, True), (1, mane > 0.5)):
+        if not keep:
+            continue
+        cl = ((float(sd), 0.0, 0.0), 0.0)
+        rg.ell((0, 0.08, -0.13), (0.37, 0.37, 0.13), mc, 0.15, H=Hh, pivot=pv, clip=cl)
+        rg.ell((0, -0.16, -0.02), (0.27, 0.15, 0.19), mc, 0.15, H=Hh, pivot=pv, clip=cl)
+    for k in (-1, 0, 1):                                  # a small forelock between the ears (stays - the clipper missed it)
+        taper(rg, (k * 0.05 - 0.02, 0.3, 0.08), (k * 0.08 - 0.03, 0.42, 0.12 + 0.02 * abs(k)), 0.05, 0.01, MANE, H=Hh, pivot=pv)
+    rg.ell((0, 0.12, 0), (0.24, 0.23, 0.225), LION, 0.25, H=Hh, pivot=pv)
+    if mane < 0.98:                                       # shaved skin on the right side of the head + neck
         k = min(1.0, (1.0 - mane) * 1.6)
-        rg.ell((0.1, 0.17, -0.04), (0.18 * k + 0.01, 0.2 * k + 0.01, 0.19), SKIN, 0.4, H=Hh, pivot=pv)
-        rg.ell((0.06, 0.3, 0.06), (0.1 * k + 0.01, 0.06 * k + 0.01, 0.1), (250, 196, 180), 0.6, H=Hh, pivot=pv)      # shiny top
+        rg.ell((0.14, 0.08, -0.05), (0.13 * k + 0.01, 0.22 * k + 0.01, 0.17), SKIN, 0.4, H=Hh, pivot=pv)
     pf = q['puff']
     for s_ in (-1, 1):                                    # round cheeks
-        rg.ell((s_ * 0.1, 0.02, 0.15), (0.11 + 0.02 * pf, 0.09 + 0.01 * pf, 0.1), LION_L, 0.25, H=Hh, pivot=pv)
-    MZ = ((0, 0.02, 0.18), (0.15, 0.1, 0.12))
+        rg.ell((s_ * 0.1, 0.03, 0.15), (0.1 + 0.02 * pf, 0.085 + 0.01 * pf, 0.09), LION_L, 0.25, H=Hh, pivot=pv)
+    MZ = ((0, 0.03, 0.17), (0.14, 0.1, 0.11))
     rg.ell(MZ[0], MZ[1], LION_L, 0.25, H=Hh, pivot=pv)
-    rg.ell((0, 0.1, 0.29), (0.065, 0.045, 0.04), NOSE, 0.6, H=Hh, pivot=pv)                 # big nose
-    rg.cap((0, 0.07, 0.3), (0, 0.035, 0.295), 0.008, NOSE, 0.1, H=Hh, pivot=pv)
+    rg.ell((0, 0.11, 0.275), (0.075, 0.05, 0.045), NOSE, 0.6, H=Hh, pivot=pv)                 # big round nose
+    rg.cap((0, 0.07, 0.29), (0, 0.04, 0.285), 0.008, NOSE, 0.1, H=Hh, pivot=pv)
     for s_ in (-1, 1):
         for k in (-1, 1):                                  # whisker dots
-            rg.ell((s_ * (0.07 + 0.03 * k), 0.045 + 0.012 * k, 0.285), (0.008,) * 3, LION_D, 0.1, H=Hh, pivot=pv)
-        ear_gone = s_ > 0 and mane < 0.15
-        rg.ell((s_ * 0.17, 0.3, -0.02), (0.075, 0.075, 0.04), LION, 0.25, H=Hh, pivot=pv)        # round ears
-        rg.ell((s_ * 0.17, 0.3, 0.005), (0.045, 0.045, 0.02), LION_D if not ear_gone else (220, 150, 120), 0.2, H=Hh, pivot=pv)
-    eyes = [(-0.095, 0.19, 0.19), (0.095, 0.19, 0.19)]
+            rg.ell((s_ * (0.07 + 0.03 * k), 0.05 + 0.012 * k, 0.272), (0.008,) * 3, LION_D, 0.1, H=Hh, pivot=pv)
+        rg.ell((s_ * 0.16, 0.3, -0.03), (0.065, 0.065, 0.035), LION, 0.25, H=Hh, pivot=pv)          # small round ears on top
+        rg.ell((s_ * 0.16, 0.3, -0.005), (0.038, 0.038, 0.018), LION_D, 0.2, H=Hh, pivot=pv)
+    eyes = [(-0.09, 0.19, 0.18), (0.09, 0.19, 0.18)]
     qe = dict(q)
     qe['brow_h'] = min(q['brow_h'], 0.03)
     qe['eyes_big'] = min(q['eyes_big'], 1.3)
-    face_parts(rg, Hh, pv, LION, eyes, 0.068, qe, brow_col=MANE2, iris=(226, 150, 30), brow_w=1.2)
-    mouth2(rg, Hh, pv, (0, -0.02, 0.26), q['mouth_w'] * 0.75, q['mouth'], q['smile'], depth=0.05, surf=MZ, teeth=True,
+    face_parts(rg, Hh, pv, LION, eyes, 0.064, qe, brow_col=MANE2, iris=(150, 90, 40), brow_w=1.3)
+    mouth2(rg, Hh, pv, (0, -0.01, 0.25), q['mouth_w'] * 0.75, q['mouth'], q['smile'], depth=0.05, surf=MZ, teeth=True,
            lip=(170, 104, 80), skin=LION_L, hmax=0.11)
+    if q['mouth'] <= 0.12:                                # the little fang of the reference smile
+        taper(rg, (0.045, 0.0, 0.265), (0.047, -0.035, 0.262), 0.012, 0.004, WHITE, H=Hh, pivot=pv)
     if 'nest' in acc:                                     # a round twig nest sitting on the bald side
-        c = np.array([0.14, 0.37, -0.04])
+        c = np.array([0.12, 0.34, -0.04])
         for i in range(14):
             a = 2 * math.pi * i / 14
-            p = c + np.array([math.cos(a) * 0.22, 0.03 * math.sin(a * 3), math.sin(a) * 0.22])
-            rg.cap(p, c + np.array([math.cos(a + 0.8) * 0.22, 0.05, math.sin(a + 0.8) * 0.22]), 0.045, (150, 104, 60), 0.15, H=Hh, pivot=pv)
-        rg.ell(c + np.array([0, -0.01, 0]), (0.19, 0.06, 0.19), (120, 84, 50), 0.15, H=Hh, pivot=pv)
+            p = c + np.array([math.cos(a) * 0.2, 0.03 * math.sin(a * 3), math.sin(a) * 0.2])
+            rg.cap(p, c + np.array([math.cos(a + 0.8) * 0.2, 0.05, math.sin(a + 0.8) * 0.2]), 0.042, (150, 104, 60), 0.15, H=Hh, pivot=pv)
+        rg.ell(c + np.array([0, -0.01, 0]), (0.17, 0.055, 0.17), (120, 84, 50), 0.15, H=Hh, pivot=pv)
     if hay:                                               # straw sticking out everywhere
         for i in range(9):
             a = i * 2.1
@@ -188,15 +206,14 @@ def rocco(P):
         for s_ in (-1, 1):
             rg.ell((s_ * 0.3, -0.12, 0.05), (0.02, 0.035, 0.02), (170, 220, 255), 0.9, H=Hh, pivot=pv)
     if 'crown' in acc:
-        c = np.array([-0.05, 0.4, -0.02])
+        c = np.array([-0.05, 0.36, -0.02])
         rg.ell(c, (0.13, 0.04, 0.12), GOLD, 0.8, H=Hh, pivot=pv)
         for k in range(5):
             a = -1.2 + 0.6 * k
             p = c + np.array([math.sin(a) * 0.12, 0.02, math.cos(a) * 0.11])
             rg.cap(p, p + np.array([0, 0.09, 0]), 0.025, GOLD, 0.8, H=Hh, pivot=pv, r2=0.008)
-        rg.ell(c + np.array([0, 0.03, 0.12]), (0.025, 0.025, 0.015), (230, 40, 70), 0.9, H=Hh, pivot=pv)
     if 'sweat' in acc:
-        rg.ell((-0.24, 0.25, 0.1), (0.022, 0.035, 0.02), (170, 220, 255), 0.9, H=Hh, pivot=pv)
+        rg.ell((-0.22, 0.25, 0.1), (0.022, 0.035, 0.02), (170, 220, 255), 0.9, H=Hh, pivot=pv)
     return rg.out
 
 
@@ -371,7 +388,7 @@ def kami(P):
         eyes.append((s_ * 0.105, 0.11, 0.155))
     face_parts(rg, Hh, pv, C(1), eyes, 0.05, q, brow_col=dk, iris=(240, 150, 40))
     mouth2(rg, Hh, pv, (0, -0.03, 0.2), q['mouth_w'] * 0.75, q['mouth'], q['smile'], depth=0.04, surf=((0, 0.0, 0.12), (0.12, 0.08, 0.1)),
-           teeth=False, lip=_shade(col, 0.75), skin=_shade(col, 1.08), hmax=0.08)
+           teeth=True, lip=_shade(col, 0.75), skin=_shade(col, 1.08), hmax=0.08)
     if 'sweat' in acc:
         rg.ell((0.14, 0.16, 0.06), (0.018, 0.028, 0.018), (170, 220, 255), 0.9, H=Hh, pivot=pv)
     return rg.out

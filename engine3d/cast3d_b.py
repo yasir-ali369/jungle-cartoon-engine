@@ -158,10 +158,17 @@ def mouth2(rg, H, pv, c, w, open_, smile, depth=0.05, surf=None, teeth=True, ton
     h = min(hmax, 0.025 + 0.12 * open_ * w)
     ww = w * 0.2 * (1 + 0.15 * max(0, smile))
     rg.ell(c + np.array([0, -h * 0.45, -depth * 0.15]), (ww * 0.96, h * 0.96, depth), inner, 0.3, H=H, pivot=pv)
-    if teeth:
-        rg.ell(c + np.array([0, h * 0.3, depth * 0.4]), (ww * 0.74, h * 0.2, depth * 0.45), WHITE, 0.5, H=H, pivot=pv)
-    if tongue:
-        rg.ell(c + np.array([0, -h * 1.0, depth * 0.35]), (ww * 0.6, h * 0.4, depth * 0.6), (240, 112, 132), 0.4, H=H, pivot=pv)
+    if tongue:                     # a big pink tongue fills the bottom of the mouth (owner 2026-11-23: no empty dark hole)
+        rg.ell(c + np.array([0, -h * 0.72, depth * 0.3]), (ww * 0.7, h * 0.5, depth * 0.62), (240, 112, 132), 0.4, H=H, pivot=pv)
+        rg.cap(c + np.array([0, -h * 0.4, depth * 0.85]), c + np.array([0, -h * 0.95, depth * 0.85]), max(0.004, ww * 0.04), (200, 80, 100), 0.2, H=H, pivot=pv)
+    if teeth:                      # separate teeth: an upper row and a lower row, each tooth its own shape
+        n = 4
+        tw = ww * 0.78 / n
+        for k in range(n):
+            x = (k - (n - 1) / 2) * tw * 1.9 * 0.55
+            rg.ell(c + np.array([x, h * 0.32, depth * 0.55]), (tw * 0.5, max(0.008, h * 0.2), depth * 0.35), WHITE, 0.6, H=H, pivot=pv)
+            if k in (1, 2):
+                rg.ell(c + np.array([x, -h * 1.2, depth * 0.6]), (tw * 0.45, max(0.007, h * 0.16), depth * 0.32), WHITE, 0.6, H=H, pivot=pv)
     if lip is None:
         lip = (150, 70, 80)
     lips(rg, H, pv, c, ww, h, depth, surf, lip, skin, r=0.018 + 0.012 * w)
