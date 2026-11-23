@@ -14,3 +14,4 @@ Which YouTube Audio Library tracks each episode used (engine.musiclib avoids the
 | ep3d002_banana_thief | toys_are_us, sneaky_spelunking, carousel_canoodle |
 | ep3d003_holes_in_my_house | pajama_party |
 | ep3d004_camel_in_the_snow | kitty_down_the_stairs, viaje_en_tren, powdered_waltz |
+| ep3d005_half_a_mane | the_girl_from_saint_anne_des_plaines |

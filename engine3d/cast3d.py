@@ -138,7 +138,7 @@ def _arm_dir(ra, fw, s_):
 BASE = dict(x=0.0, y=0.0, z=0.0, yaw=0.0, lean=0.0, roll=0.0, squash=1.0, walk=0.0, walk_amp=0.0, sit=0.0,
             armL=(0.35, 0.0), armR=(0.35, 0.0), head_turn=0.0, head_roll=0.0, head_nod=0.0, look=(0.0, 0.0),
             blink=0.0, squint=0.0, brow=0.0, brow_h=0.0, eyes_big=1.0, pupil=1.0, mouth=0.0, mouth_w=1.0, smile=0.6, puff=0.0,
-            belly=1.0, stretch=0.0, flap=0.0, tail=0.0, trunk=0.0, hang=0.0, grip=0.35, acc=())
+            belly=1.0, stretch=0.0, flap=0.0, tail=0.0, trunk=0.0, hang=0.0, grip=0.35, mane=1.0, hue=0.0, acc=())
 
 # ============================================================================ Pudding the hippo
 HIP = (148, 140, 206)
@@ -544,3 +544,9 @@ BUILDERS.update(dune=dune, pebble=pebble, bruno=bruno)
 HEAD.update(dune=1.6, pebble=0.63, bruno=1.43)
 SIZE.update(dune=0.5, pebble=0.3, bruno=0.68)
 SIT_DROP = dict(dune=0.2, pebble=0.06, bruno=0.2)      # how far the head drops when sitting (3D-004+ cast)
+
+from .cast3d_d import rocco, billy, kami, woolly, tiko   # noqa: E402  (3D-005: lion, goat, chameleon, sheep, chick)
+BUILDERS.update(rocco=rocco, billy=billy, kami=kami, woolly=woolly, tiko=tiko)
+HEAD.update(rocco=1.45, billy=1.27, kami=0.72, woolly=1.15, tiko=0.3)
+SIZE.update(rocco=0.6, billy=0.42, kami=0.3, woolly=0.5, tiko=0.16)
+SIT_DROP.update(rocco=0.2, billy=0.18, kami=0.1, woolly=0.15)

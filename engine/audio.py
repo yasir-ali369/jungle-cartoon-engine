@@ -529,6 +529,58 @@ def oud(f, d, g=1.0):
     return bp(out, 120, 4200) * np.exp(-np.arange(n) / SR * 2.2) * 0.32 * g
 
 
+_MAND = {}
+
+
+def _ks(pp, m):
+    """one Karplus-Strong pluck (cached per period, so the tremolo re-uses it)"""
+    key = (pp, m)
+    if key not in _MAND:
+        buf = np.random.default_rng(pp).uniform(-1, 1, pp)
+        y = np.zeros(m)
+        for i in range(m):
+            y[i] = buf[i % pp]
+            buf[i % pp] = 0.496 * (buf[i % pp] + buf[(i + 1) % pp])
+        _MAND[key] = y * np.exp(-np.arange(m) / SR * 6.0)
+    return _MAND[key]
+
+
+def mandolin(f, d, g=1.0):
+    """3D-005 barber shop: mandolin - bright double-string pluck with a tremolo on long notes (Karplus-Strong)"""
+    n = int(max(0.25, d) * SR)
+    out = np.zeros(n)
+    hits = [0.0] if d < 0.45 else list(np.arange(0.0, d - 0.05, 1 / 13.0))
+    per = max(2, int(SR / f))
+    m = int(0.35 * SR)
+    for k, st in enumerate(hits):
+        i0 = int(st * SR)
+        mm = min(n - i0, m)
+        if mm <= 0:
+            break
+        for det in (1.0, 1.004):
+            y = _ks(max(2, int(per / det)), m)
+            out[i0:i0 + mm] += y[:mm] * (1.0 if k == 0 else 0.55)
+    return bp(out, 260, 7000) * 0.2 * g
+
+
+def scissor_snip(g=1.0):
+    """3D-005 drum voice: barber scissors - two bright metallic snips"""
+    out = np.zeros(int(0.14 * SR))
+    for st, f in ((0.0, 3400), (0.055, 2900)):
+        t = tt(0.04)
+        x = (np.sin(2 * np.pi * f * t) * 0.6 + bp(noise(len(t)), 4000, 11000, 1)) * np.exp(-t * 150) * 0.3 * g
+        i = int(st * SR)
+        out[i:i + len(x)] += x[:len(out) - i]
+    return out
+
+
+def comb_scrape(g=1.0):
+    """3D-005 drum voice: a comb run over a fingernail (a quick zipper of clicks)"""
+    t = tt(0.18)
+    clicks = (np.sin(2 * np.pi * 70 * t) > 0.85).astype(float)
+    return bp(clicks * noise(len(t)) + 0.2 * noise(len(t)), 2500, 9000) * np.exp(-t * 9) * 0.18 * g
+
+
 def snowstep(g=1.0):
     """3D-004 drum voice: a crunchy footstep in fresh snow"""
     t = tt(0.16)
@@ -588,6 +640,7 @@ MOODS = {
     # EP022: reef jazz (muted trumpet + swing ride + walking bass)
     'sleepy':    dict(bpm=86, key=60, scale='major', lead='kalimba', drums='pillow', chords=[0, 5, 3, 4], bass='pizzbass', gain=0.95),
     'frosty':    dict(bpm=104, key=62, scale='major', lead='ocarina', drums='frost', chords=[0, 9, 5, 7], bass='pizzbass', gain=1.0),
+    'barbershop': dict(bpm=114, key=60, scale='major', lead='mandolin', drums='snipsnap', chords=[0, 9, 2, 7], bass='pizzbass', gain=1.0),
     'burrow':    dict(bpm=108, key=57, scale='dorian', lead='oboe', drums='dig', chords=[0, 5, 3, 7], bass='pizzbass', gain=1.0),
     'junglejam': dict(bpm=116, key=62, scale='mixolydian', lead='balafon', drums='djembe', chords=[0, 10, 5, 0], bass='pizzbass', gain=1.0),
     'skyward':   dict(bpm=104, key=64, scale='lydian', lead='panpipe', drums='wingbeat', chords=[0, 2, 5, 4], bass='pizzbass', gain=1.0),
@@ -808,6 +861,15 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
             mx.add(brush(), t, (0.9 if bb in (1, 3) else 0.5) * g, 0.2)
             mx.add(brush(), t + beat * 0.66, 0.5 * g, -0.2)
             mx.add(woodblock(2600), t + beat * 0.66, 0.18 * g, 0.4)
+        elif dr == 'snipsnap':
+            # 3D-005 barber groove: soft kick on 1+3, scissor snips on 2+4, brush offbeats, a comb scrape at the end of the bar
+            if bb in (0, 2):
+                mx.add(kick(0.6), t, 0.7 * g)
+            if bb in (1, 3):
+                mx.add(scissor_snip(), t, 1.0 * g, 0.2 if bb == 1 else -0.2)
+            mx.add(brush(), t + beat * 0.5, 0.45 * g, -0.25 if bb % 2 else 0.25)
+            if bb == 3:
+                mx.add(comb_scrape(), t + beat * 0.5, 0.8 * g, 0.3)
         elif dr == 'frost':
             # 3D-004 snow groove: soft kick on 1+3, crunchy snow steps on 2+4, icy glass ticks on the offbeats
             if bb in (0, 2):
@@ -1027,6 +1089,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(uke(note(m + 7), dur), t + 0.025, 0.45 * g, 0.15)
             elif lead == 'ocarina':
                 mx.add(ocarina(note(m + 12), max(0.2, ln * beat * 0.92)), t, 1.0 * g, 0.05)
+            elif lead == 'mandolin':
+                mx.add(mandolin(note(m + 12), max(0.25, ln * beat * 0.95)), t, 1.0 * g, -0.1)
             elif lead == 'oud':
                 mx.add(oud(note(m), max(0.5, dur * 1.2)), t, 1.0 * g, -0.1)
                 if ln >= 1:
@@ -1066,7 +1130,7 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
         k += 1
 
 # ======================================================================= transitions (EP022+, story.music_fx)
-MOOD_ENERGY = {'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
+MOOD_ENERGY = {'barbershop': 'mid', 'reefjazz': 'mid', 'chase': 'hot', 'party': 'hot', 'heroic': 'hot', 'funky': 'hot', 'carnival': 'hot', 'dance': 'hot',
                'victory': 'hot', 'snowfight': 'hot', 'calypso': 'mid', 'peekaboo': 'mid', 'happy': 'mid', 'adventure': 'mid',
                'silly': 'mid', 'city': 'mid', 'shanty': 'mid', 'tiny': 'mid', 'winter': 'mid',
                'cheesetrain': 'mid', 'clockwork': 'mid', 'xmas': 'mid', 'discoparty': 'party', 'stripes': 'mid', 'skyward': 'mid', 'junglejam': 'mid', 'burrow': 'mid', 'sleepy': 'calm',
@@ -2315,6 +2379,41 @@ def sfx_sound(name):
         t = tt(0.15)
         f = 400 + 900 * t / 0.15
         return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 25) * 0.35
+    if n == 'clipper':
+        # 3D-005 SIGNATURE: electric hair clipper - buzzing motor that ZZZIPs through hair (rising pitch + hair crunch)
+        t = tt(1.1)
+        f = 120 + 60 * np.minimum(1, t * 4) + 40 * np.sin(2 * np.pi * 7 * t)
+        ph = np.cumsum(f) / SR
+        motor = np.sign(np.sin(2 * np.pi * ph)) * 0.5 + np.sin(2 * np.pi * 2 * ph) * 0.3
+        zip_ = bp(noise(len(t)), 2500, 9000, 1) * np.clip((t - 0.15) * 4, 0, 1) * np.exp(-np.maximum(0, t - 0.6) * 6)
+        env = np.minimum(1, t * 30) * np.minimum(1, (1.1 - t) * 8)
+        return bp(motor, 150, 5000, 1) * env * 0.28 + zip_ * 0.22
+    if n == 'clipbuzz':
+        # the clipper just humming (switched on, waiting)
+        t = tt(0.8)
+        ph = np.cumsum(130 + 4 * np.sin(2 * np.pi * 5 * t)) / SR
+        return bp(np.sign(np.sin(2 * np.pi * ph)), 150, 4000, 1) * np.minimum(1, t * 20) * np.minimum(1, (0.8 - t) * 10) * 0.12
+    if n == 'bleat':
+        # goat: a wobbly nasal "meh-eh-eh"
+        t = tt(0.75)
+        f = 330 * (1 + 0.06 * np.sin(2 * np.pi * 11 * t)) * (1 - 0.15 * t)
+        ph = np.cumsum(f) / SR
+        x = np.sin(2 * np.pi * ph) + 0.6 * np.sin(4 * np.pi * ph) + 0.4 * np.sin(6 * np.pi * ph) + 0.25 * np.sin(10 * np.pi * ph)
+        am = 0.65 + 0.35 * np.sin(2 * np.pi * 11 * t)
+        return bp(x, 300, 3500) * am * np.sin(np.pi * np.minimum(1, t / 0.75)) ** 0.6 * 0.3
+    if n == 'colorshift':
+        # Kami changes colour: a soft rising shimmer
+        t = tt(0.6)
+        out = np.zeros(len(t))
+        for k, f0 in enumerate((900, 1350, 1800, 2400)):
+            out += np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.5 * t)) / SR) * np.exp(-np.maximum(0, t - 0.08 * k) * 6) * (t > 0.08 * k)
+        return out * np.sin(np.pi * t / 0.6) * 0.12
+    if n == 'lionhuff':
+        # Rocco grumbles: a short low growl-huff
+        t = tt(0.5)
+        f = 95 + 25 * np.sin(2 * np.pi * 3 * t)
+        x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.4 + bp(noise(len(t)), 200, 1200, 1) * 0.6
+        return lp(x, 1400) * np.sin(np.pi * t / 0.5) * 0.35
     raise ValueError('unknown sfx ' + name)
 
 

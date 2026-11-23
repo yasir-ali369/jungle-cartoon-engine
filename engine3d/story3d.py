@@ -211,6 +211,12 @@ class Story3D:
         self.sfx(t + 1.2, 'pop', 0.8)
         self.sfx(t + 1.3, 'ding', 0.7)
 
+    def white_flash(self, t, dur=0.3):
+        """a photo-camera flash: the whole frame flashes white and fades back"""
+        if not hasattr(self, 'white_flashes'):
+            self.white_flashes = []
+        self.white_flashes.append((t, dur))
+
     def fade(self, t, dur=0.6):
         self.fades.append((t, dur))
 
@@ -281,6 +287,8 @@ class Story3D:
             dist = max(dist, kw.get('min_dist', 8.0))
         if on and kind in ('close', 'medium'):
             mins = {'dune': 3.0, 'pebble': 2.0, 'bruno': 3.2, 'benny': 2.6, 'ember': 2.7, 'digby': 2.5, 'pudding': 3.4, 'hopper': 2.8, 'zuzu': 1.9, 'momo': 2.6, 'tukki': 2.3, 'bubbles': 3.6, 'slo': 2.4}
+            from .cast3d_d import CAM_MIN
+            mins.update(CAM_MIN)
             dist = max(dist, max(mins.get(self.actors[n].kind, 2.0) for n in on) * (1.0 if kind == 'close' else 1.35) * kw.get('zoom', 1.0))
         ang = math.radians(kw.get('ang', 0.0))
         if getattr(self, 'cam_face', False) and on and not any(a_ <= t < b_ for (a_, b_) in getattr(self, 'cam_face_off', ())):
@@ -345,6 +353,10 @@ class Story3D:
             if tf - d / 2 <= t < tf + d / 2:
                 k = 1 - abs((t - tf) / (d / 2))
                 im = Image.blend(im, Image.new('RGB', im.size, (0, 0, 0)), max(0.0, min(1.0, k)))
+        for (tf, d) in getattr(self, 'white_flashes', ()):          # 3D-005: camera flash = a quick white flash of the frame
+            if tf <= t < tf + d:
+                k = 0.85 * (1 - (t - tf) / d) ** 1.5
+                im = Image.blend(im, Image.new('RGB', im.size, (255, 255, 250)), k)
         return im
 
     # ------------------------------------------------------------------ overlays

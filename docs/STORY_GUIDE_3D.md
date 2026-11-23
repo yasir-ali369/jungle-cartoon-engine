@@ -92,3 +92,22 @@ Owner: "rabbit har chez k beech me sy gzr rha, har charactar ik dosry k beech me
   mood names must exist in engine/audio MOODS ('calm' does not - use 'dreamy').
 - Touch windows: `s.touch(t0, t1, 'dune')` with ONE name = that actor may touch anything (props included) - used for scripted
   crashes into snowbanks / pines / lamps.
+
+## 3D-005 additions (half a mane)
+- NEW cast `engine3d/cast3d_d.py`: **rocco** (lion; pose channel `mane` 1..0 = how much of the RIGHT half of the mane is left, the
+  clipper sweeps top -> bottom and leaves a pink bald patch; acc 'cape', 'sunmane', 'woolmane', 'hay', 'nest', 'wet', 'crown',
+  'clipperR', 'stubble', 'sweat'), **billy** (goat barber: vest + bow tie; acc 'clipperR', 'scissorsR', 'combL', 'grassmane',
+  'halfbeard', 'sweat'), **kami** (chameleon; pose channel `hue` = colour index 0 green, 1 pink, 2 orange, 3 blue, 4 yellow,
+  5 hut-wall tan, 6 rock grey - fractions blend through the palette = a fun colour shimmer; acc 'camera', 'halfhue', 'cam_strap'),
+  **woolly** (sheep; acc 'halfshorn', 'woolballL'), **tiko** (chick; acc 'shell'). `BASE` now has `mane=1.0, hue=0.0`.
+  `cast3d_d.CAM_MIN` = camera minimum distances (story3d reads it).
+- NEW kit `engine3d/barber3d.py`: rock_ledge, cliff_rim, barber_hut, barber_pole (spins with t), barber_chair, mirror, poster (the
+  goal picture: lion in a gold frame + sunset + crown), cape_fly, hair_tuft, sunflower (`gone=` petal indices), beehive, bee,
+  fence, haystack, straw_burst, wool_puff, nest, egg (wobble + cracks), nest_tree (low branch), throne, gold_frame, tripod_cam,
+  lantern, petal, flash, grass_tufts; skies SKY_CLIFF / SKY_VALLEY / SKY_MEADOW / SKY_LATE / SKY_GOLDEN.
+- `s.white_flash(t, dur)` = a photo-camera flash of the whole frame.
+- LESSONS: `a.place(t)` followed by `a.walk(t)` / `a.jump(t)` at the SAME time drops the place (the walk key replaces it) - start
+  the walk 0.05 s later. Drive functions that follow another actor must use `pose_raw` / a raw head position (`hraw()` in
+  ep3d005), never `pose()` / `head_pos()` (infinite recursion through the collision push). Auto 'close'/'medium' shots end up
+  inside props in busy sets (mirror, throne, frame, tripod): use `fixed` cameras there and check a sheet of every minute.
+  Watch for dead time at the end of a scene (characters walked out of a fixed shot) - cut it or fill it with story.

@@ -36,3 +36,4 @@ Pick a new opening that is not in this list (the rest of the story may visit fam
 | 3D-002 | (3D) mid-air vine swing in a vine grove - a monkey peels the last banana, the vine snaps, he falls into a leaf pile |
 | 3D-003 | (3D) cosy underground rabbit burrow (armchair, tea, lanterns, roots) - the floor bulges and explodes under the rabbit |
 | 3D-004 | (3D) snowy mountain road - an ice-cream truck bumps, its back door flies open, a crate falls out and a camel in sunglasses slides down the bank into a snowbank |
+| 3D-005 | (3D) cliff-top barber shop on a rocky mountain ledge - a lion in the barber chair roars at the mirror, the clipper ZZZIPs half his mane off |
