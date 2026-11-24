@@ -21,6 +21,12 @@ big clear expressions (eyes open, no endless blinking; shock = huge eyes + tiny 
 actions + picture thought-bubbles (the goal is always visible); rapid action where the story needs it, ~1 s reaction holds after
 every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
 
+## BLENDER PIPELINE (owner 2026-11-24 - the new high-quality 3D route, read `blender/README.md`)
+The owner wants Jungle-Beat-level 3D with OUR OWN unique characters; Claude is the artist (everything built by Blender Python
+code). Rendering happens on the owner's PC (`D:\JungleZone3D`, portable Blender 5.3, no graphics card) via the desktop-app
+link; the owner only double-clicks a .bat. All rules (4-6 min, hook, logic/collisions, sounds, music, YouTube package) apply.
+Everything needed to continue on another PC/account lives in `blender/` in this repo.
+
 ## QUICK START (every new chat)
 1. Clone (add_repo yasir-ali369/jungle-cartoon-engine), read this file, `docs/STORY_GUIDE.md` (API + every kit),
    `docs/EPISODES.md` (plots/gags used), `docs/VARIETY_LOG.md` (music/sfx/movement of the last 8) and `docs/OPENINGS.md`.
