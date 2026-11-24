@@ -26,7 +26,7 @@ import jz_shapes  # noqa: E402
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(OUT)
-FR = os.path.join(OUT, 'frames_v13')
+FR = os.path.join(OUT, 'frames_v14')
 os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 30.0
@@ -711,8 +711,9 @@ def build_dune():
     r.attach(tt, 'tail2')
     add_fur(tt, HM['tuft'], 0.06, 400, 12, clump=0.6, rough=0.01, seed=9, lie=0.85)
     scarf = r.pivot('dune_scarf', (0, -0.62, 1.3), 'neck1')
-    ring('dune_scarf_a', (0, 0, 0), 0.24, 0.05, M['scarf'], scarf, 1.2, rot=(0.6, 0, 0))
-    tube('dune_scarf_end', (0.12, -0.18, -0.05), (0.16, -0.24, -0.28), 0.045, 0.038, M['scarf'], scarf)
+    ring('dune_scarf_a', (0, 0, 0), 0.215, 0.03, M['scarf'], scarf, 1.0, rot=(0.6, 0, 0))
+    ring('dune_scarf_b', (0, 0.01, -0.05), 0.225, 0.028, M['scarf'], scarf, 1.0, rot=(0.6, 0, 0))
+    tube('dune_scarf_end', (0.13, -0.17, -0.06), (0.17, -0.22, -0.3), 0.034, 0.028, M['scarf'], scarf)
     scarf.scale = (0.001, 0.001, 0.001)
     bpy.context.view_layer.update()
     r.calibrate()
@@ -1140,9 +1141,9 @@ def animate():
     obj_key(clump, 1, loc=(-1.0, 0.75, 2.3), scale=(0.001, 0.001, 0.001))
     obj_key(clump, F(24.2), loc=(-1.0, 0.75, 2.3), scale=(0.001, 0.001, 0.001))
     obj_key(clump, F(24.3), loc=(-1.0, 0.75, 2.3), scale=(0.45, 0.4, 0.25))
-    hx, hy = rx + 0.1, ry + 0.05
-    obj_key(clump, F(24.95), loc=(hx, hy, 1.75), scale=(0.45, 0.4, 0.25))
-    obj_key(clump, F(25.2), loc=(hx, hy, 1.62), scale=(0.55, 0.48, 0.18))
+    hx, hy = rx - fwx * 0.03, ry - fwy * 0.03       # lands between the two humps
+    obj_key(clump, F(24.95), loc=(hx, hy, 1.5), scale=(0.45, 0.4, 0.25))
+    obj_key(clump, F(25.2), loc=(hx, hy, 1.44), scale=(0.55, 0.5, 0.15))
     df.set(F(25.0), 'shock')
     pf.set(F(25.1), 'shock')
     obj_key(dr.arm, F(24.95), scale=(1, 1, 1))
@@ -1324,7 +1325,7 @@ def main():
 
 
 try:
-    log('=== v13 VIDEO start', time.ctime())
+    log('=== v14 VIDEO start', time.ctime())
     main()
     log('DONE')
 except Exception:
