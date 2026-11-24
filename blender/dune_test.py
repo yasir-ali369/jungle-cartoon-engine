@@ -1,12 +1,17 @@
-"""Jungle Zone - Blender test v5 (30 s): Dune the camel + Pebble the penguin in a snowy pine forest.
+"""Jungle Zone - Blender 30 s TEST VIDEO (v13) with the approved v12 designs. (Design history below.)
+Run: blender -b -P dune_test.py -- <out>  (JZ_FRAMES=90,330,560,760 -> only these frames)
 
-v5 = characters with a ONE-PIECE body: a joint skeleton is turned into a smooth sculpt-like mesh (Skin + Subdivision
-modifiers, applied), driven by a real armature (bones) with smooth distance-based skin weights. Face parts (eyes with iris,
-pupil, highlight, eyelids, brows, muzzle, lips, jaw, teeth, tongue, beak, hat, scarf, fingers) ride on the bones.
-Animation principles for "life": breathing, automatic blinks, eye darts, overlap (hump, tail, ears keep swinging),
-anticipation before actions, squash & stretch on impacts, arcs.
+CHARACTER DESIGN test (v9): Dune the camel + Pebble the penguin as a turnaround sheet
+(front / 3-4 / side / back) in a grey studio + expression close-ups - exactly like the owner's reference sheets.
+The design is checked here first; the story animation comes after the design is approved.
 
-Run: blender -b -P dune_test.py -- <output folder>      (JZ_FRAMES=1,200,560 -> only these frames, for a quick test)
+v9 fixes:
+ * fur length: Blender grows hair = 4 x (normal speed + comb speed). v7/v8 combed with a big extra speed -> 2-3 m hair
+   hanging to the ground ("potla"). Now the comb is part of the SAME length budget and fur sits on objects with scale 1.
+ * Dune is a real 4-legged Bactrian camel (barrel body, two humps, S-neck, long legs) - shapes in jz_shapes.py.
+ * Pebble is sleek like the reference: tall egg body, thin long flippers, white front, big eyes with light rings.
+
+Run: blender -b -P design_test.py -- <output folder>
 """
 import bpy
 import math
@@ -16,9 +21,12 @@ import time
 import traceback
 from mathutils import Vector, Matrix
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jz_shapes  # noqa: E402
+
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(OUT)
-FR = os.path.join(OUT, 'frames_v8')
+FR = os.path.join(OUT, 'frames_v13')
 os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 30.0
@@ -109,8 +117,8 @@ M = dict(
     camel_d=mat('camel_dark', (138, 90, 48), 0.65, sheen=0.4, bump=0.12),
     hair=mat('camel_hair', (104, 64, 36), 0.75, sheen=0.8, bump=0.35, bump_scale=90),
     lip=mat('lip', (186, 118, 96), 0.42, sss=0.2),
-    mouth=mat('mouth_in', (84, 20, 32), 0.6),
-    tongue=mat('tongue', (236, 104, 124), 0.32, sss=0.3),
+    mouth=mat('mouth_in', (120, 34, 44), 0.55),
+    tongue=mat('tongue', (226, 84, 104), 0.3, sss=0.3),
     teeth=mat('teeth', (252, 250, 240), 0.22, coat=0.5),
     eye=mat('eye_white', (252, 252, 250), 0.12, coat=1.0, sss=0.05),
     iris_c=mat('iris_camel', (120, 70, 30), 0.3, coat=1.0),
@@ -148,8 +156,11 @@ def smooth(o, sub=1):
 WIND_FUR = []      # particle settings whose wave-kink is animated (wind ripples through the fur)
 
 
-def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, seed=1, lie=0.6):
-    """real strand fur (particle hair, follows the rig) - the thing that takes the 'clay' look away"""
+def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.3, rough=0.01, seed=1, lie=0.5, vg_len=None, vg_den=None,
+            radius=0.0022, kink=0.002):
+    """real strand fur (particle hair). LENGTH RULE: Blender grows a hair = 4 x |normal speed + comb speed| (hair_length is
+    just 4 x normal_factor), so the comb (object_align) is taken out of the same budget: the strand is exactly `length` long,
+    leaning `lie` (0 = straight out, 1 = lying flat downwards/backwards). The object must have scale 1 (fur_ball does that)."""
     try:
         if m.name not in [x.name for x in obj.data.materials if x]:
             obj.data.materials.append(m)
@@ -160,23 +171,31 @@ def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, s
         st = ps.settings
         st.type = 'HAIR'
         st.count = count
-        st.hair_length = length
         st.emit_from = 'FACE'
         st.use_advanced_hair = True
         st.child_type = 'INTERPOLATED'
-        # soft fur that LIES on the body (not spiky): less normal, a downward comb, bendy strands, clumped tufts
-        for k, v in (('child_nbr', 3), ('child_percent', 3), ('rendered_child_count', child), ('clump_factor', clump),
-                     ('clump_shape', -0.3), ('roughness_1', rough), ('roughness_1_size', 0.5), ('roughness_endpoint', rough * 0.4),
-                     ('root_radius', 0.5), ('tip_radius', 0.0), ('radius_scale', 0.0025), ('child_length', 1.0),
-                     ('normal_factor', 1.0), ('object_align_factor', (0.0, lie * 0.3, -lie * 1.1)),
-                     ('kink', 'WAVE'), ('kink_amplitude', 0.002), ('kink_frequency', 2.0), ('kink_shape', 0.3),
-                     ('use_hair_bspline', True), ('material', mi), ('display_step', 3), ('render_step', 4)):
-            if hasattr(st, k):
+        k = length / 4.0
+        out = 1.0 - 0.75 * lie
+        down = Vector((0.0, 0.45 * lie, -1.0 * lie))
+        tot = math.sqrt(out * out + down.length_squared)
+        for kk, v in (('child_nbr', 3), ('child_percent', 3), ('rendered_child_count', child), ('clump_factor', clump),
+                      ('clump_shape', -0.25), ('roughness_1', rough), ('roughness_1_size', 0.6), ('roughness_endpoint', rough * 0.5),
+                      ('roughness_2', rough * 0.6), ('roughness_2_size', 1.0),
+                      ('root_radius', 1.0), ('tip_radius', 0.15), ('radius_scale', radius), ('child_length', 1.0),
+                      ('child_length_threshold', 0.25), ('use_hair_bspline', True),
+                      ('kink', 'WAVE'), ('kink_amplitude', kink), ('kink_frequency', 2.0), ('kink_shape', 0.3),
+                      ('material', mi), ('display_step', 3), ('render_step', 4),
+                      ('normal_factor', k * out / tot), ('object_align_factor', tuple(x * k / tot for x in down)),
+                      ('tangent_factor', 0.0), ('factor_random', 0.0)):
+            if hasattr(st, kk):
                 try:
-                    setattr(st, k, v)
+                    setattr(st, kk, v)
                 except Exception:
                     pass
-        st.hair_length = length              # LAST: rescales the strand (normal + comb direction) to the real length
+        if vg_len:
+            ps.vertex_group_length = vg_len
+        if vg_den:
+            ps.vertex_group_density = vg_den
         WIND_FUR.append(st)
         return md
     except Exception as e:
@@ -219,6 +238,41 @@ def ball(name, loc, scale, m, parent=None, rot=(0, 0, 0), seg=24, sub=1):
     if parent:
         o.parent = parent
     return o
+
+
+def fur_ball(name, loc, scale, m, rot=(0, 0, 0), seg=28):
+    """a ball whose scale/rotation are APPLIED (scale 1) - needed so particle fur gets its real length"""
+    o = ball(name, loc, scale, m, rot=rot, seg=seg, sub=0)
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    md = o.modifiers.new('sub', 'SUBSURF')
+    md.levels = 1
+    md.render_levels = 1
+    return o
+
+
+def hair_mat(name, root, tip, rough=0.45):
+    """fur strand material: darker at the root, lighter at the tip (Hair Info - Intercept), soft sheen"""
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = mat(name, root, rough, sheen=0.6)
+    nt = m.node_tree
+    b = nt.nodes.get('Principled BSDF')
+    try:
+        hi = nt.nodes.new('ShaderNodeHairInfo')
+        cr = nt.nodes.new('ShaderNodeValToRGB')
+        cr.color_ramp.elements[0].position = 0.0
+        cr.color_ramp.elements[0].color = lin(root)
+        cr.color_ramp.elements[1].position = 1.0
+        cr.color_ramp.elements[1].color = lin(tip)
+        nt.links.new(hi.outputs['Intercept'], cr.inputs['Fac'])
+        nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    except Exception as e:
+        log('hair_mat:', e)
+    return m
 
 
 def tube(name, p0, p1, r0, r1, m, parent=None, sub=1, verts=16):
@@ -274,9 +328,10 @@ class Rig:
         self.name = name
         self.J = {k: Vector(v[0]) for k, v in joints.items()}
         # ---- one-piece body from the joint graph (Skin modifier -> Subdivision -> applied)
-        names = list(joints.keys())
+        sk_e = [(h, t) for (b, p, h, t, *opt) in bones if not (opt and opt[0] is False)]
+        names = [k for k in joints if any(k in e for e in sk_e)]       # loose joints (flipper ends ...) make no blob
         idx = {k: i for i, k in enumerate(names)}
-        edges = [(idx[h], idx[t]) for (b, p, h, t, *opt) in bones if not (opt and opt[0] is False)]
+        edges = [(idx[h], idx[t]) for (h, t) in sk_e]
         me = bpy.data.meshes.new(name + '_skel')
         me.from_pydata([tuple(self.J[k]) for k in names], edges, [])
         body = link(bpy.data.objects.new(name + '_body', me))
@@ -352,6 +407,24 @@ class Rig:
         md2.levels = 0
         md2.render_levels = 1
         self.sign = {}
+
+    # ----- a vertex group from per-bone values (blended with the skin weights): fur length / density maps
+    def paint(self, name, per_bone, default=0.5, density=False):
+        b = self.body
+        g = b.vertex_groups.new(name=name)
+        names = {vg.index: vg.name for vg in b.vertex_groups}
+        for v in b.data.vertices:
+            tot, acc = 0.0, 0.0
+            for ge in v.groups:
+                bn = names.get(ge.group)
+                if bn in self.arm.data.bones:
+                    tot += ge.weight
+                    acc += ge.weight * per_bone.get(bn, default)
+            val = acc / tot if tot > 0 else default
+            if density:
+                val = 1.0 if val > 0.08 else 0.0
+            g.add([v.index], max(0.0, min(1.0, val)), 'REPLACE')
+        return name
 
     # ----- attach a part to a bone: the part keeps its world rest position and then follows the bone
     def attach(self, obj, bone):
@@ -453,7 +526,7 @@ def make_eye(rig, name, loc, r, iris, lidm, bone='head'):
 
 def make_brow(rig, name, loc, length, r, m, side):
     pv = rig.pivot(name, loc, 'head')
-    tube(name + '_m', (-length / 2, 0, -0.004 * side), (length / 2, 0, 0.004 * side), r * 0.8, r, m, pv, sub=1, verts=10)
+    ball(name + '_m', (0, 0, 0), (length / 2, r * 0.9, r * 1.15), m, pv, rot=(0, -0.12 * side, 0), seg=20)   # soft brow, no knobs
     return pv
 
 
@@ -506,172 +579,193 @@ class Face:
             obj_key(ey['lid'], fr + 3, rot=(-1.3 + 2.7 * e['lid'], 0, 0))
 
 
-# ============================================================== DUNE the camel (rig + face)
+
+def setup_render():
+    eng = None
+    for e in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
+        try:
+            SC.render.engine = e
+            eng = e
+            break
+        except Exception:
+            pass
+    ee = SC.eevee
+    for k, v in (('taa_render_samples', 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
+                 ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
+                 ('use_bloom', True), ('bloom_intensity', 0.03)):
+        if hasattr(ee, k):
+            try:
+                setattr(ee, k, v)
+            except Exception:
+                pass
+    try:
+        SC.view_settings.view_transform = 'AgX'
+        for lk in ('AgX - Punchy', 'AgX - Medium High Contrast'):
+            try:
+                SC.view_settings.look = lk
+                break
+            except Exception:
+                pass
+    except Exception:
+        pass
+    SC.view_settings.exposure = -0.45
+    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 1)):
+        try:
+            setattr(SC.render, k, v)
+        except Exception:
+            pass
+    SC.render.image_settings.file_format = 'PNG'
+    log('engine:', eng, '| blender', bpy.app.version_string)
+
+
+# ---------------------------------------------------------------- v9 palette (from the reference sheets)
+M.update(
+    camel=mat('camel9', (186, 128, 74), 0.7, sss=0.05, sheen=0.6, bump=0.12),
+    camel_l=mat('camel9_l', (214, 168, 116), 0.6, sss=0.08, sheen=0.5, bump=0.08),
+    camel_d=mat('camel9_d', (132, 88, 52), 0.65, sheen=0.4, bump=0.1),
+    lip=mat('lip9', (198, 146, 112), 0.55, sss=0.15, sheen=0.4, bump=0.06),
+    iris_c=mat('iris_camel9', (110, 66, 30), 0.25, coat=1.0),
+    iris_p=mat('iris_peng9', (58, 92, 150), 0.25, coat=1.0),
+    peng=mat('peng9', (34, 36, 44), 0.38, sheen=0.4, coat=0.15, bump=0.05),
+    peng_w=mat('peng9_w', (238, 236, 230), 0.5, sss=0.1, sheen=0.3, bump=0.04),
+    peng_ring=mat('peng9_ring', (214, 216, 220), 0.45),
+    pbeak=mat('peng9_beak', (120, 72, 62), 0.35, coat=0.4),
+    pfoot=mat('peng9_foot', (236, 150, 118), 0.45, sss=0.15),
+    studio=mat('studio', (128, 130, 134), 0.85),
+)
+HM = dict(body=hair_mat('fur9_body', (150, 98, 54), (212, 164, 112)),
+          head=hair_mat('fur9_head', (160, 108, 62), (214, 168, 118)),
+          tuft=hair_mat('fur9_tuft', (110, 70, 40), (186, 132, 82)),
+          muzzle=hair_mat('fur9_muzzle', (200, 156, 108), (228, 196, 152)))
+
+
+# ============================================================== DUNE the camel (4 legs)
 def build_dune():
-    J = {
-        'pelvis': ((0, 0.06, 0.74), (0.22, 0.24)), 'spine': ((0, -0.01, 0.88), (0.25, 0.25)),
-        'chest': ((0, -0.07, 1.0), (0.22, 0.22)), 'hump': ((0, 0.0, 1.21), (0.14, 0.13)),
-        'humptop': ((0, 0.01, 1.32), (0.08, 0.075)), 'hump2': ((0, 0.19, 1.13), (0.14, 0.13)),
-        'hump2top': ((0, 0.21, 1.25), (0.08, 0.075)),
-        'neck1': ((0, -0.15, 1.2), (0.105, 0.1)), 'neck2': ((0, -0.2, 1.38), (0.09, 0.09)), 'headb': ((0, -0.22, 1.5), (0.085, 0.085)),
-        'tail1': ((0, 0.27, 0.78), (0.028, 0.028)), 'tail2': ((0, 0.34, 0.56), (0.022, 0.022)),
-    }
-    for s, x in (('L', 1), ('R', -1)):
-        J.update({
-            'hip' + s: ((x * 0.13, 0.05, 0.66), (0.1, 0.1)), 'knee' + s: ((x * 0.14, 0.0, 0.36), (0.07, 0.07)),
-            'ankle' + s: ((x * 0.14, 0.03, 0.08), (0.055, 0.055)), 'toe' + s: ((x * 0.14, -0.08, 0.05), (0.065, 0.05)),
-            'sh' + s: ((x * 0.21, -0.07, 1.02), (0.065, 0.065)), 'el' + s: ((x * 0.3, -0.07, 0.8), (0.055, 0.055)),
-            'wr' + s: ((x * 0.33, -0.1, 0.6), (0.048, 0.048)),
-        })
-    B = [('root', None, 'pelvis', 'spine'), ('chest', 'root', 'spine', 'chest'), ('hump', 'chest', 'chest', 'hump'),
-         ('humptop', 'hump', 'hump', 'humptop'), ('hump2', 'root', 'spine', 'hump2'), ('hump2top', 'hump2', 'hump2', 'hump2top'), ('neck1', 'chest', 'chest', 'neck1'), ('neck2', 'neck1', 'neck1', 'neck2'),
-         ('head', 'neck2', 'neck2', 'headb'), ('tail1', 'root', 'pelvis', 'tail1'), ('tail2', 'tail1', 'tail1', 'tail2')]
-    for s in 'LR':
-        B += [('thigh' + s, 'root', 'pelvis', 'hip' + s, True, 'noweight'), ('upleg' + s, 'thigh' + s, 'hip' + s, 'knee' + s),
-              ('shin' + s, 'upleg' + s, 'knee' + s, 'ankle' + s), ('foot' + s, 'shin' + s, 'ankle' + s, 'toe' + s),
-              ('clav' + s, 'chest', 'chest', 'sh' + s, True, 'noweight'), ('uarm' + s, 'clav' + s, 'sh' + s, 'el' + s),
-              ('farm' + s, 'uarm' + s, 'el' + s, 'wr' + s)]
+    J, B, FUR = jz_shapes.dune()
     r = Rig('dune', J, B, M['camel'], 'pelvis')
-    a = r.arm
-    hb = Vector(J['headb'][0])           # the head is sculpted from parts that ride on the 'head' bone
+    r.paint('furlen', FUR, 0.6)
+    r.paint('furden', FUR, 0.6, density=True)
+    add_fur(r.body, HM['body'], 0.1, 40000, 20, clump=0.5, rough=0.014, seed=3, lie=0.5,
+            vg_len='furlen', vg_den='furden', radius=0.0026)
+    for bn, j, sc in (('hump', 'h1', (0.2, 0.21, 0.23)), ('hump2', 'h2', (0.2, 0.21, 0.22))):   # two big fluffy humps
+        p = Vector(J[j][0]) + Vector((0, 0, 0.04))
+        hm = fur_ball('dune_' + bn, tuple(p), sc, M['camel'], seg=32)
+        r.attach(hm, bn)
+        add_fur(hm, HM['body'], 0.12, 5000, 20, clump=0.55, rough=0.016, seed=11 if bn == 'hump' else 13, lie=0.45, radius=0.0026)
+    hb = Vector(J['headb'][0])
     H = lambda dx, dy, dz: (hb.x + dx, hb.y + dy, hb.z + dz)
-    parts = []
-    parts.append(ball('dune_skull', H(0, 0.02, 0.08), (0.17, 0.18, 0.16), M['camel']))
-    parts.append(ball('dune_brow_ridge', H(0, -0.09, 0.15), (0.15, 0.08, 0.06), M['camel']))
-    parts.append(ball('dune_muzzle', H(0, -0.16, 0.0), (0.13, 0.17, 0.115), M['camel_l']))
+    furry = []
+    parts = [fur_ball('dune_skull', H(0, 0.03, 0.07), (0.17, 0.17, 0.155), M['camel']),
+             fur_ball('dune_browridge', H(0, -0.08, 0.13), (0.14, 0.08, 0.07), M['camel'])]
+    furry += [(parts[0], 0.02, 3000), (parts[1], 0.016, 700)]
     for s in (-1, 1):
-        parts.append(ball('dune_nostril%d' % s, H(s * 0.05, -0.322, 0.04), (0.022, 0.012, 0.014), M['nose'], seg=12, sub=0))
-        parts.append(ball('dune_ulip%d' % s, H(s * 0.042, -0.29, -0.05), (0.062, 0.052, 0.038), M['lip'], seg=16))
-        parts.append(ball('dune_cheek%d' % s, H(s * 0.1, -0.1, 0.02), (0.07, 0.07, 0.06), M['camel_l']))
-    parts.append(ball('dune_mouth_in', H(0, -0.25, -0.085), (0.088, 0.075, 0.05), M['mouth'], seg=16))
-    for k in range(4):                                   # separate upper teeth
-        parts.append(ball('dune_tooth_u%d' % k, H(-0.039 + 0.026 * k, -0.302, -0.072), (0.013, 0.01, 0.019), M['teeth'], seg=12))
-    for k in range(6):
-        parts.append(ball('dune_tuft%d' % k, H(-0.08 + 0.032 * k, 0.03 - 0.02 * (k % 3), 0.23 + 0.025 * (k % 2)),
-                          (0.04, 0.04, 0.06), M['hair'], seg=12))
+        ch = fur_ball('dune_cheek%d' % s, H(s * 0.12, -0.07, 0.0), (0.07, 0.085, 0.075), M['camel'])
+        parts.append(ch)
+        furry.append((ch, 0.025, 600))
+    mz = fur_ball('dune_muzzle', H(0, -0.19, -0.01), (0.12, 0.21, 0.115), M['camel_l'], seg=32)
+    parts.append(mz)
+    furry.append((mz, 0.007, 4000))                  # velvet: very short dense fur, no plastic skin
+    for s in (-1, 1):
+        parts.append(ball('dune_ulip%d' % s, H(s * 0.036, -0.365, -0.055), (0.05, 0.04, 0.036), M['lip'], seg=18))
+        parts.append(ball('dune_nostril%d' % s, H(s * 0.05, -0.375, 0.022), (0.026, 0.012, 0.012), M['nose'], rot=(0, 0, s * 0.5), seg=12, sub=0))
+    parts.append(ball('dune_mouth_in', H(0, -0.3, -0.085), (0.085, 0.07, 0.045), M['mouth'], seg=16))
+    for k in range(5):                                  # separate upper teeth with small gaps
+        parts.append(ball('dune_tooth_u%d' % k, H(-0.044 + 0.022 * k, -0.338, -0.082), (0.0095, 0.008, 0.016), M['teeth'], seg=12))
+    tuft = fur_ball('dune_tuft', H(0, 0.0, 0.215), (0.12, 0.11, 0.06), M['camel_d'])
+    parts.append(tuft)
     for o in parts:
         r.attach(o, 'head')
-    jaw = r.pivot('dune_jaw', H(0, -0.05, -0.06), 'head')
-    ball('dune_jaw_m', (0, -0.13, -0.035), (0.105, 0.14, 0.05), M['camel_l'], jaw)
-    ball('dune_llip', (0, -0.245, -0.03), (0.078, 0.042, 0.035), M['lip'], jaw, seg=16)
-    ball('dune_tongue', (0, -0.17, 0.004), (0.06, 0.08, 0.02), M['tongue'], jaw, seg=16)
-    for k in range(3):                                   # separate lower teeth on the jaw
-        ball('dune_tooth_l%d' % k, (-0.026 + 0.026 * k, -0.222, -0.002), (0.012, 0.009, 0.016), M['teeth'], jaw, seg=12)
+    for (o, ln, n) in furry:
+        add_fur(o, HM['head'] if ln > 0.01 else HM['muzzle'], ln, n, 10, clump=0.35 if ln > 0.01 else 0.1,
+                rough=0.006 if ln > 0.01 else 0.001, seed=5, lie=0.6, radius=0.0022 if ln > 0.01 else 0.0012)
+    add_fur(tuft, HM['tuft'], 0.07, 900, 14, clump=0.6, rough=0.02, seed=7, lie=0.25, kink=0.006)
+    jaw = r.pivot('dune_jaw', H(0, -0.06, -0.08), 'head')
+    ball('dune_jaw_m', (0, -0.15, -0.03), (0.1, 0.17, 0.05), M['camel_l'], jaw)
+    ball('dune_llip', (0, -0.29, -0.03), (0.075, 0.045, 0.035), M['lip'], jaw, seg=16)
+    ball('dune_tongue', (0, -0.2, 0.014), (0.05, 0.075, 0.026), M['tongue'], jaw, seg=20)
+    ball('dune_tongue_tip', (0, -0.255, 0.018), (0.035, 0.03, 0.02), M['tongue'], jaw, seg=16)
+    for k in range(4):                                  # separate lower teeth with gaps, in FRONT of the tongue
+        ball('dune_tooth_l%d' % k, (-0.036 + 0.024 * k, -0.278, 0.004), (0.0095, 0.008, 0.015), M['teeth'], jaw, seg=12)
     ears = []
     for s in (-1, 1):
-        ep = r.pivot('dune_ear%d' % s, H(s * 0.15, 0.04, 0.2), 'head')
-        ball('dune_ear_m%d' % s, (s * 0.02, 0, 0.055), (0.04, 0.028, 0.075), M['camel'], ep, rot=(0, s * 0.5, 0))
-        ball('dune_ear_in%d' % s, (s * 0.022, -0.012, 0.055), (0.025, 0.012, 0.055), M['camel_l'], ep, rot=(0, s * 0.5, 0))
+        ep = r.pivot('dune_ear%d' % s, H(s * 0.15, 0.07, 0.17), 'head')
+        ball('dune_ear_m%d' % s, (s * 0.03, 0, 0.03), (0.045, 0.03, 0.06), M['camel'], ep, rot=(0, s * 0.9, 0))
+        ball('dune_ear_in%d' % s, (s * 0.034, -0.014, 0.03), (0.028, 0.012, 0.042), M['camel_l'], ep, rot=(0, s * 0.9, 0))
         ears.append(ep)
-    eyes = [make_eye(r, 'dune_eye%d' % i, H(s * 0.088, -0.1, 0.15), 0.078, M['iris_c'], M['camel']) for i, s in enumerate((-1, 1))]
+    eyes = [make_eye(r, 'dune_eye%d' % i, H(s * 0.1, -0.09, 0.12), 0.088, M['iris_c'], M['camel']) for i, s in enumerate((-1, 1))]
     for i, ey in enumerate(eyes):
         for k in (-1, 0, 1):
-            tube('dune_lash%d%d' % (i, k), (k * 0.028, -0.06, 0.05), (k * 0.04 + (-1 if i == 0 else 1) * 0.012, -0.075, 0.095),
-                 0.005, 0.0025, M['dark'], ey['lid'], sub=0, verts=6)
-    brows = [make_brow(r, 'dune_brow%d' % i, H(s * 0.085, -0.13, 0.225), 0.095, 0.015, M['hair'], s) for i, s in enumerate((-1, 1))]
-    icicle = r.pivot('dune_icicle', H(0.035, -0.325, 0.0), 'head')
+            tube('dune_lash%d%d' % (i, k), (k * 0.03, -0.07, 0.06), (k * 0.04 + (-1 if i == 0 else 1) * 0.01, -0.09, 0.085),
+                 0.004, 0.0018, M['dark'], ey['lid'], sub=0, verts=6)
+    brows = [make_brow(r, 'dune_brow%d' % i, H(s * 0.09, -0.15, 0.225), 0.1, 0.017, M['camel_d'], s) for i, s in enumerate((-1, 1))]
+    icicle = r.pivot('dune_icicle', H(0.04, -0.38, 0.0), 'head')
     cone('dune_icicle_m', (0, 0, -0.07), 0.024, 0.15, M['ice'], icicle, rot=(math.pi, 0, 0))
     icicle.scale = (0.001, 0.001, 0.001)
-    # three fingers + thumb on each hand
-    for s, side in (('L', 1), ('R', -1)):
-        w = Vector(J['wr' + s][0])
-        hand = []
-        hand.append(ball('dune_palm' + s, tuple(w + Vector((0, -0.01, -0.04))), (0.055, 0.04, 0.055), M['camel_d']))
-        for k in (-1, 0, 1):
-            p0 = w + Vector((k * 0.026, -0.015, -0.075))
-            hand.append(tube('dune_fing%s%d' % (s, k), tuple(p0), tuple(p0 + Vector((k * 0.008, -0.01, -0.06))), 0.018, 0.015,
-                             M['camel_d'], sub=0, verts=10))
-        p0 = w + Vector((-side * 0.045, -0.03, -0.035))
-        hand.append(tube('dune_thumb' + s, tuple(p0), tuple(p0 + Vector((-side * 0.02, -0.03, -0.035))), 0.017, 0.014, M['camel_d'], sub=0, verts=10))
-        bpy.context.view_layer.update()
-        for o in hand:
-            r.attach(o, 'farm' + s)
-        for o in list(bpy.data.objects):
-            if o.name.startswith('dune_fing' + s) or o.name.startswith('dune_thumb' + s):
-                if o.parent is None:
-                    r.attach(o, 'farm' + s)
-        hoof = []
-        a2 = Vector(J['toe' + s][0])
-        for k in (-1, 1):
-            hoof.append(ball('dune_toe%s%d' % (s, k), tuple(a2 + Vector((k * 0.04, -0.02, -0.015))), (0.05, 0.08, 0.035), M['camel_d'], seg=16))
-        for o in hoof:
-            r.attach(o, 'foot' + s)
-    ball('dune_belly', (0, -0.2, 0.84), (0.17, 0.08, 0.2), M['camel_l'])
-    r.attach(bpy.data.objects['dune_belly'], 'chest')
-    ball('dune_hump_hair', (0, 0.01, 1.35), (0.09, 0.08, 0.05), M['hair'])
-    r.attach(bpy.data.objects['dune_hump_hair'], 'humptop')
-    ball('dune_hump2_hair', (0, 0.21, 1.28), (0.09, 0.08, 0.05), M['hair'])
-    r.attach(bpy.data.objects['dune_hump2_hair'], 'hump2top')
-    ball('dune_tailtuft', (0, 0.36, 0.5), (0.04, 0.04, 0.075), M['hair'])
-    r.attach(bpy.data.objects['dune_tailtuft'], 'tail2')
-    # Pebble's red scarf (appears later)
-    scarf = r.pivot('dune_scarf', (0, -0.17, 1.24), 'neck1')
-    ring('dune_scarf_a', (0, 0, 0), 0.1, 0.042, M['scarf'], scarf, 1.3, rot=(0.35, 0, 0))
-    ring('dune_scarf_b', (0, -0.02, 0.07), 0.09, 0.038, M['scarf'], scarf, 1.2, rot=(0.35, 0, 0))
-    tube('dune_scarf_end', (0.06, -0.1, -0.02), (0.1, -0.15, -0.2), 0.035, 0.03, M['scarf'], scarf)
+    for s in 'LR':                                     # big soft camel feet (two toes) + knee pads
+        for leg, toe in (('ffoot', 'fto'), ('hfoot', 'hto')):
+            a2 = Vector(J[toe + s][0])
+            for k in (-1, 1):
+                o = ball('dune_%s%s%d' % (toe, s, k), tuple(a2 + Vector((k * 0.035, -0.015, -0.005))), (0.048, 0.075, 0.038), M['camel_d'], seg=18)
+                r.attach(o, leg + s)
+    tt = fur_ball('dune_tailtuft', (0, 0.715, 0.74), (0.035, 0.035, 0.07), M['camel_d'])
+    r.attach(tt, 'tail2')
+    add_fur(tt, HM['tuft'], 0.06, 400, 12, clump=0.6, rough=0.01, seed=9, lie=0.85)
+    scarf = r.pivot('dune_scarf', (0, -0.62, 1.3), 'neck1')
+    ring('dune_scarf_a', (0, 0, 0), 0.24, 0.05, M['scarf'], scarf, 1.2, rot=(0.6, 0, 0))
+    tube('dune_scarf_end', (0.12, -0.18, -0.05), (0.16, -0.24, -0.28), 0.045, 0.038, M['scarf'], scarf)
     scarf.scale = (0.001, 0.001, 0.001)
-    fur_c = mat('fur_camel', (204, 146, 84), 0.7, sheen=0.4)
-    fur_l = mat('fur_camel_l', (238, 206, 156), 0.7, sheen=0.3)
-    add_fur(r.body, fur_c, 0.045, 14000, 14, 0.45, 0.012, 3, lie=0.65)
-    add_fur(bpy.data.objects['dune_hump_hair'], mat('fur_hump', (140, 92, 52), 0.75, sheen=0.4), 0.05, 600, 10, 0.5, 0.015, 4, lie=0.3)
-    add_fur(bpy.data.objects['dune_hump2_hair'], mat('fur_hump', (140, 92, 52), 0.75, sheen=0.4), 0.05, 600, 10, 0.5, 0.015, 6, lie=0.3)
-    for nm, fm, ln, n in (('dune_skull', fur_c, 0.016, 1500), ('dune_brow_ridge', fur_c, 0.014, 500), ('dune_muzzle', fur_l, 0.008, 900),
-                          ('dune_cheek-1', fur_l, 0.012, 300), ('dune_cheek1', fur_l, 0.012, 300)):
-        if nm in bpy.data.objects:
-            add_fur(bpy.data.objects[nm], fm, ln * 1.3, n, 10, 0.3, 0.008, 5, lie=0.75)
     bpy.context.view_layer.update()
     r.calibrate()
-    face = Face(r, eyes, brows, jaw, 0.5)
+    face = Face(r, eyes, brows, jaw, 0.42)
     return dict(rig=r, face=face, ears=ears, icicle=icicle, scarf=scarf)
 
 
-# ============================================================== PEBBLE the penguin
+# ============================================================== PEBBLE the penguin (sleek)
 def build_pebble():
-    J = {'pelvis': ((0, 0, 0.17), (0.17, 0.16)), 'belly': ((0, 0, 0.3), (0.2, 0.19)), 'chest': ((0, 0, 0.44), (0.17, 0.165)),
-         'neck': ((0, 0, 0.53), (0.14, 0.14)), 'headc': ((0, 0, 0.66), (0.155, 0.15)), 'tail': ((0, 0.2, 0.08), (0.04, 0.02))}
-    for s, x in (('L', 1), ('R', -1)):
-        J.update({'sh' + s: ((x * 0.16, 0, 0.44), (0.05, 0.03)), 'fl' + s: ((x * 0.24, 0.0, 0.3), (0.055, 0.022)),
-                  'fl2' + s: ((x * 0.27, 0.01, 0.17), (0.03, 0.014)),
-                  'leg' + s: ((x * 0.08, -0.02, 0.06), (0.045, 0.045))})
-    B = [('root', None, 'pelvis', 'belly'), ('chest', 'root', 'belly', 'chest'), ('neck', 'chest', 'chest', 'neck'),
-         ('head', 'neck', 'neck', 'headc'), ('tail', 'root', 'pelvis', 'tail')]
-    for s in 'LR':
-        B += [('flip' + s, 'chest', 'sh' + s, 'fl' + s), ('flip2' + s, 'flip' + s, 'fl' + s, 'fl2' + s),
-              ('sh_c' + s, 'chest', 'chest', 'sh' + s, True, 'noweight'), ('leg' + s, 'root', 'pelvis', 'leg' + s)]
+    J, B, _ = jz_shapes.pebble()
     r = Rig('peb', J, B, M['peng'], 'pelvis')
     hc = Vector(J['headc'][0])
     H = lambda dx, dy, dz: (hc.x + dx, hc.y + dy, hc.z + dz)
-    parts = [ball('peb_belly', (0, -0.075, 0.3), (0.16, 0.13, 0.22), M['peng_w'])]
-    for o in parts:
-        r.attach(o, 'chest')
+    r.attach(ball('peb_belly', (0, -0.062, 0.31), (0.168, 0.145, 0.255), M['peng_w'], seg=32), 'chest')
+    for s, x in (('L', 1), ('R', -1)):                  # long thin flippers hanging along the sides
+        sh, f2 = Vector(J['sh' + s][0]), Vector(J['fl2' + s][0])
+        mid = (sh + f2) / 2
+        fl = ball('peb_flipper' + s, tuple(mid + Vector((-x * 0.012, 0.0, 0.0))), (0.02, 0.058, 0.185), M['peng'],
+                  rot=(0, x * 0.16, 0), seg=28)
+        r.attach(fl, 'flip' + s)
+        ft = ball('peb_foot' + s, (x * 0.08, -0.07, 0.018), (0.052, 0.085, 0.02), M['pfoot'], seg=20)
+        r.attach(ft, 'leg' + s)
+        for k in (-1, 0, 1):
+            t = ball('peb_toe%s%d' % (s, k), (x * 0.08 + k * 0.03, -0.15, 0.016), (0.016, 0.025, 0.013), M['pfoot'], seg=12)
+            r.attach(t, 'leg' + s)
     hp = []
-    for s in (-1, 1):
-        hp.append(ball('peb_cheek%d' % s, H(s * 0.1, -0.11, -0.05), (0.04, 0.02, 0.026), M['cheek'], seg=12))
-    hp.append(ball('peb_chin', H(0, -0.1, -0.07), (0.09, 0.07, 0.06), M['peng_w']))
-    hp.append(cone('peb_beakU', H(0, -0.2, -0.04), 0.042, 0.17, M['beak'], rot=(math.pi / 2 + 0.15, 0, 0)))
-    hp.append(ball('peb_mouth_in', H(0, -0.15, -0.075), (0.035, 0.03, 0.02), M['mouth'], seg=12))
+    for i, s in enumerate((-1, 1)):
+        hp.append(ball('peb_ring%d' % i, H(s * 0.052, -0.125, 0.045), (0.062, 0.018, 0.066), M['peng_ring'], seg=32))
+    hp.append(cone('peb_beakU', H(0, -0.175, -0.035), 0.036, 0.1, M['pbeak'], rot=(math.pi / 2 + 0.12, 0, 0)))
+    hp.append(ball('peb_mouth_in', H(0, -0.165, -0.058), (0.03, 0.035, 0.016), M['mouth'], seg=12))
     for o in hp:
         r.attach(o, 'head')
-    jaw = r.pivot('peb_jaw', H(0, -0.13, -0.065), 'head')
-    cone('peb_beakL', (0, -0.06, -0.008), 0.032, 0.13, M['beak'], jaw, rot=(math.pi / 2 - 0.12, 0, 0))
-    ball('peb_tongue', (0, -0.04, 0.01), (0.02, 0.032, 0.009), M['tongue'], jaw, seg=12)
-    for i, s in enumerate((-1, 1)):                     # light rings around the big eyes (reference look)
-        rr = ball('peb_ring%d' % i, H(s * 0.064, -0.105, 0.035), (0.088, 0.06, 0.092), mat('peng_ring', (226, 228, 232), 0.45), seg=24)
-        r.attach(rr, 'head')
-    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.064, -0.125, 0.035), 0.07, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
-    brows = [make_brow(r, 'peb_brow%d' % i, H(s * 0.06, -0.15, 0.11), 0.075, 0.012, M['peng'], s) for i, s in enumerate((-1, 1))]
-    hat = None
-    scarf = r.pivot('peb_scarf', (0, 0, 0.5), 'chest')
-    ring('peb_scarf_r', (0, 0, 0), 0.145, 0.045, M['scarf'], scarf, 1.2)
-    tube('peb_scarf_end', (0.08, -0.12, 0.0), (0.11, -0.16, -0.17), 0.035, 0.03, M['scarf'], scarf)
-    for s in 'LR':
-        x = 1 if s == 'L' else -1
-        ft = ball('peb_foot' + s, (x * 0.08, -0.07, 0.02), (0.06, 0.09, 0.025), M['beak'], seg=16)
-        r.attach(ft, 'leg' + s)
+    jaw = r.pivot('peb_jaw', H(0, -0.14, -0.05), 'head')
+    cone('peb_beakL', (0, -0.035, -0.006), 0.024, 0.07, M['pbeak'], jaw, rot=(math.pi / 2 - 0.1, 0, 0))
+    ball('peb_tongue', (0, -0.015, 0.004), (0.012, 0.017, 0.005), M['tongue'], jaw, seg=12)
+    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.052, -0.112, 0.045), 0.048, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
+    hp2 = [ball('peb_head', H(0, 0.0, 0.015), (0.152, 0.145, 0.15), M['peng'], seg=40),      # a real round head
+           ball('peb_chin', H(0, -0.06, -0.12), (0.09, 0.07, 0.06), M['peng_w'], seg=24)]
+    for i, s in enumerate((-1, 1)):
+        hp2.append(ball('peb_blush%d' % i, H(s * 0.09, -0.115, -0.02), (0.022, 0.008, 0.014), M['cheek'], seg=12))
+    for k in range(4):
+        hp2.append(ball('peb_tooth%d' % k, H(-0.015 + 0.01 * k, -0.162, -0.062), (0.0045, 0.004, 0.007), M['teeth'], seg=10))
+    for o in hp2:
+        r.attach(o, 'head')
+    brows = [make_brow(r, 'peb_brow%d' % i, H(s * 0.054, -0.105, 0.112), 0.06, 0.012, M['peng'], s) for i, s in enumerate((-1, 1))]
+    scarf = r.pivot('peb_scarf', (0, 0, 0.55), 'chest')
+    ring('peb_scarf_r', (0, 0, 0), 0.15, 0.03, M['scarf'], scarf, 1.2)
+    scarf.scale = (0.001, 0.001, 0.001)
     bpy.context.view_layer.update()
     r.calibrate()
-    face = Face(r, eyes, brows, jaw, 0.45)
-    return dict(rig=r, face=face, hat=hat, scarf=scarf)
+    face = Face(r, eyes, brows, jaw, 0.38)
+    return dict(rig=r, face=face, scarf=scarf)
+
 
 
 # ============================================================== world
@@ -689,6 +783,7 @@ def pine(x, y, h, seed=0):
 
 
 def build_world():
+    global TREE
     bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
     g = bpy.context.active_object
     g.name = 'ground'
@@ -713,8 +808,10 @@ def build_world():
     ice.scale = (2.8, 1.2, 1)
     ice.data.materials.append(M['ice'])
     for i, (x, y, h) in enumerate(((-4.5, 3.0, 4.2), (-2.0, 5.5, 5.0), (1.5, 4.2, 4.6), (4.5, 3.4, 4.0), (7.0, 6.0, 5.2), (-7.0, 6.5, 5.0),
-                                    (-6.0, 1.0, 3.6), (8.0, 1.6, 3.8), (-1.4, 1.6, 3.2), (3.4, 9.0, 5.5), (-4.0, 10.0, 6.0))):
-        pine(x, y, h, i)
+                                    (-6.0, 1.0, 3.6), (8.0, 1.6, 3.8), (-1.25, 1.3, 3.4), (3.4, 9.0, 5.5), (-4.0, 10.0, 6.0))):
+        t = pine(x, y, h, i)
+        if i == 8:
+            TREE = t
     for i, (x, y, sx, sz) in enumerate(((-3.0, 1.2, 1.2, 0.35), (3.6, 1.3, 1.0, 0.3), (-5.5, -1.0, 0.9, 0.25))):
         ball('mound%d' % i, (x, y, 0.0), (sx, sx * 0.7, sz), M['snow'])
     ball('rock0', (2.8, 2.2, 0.1), (0.35, 0.3, 0.25), M['rock'])
@@ -791,7 +888,11 @@ def build_world():
     em.show_instancer_for_render = False
 
 
-# ============================================================== animation library ("life")
+
+D = None
+P = None
+
+
 D = None
 P = None
 
@@ -824,44 +925,6 @@ def auto_blinks(face, t0, t1, every=3.3, skip=()):
         t += every + 0.6 * math.sin(t * 3.1)
 
 
-def dune_walk(f0, f1, p0, p1, yaw, shiver=True):
-    r = D['rig']
-    for fr in range(f0, f1 + 1, 2):
-        u = (fr - f0) / max(1, f1 - f0)
-        ph = (fr - f0) / FPS * 2 * math.pi * 1.5
-        place(D, fr, p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u, yaw, 0.025 * abs(math.sin(ph)))
-        for s, off in (('L', 0.0), ('R', math.pi)):
-            a = math.sin(ph + off)
-            r.rot('upleg' + s, fr, fwd=0.45 * a)
-            r.rot('shin' + s, fr, fwd=-0.7 * max(0.0, -math.cos(ph + off)))
-            r.rot('foot' + s, fr, fwd=0.25 * max(0.0, math.sin(ph + off)))
-            r.rot('uarm' + s, fr, fwd=-0.4 * a, side=(0.15 if s == 'L' else -0.15))
-            r.rot('farm' + s, fr, fwd=0.35)
-        r.rot('root', fr, fwd=0.05, twist=0.06 * math.sin(ph))
-        r.rot('neck1', fr, fwd=0.1 + 0.05 * math.sin(2 * ph))
-        r.rot('head', fr, fwd=-0.1 - 0.05 * math.sin(2 * ph), side=0.05 * math.sin(ph))
-        r.rot('hump', fr, fwd=0.08 * math.sin(2 * ph - 0.8), side=0.06 * math.sin(ph - 0.8))
-        r.rot('tail1', fr, fwd=0.25 * math.sin(2 * ph - 1.2), side=0.3 * math.sin(ph - 1.2))
-        if shiver:
-            r.rot('chest', fr, side=0.025 * math.sin(fr * 2.9))
-
-
-def dune_stand(fr):
-    r = D['rig']
-    for s in 'LR':
-        for b in ('upleg', 'shin', 'foot'):
-            r.rot(b + s, fr)
-    r.rot('root', fr)
-    r.rot('chest', fr)
-
-
-def dune_arms(fr, ufwd, uside, ffwd):
-    r = D['rig']
-    for s in 'LR':
-        sg = 1 if s == 'L' else -1
-        r.rot('uarm' + s, fr, fwd=ufwd, side=sg * uside)
-        r.rot('farm' + s, fr, fwd=ffwd, side=0.0)
-
 
 def peb_flips(fr, out, fwd=0.0, tip=0.0):
     r = P['rig']
@@ -884,68 +947,121 @@ def peb_waddle(f0, f1, p0, p1, yaw):
         peb_flips(fr, 0.3 + 0.15 * math.sin(ph), 0.0, 0.2)
 
 
-# ============================================================== the 30 s story
+
+# ============================================================== DUNE on four legs
+def dune_walk(f0, f1, p0, p1, yaw, shiver=True, speed=1.25):
+    r = D['rig']
+    for fr in range(f0, f1 + 1, 2):
+        u = (fr - f0) / max(1, f1 - f0)
+        ph = (fr - f0) / FPS * 2 * math.pi * speed
+        place(D, fr, p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u, yaw, 0.018 * abs(math.sin(2 * ph)))
+        for leg, s, off in (('f', 'L', 0.0), ('h', 'R', 0.0), ('f', 'R', math.pi), ('h', 'L', math.pi)):   # diagonal gait
+            a = math.sin(ph + off)
+            lift = max(0.0, -math.cos(ph + off))
+            if leg == 'f':
+                r.rot('fleg' + s, fr, fwd=0.3 * a + 0.12 * lift)
+                r.rot('fshin' + s, fr, fwd=-0.95 * lift)
+                r.rot('ffoot' + s, fr, fwd=0.45 * lift)
+            else:
+                r.rot('hleg' + s, fr, fwd=0.28 * a + 0.15 * lift)
+                r.rot('hshin' + s, fr, fwd=-0.8 * lift)
+                r.rot('hfoot' + s, fr, fwd=0.35 * lift)
+        r.rot('root', fr, twist=0.04 * math.sin(ph))
+        r.rot('neck0', fr, fwd=0.06 * math.sin(2 * ph))
+        r.rot('neck2', fr, fwd=-0.05 * math.sin(2 * ph - 0.5))
+        r.rot('head', fr, fwd=-0.05 * math.sin(2 * ph - 1.0), side=0.05 * math.sin(ph))
+        r.rot('hump', fr, fwd=0.09 * math.sin(2 * ph - 0.8), side=0.07 * math.sin(ph - 0.8))       # humps wobble behind
+        r.rot('hump2', fr, fwd=0.09 * math.sin(2 * ph - 1.3), side=0.07 * math.sin(ph - 1.3))
+        r.rot('tail1', fr, fwd=0.2 * math.sin(2 * ph - 1.2), side=0.3 * math.sin(ph - 1.2))
+        if shiver:
+            r.rot('chest', fr, side=0.02 * math.sin(fr * 2.9))
+
+
+def dune_legs(fr, fl=0.0, fs=0.0, ff=0.0, hl=0.0, hs=0.0, hf=0.0):
+    r = D['rig']
+    for s in 'LR':
+        r.rot('fleg' + s, fr, fwd=fl)
+        r.rot('fshin' + s, fr, fwd=fs)
+        r.rot('ffoot' + s, fr, fwd=ff)
+        r.rot('hleg' + s, fr, fwd=hl)
+        r.rot('hshin' + s, fr, fwd=hs)
+        r.rot('hfoot' + s, fr, fwd=hf)
+
+
+def dune_body(fr, x, y, yaw, z=0.0, pitch=0.0, sc=None):
+    obj_key(D['rig'].arm, fr, loc=(x, y, z), rot=(pitch, 0, math.radians(yaw)), scale=sc)
+
+
+# ============================================================== the 30 s story (same beats as the soundtrack)
+TREE = None
+
+
 def animate():
     global D, P
     D = build_dune()
     P = build_pebble()
     df, pf = D['face'], P['face']
     dr, pr = D['rig'], P['rig']
-    # Dune walks in shivering (yaw 90 = facing +x)
+    PD = (-0.6, -0.35)
+    YD = 35.0                                        # Dune ends turned 3/4 towards the camera (and towards Pebble)
+    fwx, fwy = math.sin(math.radians(YD)), -math.cos(math.radians(YD))
+    obj_key(P['scarf'], 1, scale=(1, 1, 1))
+    # 0-3.4 Dune walks in on four legs, shivering
     df.set(1, 'cold', look=(0, 0))
-    dune_walk(1, F(3.4), (-3.4, -0.2), (-0.6, -0.2), 90)
-    dune_stand(F(3.7))
-    dune_arms(F(3.4), 0.0, 0.15, 0.3)
-    place(D, F(3.7), -0.6, -0.2, 90)
-    place(D, F(4.3), -0.6, -0.2, 8)                       # turns to us
-    # chattering teeth + shiver + hugs himself, the icicle grows, cross-eyed look at it
-    dune_arms(F(4.5), 1.25, -0.55, 1.4)
+    dune_walk(1, F(3.4), (-3.6, PD[1]), PD, 90)
+    dune_legs(F(3.7))
+    for b in ('root', 'chest', 'neck0', 'neck2', 'head', 'hump', 'hump2'):
+        dr.rot(b, F(3.7))
+    dune_body(F(3.7), PD[0], PD[1], 90)
+    dune_body(F(4.3), PD[0], PD[1], YD)                # turns towards us
+    # 4.3-7.4 chattering teeth, shivers, ears down, the icicle grows on his lip, cross-eyed look at it
     for fr in range(F(4.3), F(7.4), 2):
-        df.mouth(fr, 0.1 + 0.12 * ((fr // 2) % 2))
-        dr.rot('chest', fr, side=0.035 * math.sin(fr * 2.5))
+        df.mouth(fr, 0.08 + 0.1 * ((fr // 2) % 2))
+        dr.rot('chest', fr, side=0.03 * math.sin(fr * 2.5))
+    dr.rot('neck0', F(4.6), fwd=-0.12)                 # pulls the neck in (cold)
     obj_key(D['icicle'], F(5.0), scale=(0.001, 0.001, 0.001))
     obj_key(D['icicle'], F(5.4), scale=(0.5, 0.5, 0.5))
     obj_key(D['icicle'], F(6.3), scale=(1.0, 1.0, 1.0))
     df.set(F(6.4), 'shock')
-    df.look(F(6.6), 0.35, -0.4, cross=True)
-    df.look(F(7.9), 0.35, -0.4, cross=True)
     dr.rot('head', F(6.3), fwd=0.0)
-    dr.rot('head', F(6.6), fwd=0.25)                      # looks down at his nose
-    df.look(F(8.2), 0.0, 0.0)
+    dr.rot('head', F(6.6), fwd=0.3)
+    df.look(F(6.6), 0.0, -0.5, cross=True)
+    df.look(F(7.9), 0.0, -0.5, cross=True)
     dr.rot('head', F(8.2), fwd=0.0)
+    dr.rot('neck0', F(8.2), fwd=0.0)
+    df.look(F(8.2), 0.4, 0.0)                         # hears something - looks right
     df.set(F(8.2), 'worried')
-    # Pebble belly-slides in over the ice (yaw -90 = facing -x)
-    place(P, 1, 6.6, -0.3, -90)
+    # 7.0-9.9 Pebble belly-slides in over the ice
+    PY = -0.8
+    place(P, 1, 6.6, PY, -90)
     pf.set(1, 'happy', look=(0, 0))
-    place(P, F(7.0), 6.6, -0.3, -90)
+    place(P, F(7.0), 6.6, PY, -90)
     obj_key(pr.arm, F(7.0), rot=(0, 0, math.radians(-90)))
-    obj_key(pr.arm, F(7.35), loc=(6.4, -0.3, 0.2), rot=(math.radians(80), 0, math.radians(-90)))   # dives onto the belly
+    obj_key(pr.arm, F(7.35), loc=(6.4, PY, 0.2), rot=(math.radians(80), 0, math.radians(-90)))
     peb_flips(F(7.35), 0.2, 1.3)
     pf.set(F(7.4), 'laugh')
-    obj_key(pr.arm, F(9.9), loc=(0.2, -0.3, 0.2), rot=(math.radians(80), 0, math.radians(-90)))
-    # BONK - Dune: anticipation (stiffens) -> knocked back -> sits down hard (squash)
+    obj_key(pr.arm, F(9.9), loc=(0.5, PY, 0.2), rot=(math.radians(80), 0, math.radians(-90)))
+    # 9.6-10.8 BONK - Dune: stiffens -> knocked back -> sits down hard on his bottom (squash)
     df.set(F(9.6), 'shock')
-    place(D, F(9.9), -0.6, -0.2, 8)
-    obj_key(dr.arm, F(10.15), loc=(-0.6, -0.05, 0.25), rot=(math.radians(-18), 0, math.radians(8)))
-    obj_key(dr.arm, F(10.55), loc=(-0.6, 0.05, -0.5), rot=(0, 0, math.radians(8)), scale=(1.08, 1.08, 0.9))
-    obj_key(dr.arm, F(10.8), scale=(1, 1, 1))
-    for s in 'LR':
-        dr.rot('upleg' + s, F(9.9))
-        dr.rot('upleg' + s, F(10.55), fwd=1.45, side=0.15 if s == 'L' else -0.15)
-        dr.rot('shin' + s, F(10.55), fwd=-0.3)
-    dune_arms(F(10.2), -2.4, 0.4, 0.3)
-    dune_arms(F(10.8), 0.4, 0.45, 0.4)
-    overlap(D, F(10.5), F(12.6), ['hump', 'tail1', 'tail2'], amp=0.16, freq=2.2)
-    # Pebble bounces back, lands on his feet
-    obj_key(pr.arm, F(10.0), loc=(0.15, -0.3, 0.2), rot=(math.radians(80), 0, math.radians(-90)))
-    obj_key(pr.arm, F(10.35), loc=(0.6, -0.55, 0.45), rot=(math.radians(20), 0, math.radians(-60)))
-    obj_key(pr.arm, F(10.6), loc=(0.75, -0.6, 0.0), rot=(0, 0, math.radians(-50)), scale=(1.12, 1.12, 0.85))
+    dune_body(F(9.9), PD[0], PD[1], YD)
+    dune_legs(F(9.9))
+    bx, by = PD[0] - fwx * 0.18, PD[1] - fwy * 0.18
+    dune_body(F(10.15), bx, by, YD, z=0.12, pitch=-0.15)
+    dune_legs(F(10.15), fl=-0.3, fs=-0.4, hl=0.3)
+    dune_body(F(10.55), bx, by, YD, z=-0.36, pitch=-0.45, sc=(1.06, 1.06, 0.92))
+    dune_body(F(10.8), bx, by, YD, z=-0.36, pitch=-0.45, sc=(1, 1, 1))
+    dune_legs(F(10.55), fl=-0.1, fs=-0.9, ff=0.4, hl=1.35, hs=-2.1, hf=0.6)
+    overlap(D, F(10.5), F(12.6), ['hump', 'hump2', 'tail1', 'tail2'], amp=0.16, freq=2.2)
+    # Pebble bounces back and lands on his feet
+    obj_key(pr.arm, F(10.0), loc=(0.45, PY, 0.2), rot=(math.radians(80), 0, math.radians(-90)))
+    obj_key(pr.arm, F(10.35), loc=(0.8, PY - 0.2, 0.45), rot=(math.radians(20), 0, math.radians(-60)))
+    obj_key(pr.arm, F(10.6), loc=(0.9, PY - 0.25, 0.0), rot=(0, 0, math.radians(-50)), scale=(1.12, 1.12, 0.85))
     obj_key(pr.arm, F(10.8), scale=(1, 1, 1))
     peb_flips(F(10.35), 1.2, 0.0)
     peb_flips(F(10.8), 0.2, 0.0)
     pf.set(F(10.45), 'shock')
     df.set(F(10.6), 'shock')
-    # Pebble laughs (body bounces, flippers flap), Dune grumpy then worried
+    # 11.4-14.6 Pebble laughs, Dune grumpy then worried (still sitting)
     pf.set(F(11.4), 'laugh')
     for fr in range(F(11.4), F(14.6), 3):
         k = (fr // 3) % 2
@@ -953,12 +1069,12 @@ def animate():
         pf.mouth(fr, 0.6 + 0.35 * k)
         peb_flips(fr, 1.0 + 0.4 * k, 0.0, 0.3)
     df.set(F(12.0), 'angry')
-    dr.rot('head', F(12.0), side=-0.15)
+    dr.rot('head', F(12.0), side=-0.2)
     df.set(F(13.4), 'worried')
     dr.rot('head', F(13.4), side=0.0)
-    # Pebble gives his red scarf -> warmth: icicle melts, Dune melts too
+    # 14.6-16.8 Pebble waddles closer and gives his red scarf -> warmth
+    peb_waddle(F(14.6), F(15.2), (0.9, PY - 0.25), (0.35, PY - 0.2), -55)
     pf.set(F(15.0), 'love')
-    peb_flips(F(14.8), 0.2, 0.0)
     peb_flips(F(15.3), 0.3, -1.4)
     obj_key(P['scarf'], F(15.6), scale=(1, 1, 1))
     obj_key(P['scarf'], F(16.1), scale=(0.001, 0.001, 0.001))
@@ -968,28 +1084,39 @@ def animate():
     df.set(F(16.8), 'love')
     obj_key(D['icicle'], F(17.2), scale=(1, 1, 1))
     obj_key(D['icicle'], F(18.0), scale=(0.001, 0.001, 0.001))
+    # 17.2-18.4 Dune gets up (anticipation: leans back, then pushes up) and does a happy hop
+    dune_body(F(17.2), bx, by, YD, z=-0.36, pitch=-0.45)
+    dune_legs(F(17.2), fl=-0.1, fs=-0.9, ff=0.4, hl=1.35, hs=-2.1, hf=0.6)
+    dune_body(F(17.4), bx, by, YD, z=-0.4, pitch=-0.55)
+    dune_body(F(17.85), PD[0], PD[1], YD)
+    dune_legs(F(17.85))
+    dune_body(F(18.05), PD[0], PD[1], YD, z=0.28, pitch=0.08)
+    dune_legs(F(18.05), fl=0.4, fs=-0.9, hl=-0.3, hs=-0.6)
+    dune_body(F(18.3), PD[0], PD[1], YD, sc=(1.05, 1.05, 0.94))
+    dune_legs(F(18.3))
+    dune_body(F(18.45), PD[0], PD[1], YD, sc=(1, 1, 1))
+    overlap(D, F(18.0), F(20.0), ['hump', 'hump2', 'tail1'], amp=0.14, freq=2.4)
     df.set(F(18.2), 'happy')
-    dune_arms(F(17.0), 0.4, 0.45, 0.4)
-    dune_arms(F(18.0), -2.7, 0.55, 0.3)                    # cheer!
     peb_flips(F(17.0), 0.3, 0.0)
-    for fr in range(F(18.3), F(20.4), 4):                   # Pebble happy-flaps
+    for fr in range(F(18.3), F(20.4), 4):
         peb_flips(fr, 1.5 if (fr // 4) % 2 else 0.6, 0.0, 0.4)
     pf.set(F(18.4), 'happy')
-    # both laugh
+    # 20.4-22.6 both laugh
     df.set(F(20.4), 'laugh')
     pf.set(F(20.5), 'laugh')
     for fr in range(F(20.4), F(22.6), 3):
         k = (fr // 3) % 2
         df.mouth(fr, 0.6 + 0.35 * k)
         pf.mouth(fr, 0.6 + 0.35 * k)
-        dr.rot('chest', fr, fwd=0.08 * k)
-    dune_arms(F(20.5), 0.3, 0.5, 0.4)
-    # the sneeze: anticipation (head back, eyes squeeze) -> CHOO (snap forward)
+        dr.rot('neck0', fr, fwd=-0.08 * k)
+        dr.rot('head', fr, fwd=-0.12 * k)
+    dr.rot('neck0', F(22.7), fwd=0.0)
+    # 22.8-23.65 the sneeze: anticipation (head back, eyes squeeze) -> CHOO (snap forward) -> recoil step back
     df.set(F(22.8), 'worried')
     dr.rot('head', F(22.8), fwd=0.0)
     dr.rot('neck2', F(22.8), fwd=0.0)
     df.set(F(23.3), 'sneeze')
-    dr.rot('head', F(23.4), fwd=-0.5)
+    dr.rot('head', F(23.4), fwd=-0.45)
     dr.rot('neck2', F(23.4), fwd=-0.3)
     dr.rot('head', F(23.65), fwd=0.45)
     dr.rot('neck2', F(23.65), fwd=0.3)
@@ -997,23 +1124,31 @@ def animate():
     dr.rot('head', F(24.2), fwd=0.0)
     dr.rot('neck2', F(24.2), fwd=0.0)
     df.set(F(24.3), 'happy')
-    overlap(D, F(23.65), F(25.0), ['hump', 'tail1'], amp=0.12, freq=2.6)
-    # ... the pine drops its snow on both
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(-0.3, 0.4, 4.0))
+    rx, ry = PD[0] - fwx * 0.22, PD[1] - fwy * 0.22
+    dune_body(F(23.65), PD[0], PD[1], YD)
+    dune_body(F(23.9), rx, ry, YD, pitch=0.05)        # recoil: his humps bump the pine behind him
+    dune_body(F(24.2), rx, ry, YD)
+    overlap(D, F(23.65), F(25.0), ['hump', 'hump2', 'tail1'], amp=0.12, freq=2.6)
+    for i, (t, a) in enumerate(((23.85, 0.0), (23.95, 0.06), (24.1, -0.045), (24.25, 0.03), (24.45, -0.015), (24.7, 0.0))):
+        obj_key(TREE, F(t), rot=(a, -a * 0.5, 0))
+    # ... and the pine drops its snow on Dune
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(0, 0, 0))
     clump = bpy.context.active_object
     clump.name = 'clump'
     clump.data.materials.append(M['snow'])
     smooth(clump, 1)
-    obj_key(clump, 1, loc=(-0.3, 0.4, 5.5), scale=(0.75, 0.6, 0.35))
-    obj_key(clump, F(24.3), loc=(-0.3, 0.4, 5.5))
-    obj_key(clump, F(24.95), loc=(-0.2, -0.05, 1.3))
-    obj_key(clump, F(25.2), loc=(-0.2, -0.05, 1.05), scale=(0.85, 0.7, 0.28))
+    obj_key(clump, 1, loc=(-1.0, 0.75, 2.3), scale=(0.001, 0.001, 0.001))
+    obj_key(clump, F(24.2), loc=(-1.0, 0.75, 2.3), scale=(0.001, 0.001, 0.001))
+    obj_key(clump, F(24.3), loc=(-1.0, 0.75, 2.3), scale=(0.45, 0.4, 0.25))
+    hx, hy = rx + 0.1, ry + 0.05
+    obj_key(clump, F(24.95), loc=(hx, hy, 1.75), scale=(0.45, 0.4, 0.25))
+    obj_key(clump, F(25.2), loc=(hx, hy, 1.62), scale=(0.55, 0.48, 0.18))
     df.set(F(25.0), 'shock')
     pf.set(F(25.1), 'shock')
     obj_key(dr.arm, F(24.95), scale=(1, 1, 1))
-    obj_key(dr.arm, F(25.1), scale=(1.06, 1.06, 0.9))
+    obj_key(dr.arm, F(25.1), scale=(1.05, 1.05, 0.92))
     obj_key(dr.arm, F(25.4), scale=(1, 1, 1))
-    # both laugh, camera pulls back
+    # 26-30 both laugh, camera pulls back
     df.set(F(26.2), 'laugh')
     pf.set(F(26.4), 'laugh')
     for fr in range(F(26.2), F(29.6), 3):
@@ -1022,21 +1157,21 @@ def animate():
         pf.mouth(fr, 0.6 + 0.35 * k)
         pr.rot('root', fr, fwd=0.1 if k else -0.04)
         peb_flips(fr, 1.0 + 0.4 * k, 0.0, 0.3)
-    # life everywhere: breathing, blinks, ears/tail idle overlap, little head looks
+        dr.rot('head', fr, fwd=-0.1 * k)
+    # life everywhere: breathing, blinks, ears, eye darts
     breathe(D, 1, NF)
     breathe(P, 1, NF, 0.03, 2.0)
     auto_blinks(df, 0.5, DUR, 3.2, skip=((6.3, 8.3), (10.4, 11.0), (20.3, 22.7), (23.2, 24.3), (26.1, 30)))
     auto_blinks(pf, 1.2, DUR, 2.8, skip=((7.3, 10.6), (11.3, 14.7), (20.4, 22.7), (26.3, 30)))
     for (t, lx, ly) in ((12.6, -0.3, 0.0), (13.8, 0.2, 0.1), (17.4, 0.25, 0.0), (19.2, 0.0, 0.0)):
         pf.look(F(t), lx, ly)
-    for i, ep in enumerate(D['ears']):                       # ears flick now and then
+    for i, ep in enumerate(D['ears']):
         for t in (2.0, 9.7, 16.5, 25.2):
             obj_key(ep, F(t), rot=(0, 0, 0))
             obj_key(ep, F(t + 0.12), rot=(0.4, (-1 if i == 0 else 1) * 0.3, 0))
             obj_key(ep, F(t + 0.35), rot=(0, 0, 0))
 
 
-# ============================================================== cameras: aim at the real head position, follow during the shot
 def _fcurves(idb):
     ad = idb.animation_data
     if not ad or not ad.action:
@@ -1064,12 +1199,12 @@ def cameras():
     focus = empty('focus', (0, 0, 1.0))
     cd.dof.focus_object = focus
     shots = [  # (t, target, distance, angle from the face direction (deg), height above the head, lens)
-        (0.0, 'dune', 5.4, -40, 0.3, 35), (2.4, 'dune', 3.5, -15, 0.1, 40), (4.3, 'dune', 2.2, 0, 0.0, 50),
-        (6.2, 'dune', 1.8, 12, -0.05, 55), (7.0, 'peb', 2.9, -30, 0.25, 40), (8.6, 'peb', 3.3, -10, 0.35, 35),
-        (10.0, 'both', 4.6, 0, 0.35, 35), (11.4, 'peb', 2.0, -15, 0.1, 45), (13.0, 'dune', 2.3, 10, 0.0, 45),
-        (15.0, 'both', 3.8, -10, 0.25, 38), (16.8, 'dune', 2.1, -10, 0.0, 48), (18.8, 'both', 4.0, 5, 0.25, 36),
-        (22.6, 'dune', 2.2, 0, 0.0, 46), (24.3, 'both', 5.4, 0, 0.6, 32), (26.0, 'both', 4.0, -5, 0.25, 36),
-        (28.0, 'both', 6.4, 0, 0.8, 30)]
+        (0.0, 'dune', 7.0, -60, -0.3, 35), (2.4, 'dune', 4.6, -25, -0.2, 40), (4.3, 'dune', 2.9, 0, -0.1, 50),
+        (6.2, 'dune', 2.2, 12, -0.05, 55), (7.0, 'peb', 3.0, -30, 0.25, 40), (8.6, 'peb', 3.4, -10, 0.35, 35),
+        (10.0, 'both', 5.6, 0, 0.1, 35), (11.4, 'peb', 2.0, -15, 0.1, 45), (13.0, 'dune', 2.8, 10, -0.1, 45),
+        (15.0, 'both', 4.8, -10, 0.1, 38), (16.8, 'dune', 2.7, -10, -0.05, 48), (18.8, 'both', 5.2, 5, 0.1, 36),
+        (22.6, 'dune', 2.7, 0, -0.05, 46), (24.3, 'both', 6.4, 0, 0.3, 32), (26.0, 'both', 5.0, -5, 0.1, 36),
+        (28.0, 'both', 7.6, 0, 0.5, 30)]
 
     def aim(fr, tgt, dist, ang, hgt):
         SC.frame_set(fr)
@@ -1090,7 +1225,7 @@ def cameras():
         else:
             fw = Vector((0, -1, 0))
         obst = []
-        for who, rig, rad in (('dune', D['rig'], 0.3), ('peb', P['rig'], 0.22)):
+        for who, rig, rad in (('dune', D['rig'], 0.42), ('peb', P['rig'], 0.22)):
             if who != tgt and tgt != 'both':
                 for pb in rig.arm.pose.bones:
                     obst.append((rig.arm.matrix_world @ pb.head, rad))
@@ -1135,44 +1270,6 @@ def cameras():
     SC.frame_set(1)
 
 
-# ============================================================== render
-def setup_render():
-    eng = None
-    for e in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
-        try:
-            SC.render.engine = e
-            eng = e
-            break
-        except Exception:
-            pass
-    ee = SC.eevee
-    for k, v in (('taa_render_samples', 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
-                 ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
-                 ('use_bloom', True), ('bloom_intensity', 0.03)):
-        if hasattr(ee, k):
-            try:
-                setattr(ee, k, v)
-            except Exception:
-                pass
-    try:
-        SC.view_settings.view_transform = 'AgX'
-        for lk in ('AgX - Punchy', 'AgX - Medium High Contrast'):
-            try:
-                SC.view_settings.look = lk
-                break
-            except Exception:
-                pass
-    except Exception:
-        pass
-    SC.view_settings.exposure = -0.45
-    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 1)):
-        try:
-            setattr(SC.render, k, v)
-        except Exception:
-            pass
-    SC.render.image_settings.file_format = 'PNG'
-    log('engine:', eng, '| blender', bpy.app.version_string)
-
 
 def join():
     wav = os.path.join(OUT, 'soundtrack.wav')
@@ -1201,34 +1298,6 @@ def join():
     log('VIDEO READY:', r.filepath)
 
 
-def sheet():
-    """character sheet: front + side + 3/4 of both characters, standing, plain backdrop light (like a design turnaround)"""
-    main_cam = SC.camera
-    cd = bpy.data.cameras.new('sheet_cam')
-    cam = link(bpy.data.objects.new('sheet_cam', cd))
-    SC.camera = cam
-    fr = F(3.7)
-    SC.frame_set(fr)
-    for who, c, dist, lens in (('dune', D, 4.2, 45), ('peb', P, 2.2, 45)):
-        arm = c['rig'].arm
-        base = arm.matrix_world.translation.copy()
-        fw = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
-        fw.z = 0
-        fw.normalize()
-        h = 0.95 if who == 'dune' else 0.4
-        for nm, ang in (('front', 0), ('threeq', 40), ('side', 90)):
-            a = math.radians(ang)
-            d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
-            tgt = base + Vector((0, 0, h))
-            cam.location = tgt + d * dist + Vector((0, 0, 0.2))
-            cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
-            cd.lens = lens
-            SC.render.filepath = os.path.join(FR, 'sheet_%s_%s.png' % (who, nm))
-            t1 = time.time()
-            bpy.ops.render.render(write_still=True)
-            log('sheet', who, nm, '%.1f s' % (time.time() - t1))
-    SC.camera = main_cam
-
 
 def main():
     t0 = time.time()
@@ -1238,15 +1307,6 @@ def main():
     animate_wind(1, NF)
     setup_render()
     log('scene built in %.1f s' % (time.time() - t0))
-    dg = bpy.context.evaluated_depsgraph_get()
-    for o in (D['rig'].body, P['rig'].body):
-        ev = o.evaluated_get(dg)
-        n = sum(len(ps.particles) for ps in ev.particle_systems) if hasattr(ev, 'particle_systems') else -1
-        hl = [round(ps.settings.hair_length, 3) for ps in o.particle_systems] if hasattr(o, 'particle_systems') else []
-        log('body', o.name, 'verts', len(o.data.vertices), 'mods', [m.type for m in o.modifiers], 'hair', n, 'len', hl,
-            'dims', tuple(round(x, 2) for x in o.dimensions))
-    if os.environ.get('JZ_SHEET'):
-        sheet()
     only = os.environ.get('JZ_FRAMES')
     frames = [int(x) for x in only.split(',')] if only else range(1, NF + 1)
     for fr in frames:
@@ -1264,7 +1324,7 @@ def main():
 
 
 try:
-    log('=== v8 start', time.ctime())
+    log('=== v13 VIDEO start', time.ctime())
     main()
     log('DONE')
 except Exception:

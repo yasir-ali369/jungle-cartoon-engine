@@ -26,7 +26,7 @@ The owner wants Jungle-Beat-level 3D with OUR OWN unique characters; Claude is t
 code). Rendering happens on the owner's PC (`D:\JungleZone3D`, portable Blender 5.3, no graphics card) via the desktop-app
 link; the owner only double-clicks a .bat. All rules (4-6 min, hook, logic/collisions, sounds, music, YouTube package) apply.
 Everything needed to continue on another PC/account lives in `blender/` in this repo.
-**Design first (owner 2026-11-24):** every new Blender character gets a turnaround + expression sheet (`blender/design_test.py`, `0_DESIGN.bat`) checked before any story render; faces must read as a FACE (eyes must not cover the whole face). Claude runs the .bat itself via computer use (File Explorer) when possible. 4 or 2 legs are both fine - good animation is what matters.
+**Design first (owner 2026-11-24):** every new Blender character gets a turnaround + expression sheet (`blender/design_test.py`, `0_DESIGN.bat`) checked before any story render; faces must read as a FACE (eyes must not cover the whole face). When a .bat must be run, Claude TELLS the owner which one to double-click (owner 2026-11-24: he wants to click himself) - use computer use only if he asks. 4 or 2 legs are both fine - good animation is what matters.
 **QUALITY FIRST, ALWAYS (owner 2026-11-24):** render time is NOT a problem (the PC runs ~9 h a day, renders resume the next
 day) - quality is the only concern. Every video must look professional (NOT clay/toy): peak detailing down to the smallest
 thing (fur, eyes, mouth, hands, props, lighting, camera), unique characters with distinctive face shapes, lively acting
