@@ -18,7 +18,7 @@ from mathutils import Vector, Matrix
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(OUT)
-FR = os.path.join(OUT, 'frames_v5')
+FR = os.path.join(OUT, 'frames_v6')
 os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 30.0
@@ -143,6 +143,36 @@ def smooth(o, sub=1):
         md = o.modifiers.new('sub', 'SUBSURF')
         md.levels = 1
         md.render_levels = sub
+
+
+def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, seed=1):
+    """real strand fur (particle hair, follows the rig) - the thing that takes the 'clay' look away"""
+    try:
+        if m.name not in [x.name for x in obj.data.materials if x]:
+            obj.data.materials.append(m)
+        mi = [x.name for x in obj.data.materials].index(m.name) + 1
+        md = obj.modifiers.new('fur', 'PARTICLE_SYSTEM')
+        ps = md.particle_system
+        ps.seed = seed
+        st = ps.settings
+        st.type = 'HAIR'
+        st.count = count
+        st.hair_length = length
+        st.emit_from = 'FACE'
+        st.use_advanced_hair = True
+        st.child_type = 'INTERPOLATED'
+        for k, v in (('child_nbr', 3), ('child_percent', 3), ('rendered_child_count', child), ('clump_factor', clump),
+                     ('roughness_1', rough), ('roughness_1_size', 0.5), ('roughness_endpoint', rough * 0.6),
+                     ('root_radius', 0.6), ('tip_radius', 0.0), ('radius_scale', 0.004), ('child_length', 1.0),
+                     ('material', mi), ('display_step', 2), ('render_step', 3)):
+            if hasattr(st, k):
+                try:
+                    setattr(st, k, v)
+                except Exception:
+                    pass
+        return md
+    except Exception as e:
+        log('fur failed on', obj.name, e)
 
 
 def empty(name, loc=(0, 0, 0), parent=None):
@@ -553,6 +583,13 @@ def build_dune():
     ring('dune_scarf_b', (0, -0.02, 0.07), 0.09, 0.038, M['scarf'], scarf, 1.2, rot=(0.35, 0, 0))
     tube('dune_scarf_end', (0.06, -0.1, -0.02), (0.1, -0.15, -0.2), 0.035, 0.03, M['scarf'], scarf)
     scarf.scale = (0.001, 0.001, 0.001)
+    fur_c = mat('fur_camel', (204, 146, 84), 0.7, sheen=0.4)
+    fur_l = mat('fur_camel_l', (238, 206, 156), 0.7, sheen=0.3)
+    add_fur(r.body, fur_c, 0.022, 9000, 12, 0.2, 0.012, 3)
+    for nm, fm, ln, n in (('dune_skull', fur_c, 0.016, 1500), ('dune_brow_ridge', fur_c, 0.014, 500), ('dune_muzzle', fur_l, 0.008, 900),
+                          ('dune_cheek-1', fur_l, 0.012, 300), ('dune_cheek1', fur_l, 0.012, 300)):
+        if nm in bpy.data.objects:
+            add_fur(bpy.data.objects[nm], fm, ln, n, 8, 0.15, 0.008, 5)
     bpy.context.view_layer.update()
     r.calibrate()
     face = Face(r, eyes, brows, jaw, 0.5)
@@ -603,6 +640,8 @@ def build_pebble():
         x = 1 if s == 'L' else -1
         ft = ball('peb_foot' + s, (x * 0.08, -0.07, 0.02), (0.06, 0.09, 0.025), M['beak'], seg=16)
         r.attach(ft, 'leg' + s)
+    add_fur(r.body, mat('fuzz_peng', (34, 40, 64), 0.6, sheen=0.5), 0.007, 6000, 6, 0.3, 0.004, 7)
+    add_fur(bpy.data.objects['peb_belly'], mat('fuzz_peng_w', (246, 246, 250), 0.6, sheen=0.4), 0.006, 2500, 6, 0.3, 0.004, 9)
     bpy.context.view_layer.update()
     r.calibrate()
     face = Face(r, eyes, brows, jaw, 0.45)
@@ -1024,9 +1063,31 @@ def cameras():
                 fw = Vector((fw.x, -0.3, 0)).normalized()
         else:
             fw = Vector((0, -1, 0))
-        a = math.radians(ang)
-        d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
-        return c + d * dist + Vector((0, 0, hgt)), c
+        obst = []
+        for who, rig, zc, rad in (('dune', D['rig'], 0.85, 0.62), ('peb', P['rig'], 0.32, 0.34)):
+            if who != tgt:
+                obst.append((rig.arm.matrix_world.translation + Vector((0, 0, zc)), rad))
+
+        def clear(pos):
+            if pos.z < 0.25:
+                return False
+            for (o, rad) in obst:
+                seg = c - pos
+                u = max(0.0, min(1.0, (o - pos).dot(seg) / max(1e-6, seg.length_squared)))
+                if (pos + seg * u - o).length < rad + 0.12:
+                    return False
+            return True
+        best = None
+        for extra in (0, 30, -30, 55, -55, 80, -80):
+            a = math.radians(ang + extra)
+            d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
+            pos = c + d * dist + Vector((0, 0, hgt))
+            if d.y > 0.35:                      # stay on the camera side of the set
+                continue
+            if clear(pos):
+                return pos, c
+            best = best or pos
+        return (best if best is not None else c + Vector((0, -dist, hgt))), c
 
     for i, (t, tgt, dist, ang, hgt, lens) in enumerate(shots):
         t1 = shots[i + 1][0] if i + 1 < len(shots) else DUR
@@ -1057,8 +1118,8 @@ def setup_render():
         except Exception:
             pass
     ee = SC.eevee
-    for k, v in (('taa_render_samples', 16), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
-                 ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 4), ('use_raytracing', False),
+    for k, v in (('taa_render_samples', 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
+                 ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
                  ('use_bloom', True), ('bloom_intensity', 0.03)):
         if hasattr(ee, k):
             try:
@@ -1076,6 +1137,11 @@ def setup_render():
     except Exception:
         pass
     SC.view_settings.exposure = -0.45
+    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 1)):
+        try:
+            setattr(SC.render, k, v)
+        except Exception:
+            pass
     SC.render.image_settings.file_format = 'PNG'
     log('engine:', eng, '| blender', bpy.app.version_string)
 
@@ -1131,7 +1197,7 @@ def main():
 
 
 try:
-    log('=== v5 start', time.ctime())
+    log('=== v6 start', time.ctime())
     main()
     log('DONE')
 except Exception:
