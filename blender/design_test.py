@@ -23,7 +23,7 @@ import jz_shapes  # noqa: E402
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(OUT)
-FR = os.path.join(OUT, 'design_v10')
+FR = os.path.join(OUT, 'design_v12')
 os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 4.0
@@ -114,8 +114,8 @@ M = dict(
     camel_d=mat('camel_dark', (138, 90, 48), 0.65, sheen=0.4, bump=0.12),
     hair=mat('camel_hair', (104, 64, 36), 0.75, sheen=0.8, bump=0.35, bump_scale=90),
     lip=mat('lip', (186, 118, 96), 0.42, sss=0.2),
-    mouth=mat('mouth_in', (84, 20, 32), 0.6),
-    tongue=mat('tongue', (236, 104, 124), 0.32, sss=0.3),
+    mouth=mat('mouth_in', (120, 34, 44), 0.55),
+    tongue=mat('tongue', (226, 84, 104), 0.3, sss=0.3),
     teeth=mat('teeth', (252, 250, 240), 0.22, coat=0.5),
     eye=mat('eye_white', (252, 252, 250), 0.12, coat=1.0, sss=0.05),
     iris_c=mat('iris_camel', (120, 70, 30), 0.3, coat=1.0),
@@ -523,7 +523,7 @@ def make_eye(rig, name, loc, r, iris, lidm, bone='head'):
 
 def make_brow(rig, name, loc, length, r, m, side):
     pv = rig.pivot(name, loc, 'head')
-    tube(name + '_m', (-length / 2, 0, -0.004 * side), (length / 2, 0, 0.004 * side), r * 0.8, r, m, pv, sub=1, verts=10)
+    ball(name + '_m', (0, 0, 0), (length / 2, r * 0.9, r * 1.15), m, pv, rot=(0, -0.12 * side, 0), seg=20)   # soft brow, no knobs
     return pv
 
 
@@ -666,8 +666,8 @@ def build_dune():
         parts.append(ball('dune_ulip%d' % s, H(s * 0.036, -0.365, -0.055), (0.05, 0.04, 0.036), M['lip'], seg=18))
         parts.append(ball('dune_nostril%d' % s, H(s * 0.05, -0.375, 0.022), (0.026, 0.012, 0.012), M['nose'], rot=(0, 0, s * 0.5), seg=12, sub=0))
     parts.append(ball('dune_mouth_in', H(0, -0.3, -0.085), (0.085, 0.07, 0.045), M['mouth'], seg=16))
-    for k in range(4):
-        parts.append(ball('dune_tooth_u%d' % k, H(-0.039 + 0.026 * k, -0.345, -0.078), (0.013, 0.01, 0.019), M['teeth'], seg=12))
+    for k in range(5):                                  # separate upper teeth with small gaps
+        parts.append(ball('dune_tooth_u%d' % k, H(-0.044 + 0.022 * k, -0.338, -0.082), (0.0095, 0.008, 0.016), M['teeth'], seg=12))
     tuft = fur_ball('dune_tuft', H(0, 0.0, 0.215), (0.12, 0.11, 0.06), M['camel_d'])
     parts.append(tuft)
     for o in parts:
@@ -679,9 +679,10 @@ def build_dune():
     jaw = r.pivot('dune_jaw', H(0, -0.06, -0.08), 'head')
     ball('dune_jaw_m', (0, -0.15, -0.03), (0.1, 0.17, 0.05), M['camel_l'], jaw)
     ball('dune_llip', (0, -0.29, -0.03), (0.075, 0.045, 0.035), M['lip'], jaw, seg=16)
-    ball('dune_tongue', (0, -0.2, 0.004), (0.06, 0.08, 0.02), M['tongue'], jaw, seg=16)
-    for k in range(3):
-        ball('dune_tooth_l%d' % k, (-0.026 + 0.026 * k, -0.27, -0.002), (0.012, 0.009, 0.016), M['teeth'], jaw, seg=12)
+    ball('dune_tongue', (0, -0.2, 0.014), (0.05, 0.075, 0.026), M['tongue'], jaw, seg=20)
+    ball('dune_tongue_tip', (0, -0.255, 0.018), (0.035, 0.03, 0.02), M['tongue'], jaw, seg=16)
+    for k in range(4):                                  # separate lower teeth with gaps, in FRONT of the tongue
+        ball('dune_tooth_l%d' % k, (-0.036 + 0.024 * k, -0.278, 0.004), (0.0095, 0.008, 0.015), M['teeth'], jaw, seg=12)
     ears = []
     for s in (-1, 1):
         ep = r.pivot('dune_ear%d' % s, H(s * 0.15, 0.07, 0.17), 'head')
@@ -711,7 +712,7 @@ def build_dune():
     scarf.scale = (0.001, 0.001, 0.001)
     bpy.context.view_layer.update()
     r.calibrate()
-    face = Face(r, eyes, brows, jaw, 0.7)
+    face = Face(r, eyes, brows, jaw, 0.42)
     return dict(rig=r, face=face, ears=ears, icicle=icicle, scarf=scarf)
 
 
@@ -735,22 +736,30 @@ def build_pebble():
             r.attach(t, 'leg' + s)
     hp = []
     for i, s in enumerate((-1, 1)):
-        hp.append(ball('peb_ring%d' % i, H(s * 0.058, -0.104, 0.035), (0.084, 0.03, 0.09), M['peng_ring'], seg=32))
-    hp.append(cone('peb_beakU', H(0, -0.18, -0.035), 0.03, 0.09, M['pbeak'], rot=(math.pi / 2 + 0.12, 0, 0)))
-    hp.append(ball('peb_mouth_in', H(0, -0.15, -0.06), (0.03, 0.025, 0.016), M['mouth'], seg=12))
+        hp.append(ball('peb_ring%d' % i, H(s * 0.052, -0.125, 0.045), (0.062, 0.018, 0.066), M['peng_ring'], seg=32))
+    hp.append(cone('peb_beakU', H(0, -0.175, -0.035), 0.036, 0.1, M['pbeak'], rot=(math.pi / 2 + 0.12, 0, 0)))
+    hp.append(ball('peb_mouth_in', H(0, -0.165, -0.058), (0.03, 0.035, 0.016), M['mouth'], seg=12))
     for o in hp:
         r.attach(o, 'head')
     jaw = r.pivot('peb_jaw', H(0, -0.14, -0.05), 'head')
     cone('peb_beakL', (0, -0.035, -0.006), 0.024, 0.07, M['pbeak'], jaw, rot=(math.pi / 2 - 0.1, 0, 0))
     ball('peb_tongue', (0, -0.015, 0.004), (0.012, 0.017, 0.005), M['tongue'], jaw, seg=12)
-    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.058, -0.098, 0.035), 0.062, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
-    brows = [make_brow(r, 'peb_brow%d' % i, H(s * 0.058, -0.128, 0.105), 0.07, 0.011, M['peng'], s) for i, s in enumerate((-1, 1))]
+    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.052, -0.112, 0.045), 0.048, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
+    hp2 = [ball('peb_head', H(0, 0.0, 0.015), (0.152, 0.145, 0.15), M['peng'], seg=40),      # a real round head
+           ball('peb_chin', H(0, -0.06, -0.12), (0.09, 0.07, 0.06), M['peng_w'], seg=24)]
+    for i, s in enumerate((-1, 1)):
+        hp2.append(ball('peb_blush%d' % i, H(s * 0.09, -0.115, -0.02), (0.022, 0.008, 0.014), M['cheek'], seg=12))
+    for k in range(4):
+        hp2.append(ball('peb_tooth%d' % k, H(-0.015 + 0.01 * k, -0.162, -0.062), (0.0045, 0.004, 0.007), M['teeth'], seg=10))
+    for o in hp2:
+        r.attach(o, 'head')
+    brows = [make_brow(r, 'peb_brow%d' % i, H(s * 0.054, -0.105, 0.112), 0.06, 0.012, M['peng'], s) for i, s in enumerate((-1, 1))]
     scarf = r.pivot('peb_scarf', (0, 0, 0.55), 'chest')
     ring('peb_scarf_r', (0, 0, 0), 0.15, 0.03, M['scarf'], scarf, 1.2)
     scarf.scale = (0.001, 0.001, 0.001)
     bpy.context.view_layer.update()
     r.calibrate()
-    face = Face(r, eyes, brows, jaw, 0.45)
+    face = Face(r, eyes, brows, jaw, 0.38)
     return dict(rig=r, face=face, scarf=scarf)
 
 
@@ -837,7 +846,7 @@ def main():
             SC.frame_set(fr)
             hw = c['rig'].head_world((0, -0.06 if who == 'dune' else -0.03, 0.02))
             a = math.radians(22)
-            dd = 2.1 if who == 'dune' else 1.15
+            dd = 2.1 if who == 'dune' else 1.3
             pos = hw + Vector((math.sin(a), -math.cos(a), 0.0)) * dd + Vector((0, 0, 0.06))
             render_to('%s_x%d_%s' % (who, fr, ex), cam, pos, hw, 55)
     # both together (size comparison)
@@ -848,7 +857,7 @@ def main():
 
 
 try:
-    log('=== v10 DESIGN start', time.ctime())
+    log('=== v12 DESIGN start', time.ctime())
     main()
     log('DONE')
 except Exception:

@@ -26,6 +26,7 @@ The owner wants Jungle-Beat-level 3D with OUR OWN unique characters; Claude is t
 code). Rendering happens on the owner's PC (`D:\JungleZone3D`, portable Blender 5.3, no graphics card) via the desktop-app
 link; the owner only double-clicks a .bat. All rules (4-6 min, hook, logic/collisions, sounds, music, YouTube package) apply.
 Everything needed to continue on another PC/account lives in `blender/` in this repo.
+**Design first (owner 2026-11-24):** every new Blender character gets a turnaround + expression sheet (`blender/design_test.py`, `0_DESIGN.bat`) checked before any story render; faces must read as a FACE (eyes must not cover the whole face). Claude runs the .bat itself via computer use (File Explorer) when possible. 4 or 2 legs are both fine - good animation is what matters.
 **QUALITY FIRST, ALWAYS (owner 2026-11-24):** render time is NOT a problem (the PC runs ~9 h a day, renders resume the next
 day) - quality is the only concern. Every video must look professional (NOT clay/toy): peak detailing down to the smallest
 thing (fur, eyes, mouth, hands, props, lighting, camera), unique characters with distinctive face shapes, lively acting
@@ -115,7 +116,7 @@ fix everything. The owner can send reference images for a character's look - ask
 - **CHARACTER DESIGN RULES (owner 2026-11-23, every video):** (1) if the owner sends a reference image, the character must LOOK
   LIKE it (proportions, colours, signature parts) - e.g. the 3D lion Rocco follows the owner's sheet: chubby, big belly, the mane is a
   shaggy RING AROUND THE FACE + NECK (not piled on the head), small ears on top, belt, tail tuft. (2) No unnecessary extra things on
-  characters - only what the design / story needs; design within what the engine renders well. (3) EVERY open mouth shows TEETH
+  characters - only what the design / story needs; design within what the engine renders well. (3) MOUTHS (owner 2026-11-24): open only moderately (never a huge gape); inside clearly visible: separate teeth with gaps, a clearly separate tongue, visible mouth interior. EVERY open mouth shows TEETH
   (upper + lower, separate teeth) and a clear TONGUE - never an empty dark hole (`mouth2()` in cast3d_b.py does this; new
   characters use `mouth2(..., teeth=True)`).
 - **A SOUND FOR EVERY EXPRESSION AND EVERY FALL (owner 2026-11-16, every video):** each clear expression change gets its own
