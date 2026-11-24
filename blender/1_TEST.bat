@@ -13,5 +13,6 @@ if not defined B (
 )
 echo Blender test (3 tasveerein) chal raha hai... yeh window khud band ho jayegi.
 set "JZ_FRAMES=200,350,560"
+set "JZ_SHEET=1"
 "%B%" -b -P "%~dp0dune_test.py" -- "%~dp0." >> "%~dp0render_log.txt" 2>&1
 echo Test mukammal.

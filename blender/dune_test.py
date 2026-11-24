@@ -18,7 +18,7 @@ from mathutils import Vector, Matrix
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(OUT)
-FR = os.path.join(OUT, 'frames_v6')
+FR = os.path.join(OUT, 'frames_v8')
 os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 30.0
@@ -145,7 +145,10 @@ def smooth(o, sub=1):
         md.render_levels = sub
 
 
-def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, seed=1):
+WIND_FUR = []      # particle settings whose wave-kink is animated (wind ripples through the fur)
+
+
+def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, seed=1, lie=0.6):
     """real strand fur (particle hair, follows the rig) - the thing that takes the 'clay' look away"""
     try:
         if m.name not in [x.name for x in obj.data.materials if x]:
@@ -161,18 +164,38 @@ def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.15, rough=0.01, s
         st.emit_from = 'FACE'
         st.use_advanced_hair = True
         st.child_type = 'INTERPOLATED'
+        # soft fur that LIES on the body (not spiky): less normal, a downward comb, bendy strands, clumped tufts
         for k, v in (('child_nbr', 3), ('child_percent', 3), ('rendered_child_count', child), ('clump_factor', clump),
-                     ('roughness_1', rough), ('roughness_1_size', 0.5), ('roughness_endpoint', rough * 0.6),
-                     ('root_radius', 0.6), ('tip_radius', 0.0), ('radius_scale', 0.004), ('child_length', 1.0),
-                     ('material', mi), ('display_step', 2), ('render_step', 3)):
+                     ('clump_shape', -0.3), ('roughness_1', rough), ('roughness_1_size', 0.5), ('roughness_endpoint', rough * 0.4),
+                     ('root_radius', 0.5), ('tip_radius', 0.0), ('radius_scale', 0.0025), ('child_length', 1.0),
+                     ('normal_factor', 1.0), ('object_align_factor', (0.0, lie * 0.3, -lie * 1.1)),
+                     ('kink', 'WAVE'), ('kink_amplitude', 0.002), ('kink_frequency', 2.0), ('kink_shape', 0.3),
+                     ('use_hair_bspline', True), ('material', mi), ('display_step', 3), ('render_step', 4)):
             if hasattr(st, k):
                 try:
                     setattr(st, k, v)
                 except Exception:
                     pass
+        st.hair_length = length              # LAST: rescales the strand (normal + comb direction) to the real length
+        WIND_FUR.append(st)
         return md
     except Exception as e:
         log('fur failed on', obj.name, e)
+
+
+def animate_wind(f0, f1):
+    """wind: the fur wave grows/shrinks and travels (keyframed every 6 frames)"""
+    for st in WIND_FUR:
+        for fr in range(f0, f1 + 1, 6):
+            t = fr / FPS
+            st.kink_amplitude = 0.0015 + 0.0025 * (0.5 + 0.5 * math.sin(t * 1.7) * math.sin(t * 0.6 + 1.0))
+            st.kink_frequency = 2.0 + 0.6 * math.sin(t * 0.9)
+            try:
+                st.keyframe_insert('kink_amplitude', frame=fr)
+                st.keyframe_insert('kink_frequency', frame=fr)
+            except Exception as e:
+                log('wind key:', e)
+                return
 
 
 def empty(name, loc=(0, 0, 0), parent=None):
@@ -332,6 +355,7 @@ class Rig:
 
     # ----- attach a part to a bone: the part keeps its world rest position and then follows the bone
     def attach(self, obj, bone):
+        bpy.context.view_layer.update()          # a just-created object's matrix_world is stale until an update!
         b = self.arm.data.bones[bone]
         Mb = self.arm.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))
         mw = obj.matrix_world.copy()
@@ -486,8 +510,9 @@ class Face:
 def build_dune():
     J = {
         'pelvis': ((0, 0.06, 0.74), (0.22, 0.24)), 'spine': ((0, -0.01, 0.88), (0.25, 0.25)),
-        'chest': ((0, -0.07, 1.0), (0.22, 0.22)), 'hump': ((0, 0.07, 1.2), (0.17, 0.15)),
-        'humptop': ((0, 0.08, 1.31), (0.09, 0.08)),
+        'chest': ((0, -0.07, 1.0), (0.22, 0.22)), 'hump': ((0, 0.0, 1.21), (0.14, 0.13)),
+        'humptop': ((0, 0.01, 1.32), (0.08, 0.075)), 'hump2': ((0, 0.19, 1.13), (0.14, 0.13)),
+        'hump2top': ((0, 0.21, 1.25), (0.08, 0.075)),
         'neck1': ((0, -0.15, 1.2), (0.105, 0.1)), 'neck2': ((0, -0.2, 1.38), (0.09, 0.09)), 'headb': ((0, -0.22, 1.5), (0.085, 0.085)),
         'tail1': ((0, 0.27, 0.78), (0.028, 0.028)), 'tail2': ((0, 0.34, 0.56), (0.022, 0.022)),
     }
@@ -499,7 +524,7 @@ def build_dune():
             'wr' + s: ((x * 0.33, -0.1, 0.6), (0.048, 0.048)),
         })
     B = [('root', None, 'pelvis', 'spine'), ('chest', 'root', 'spine', 'chest'), ('hump', 'chest', 'chest', 'hump'),
-         ('humptop', 'hump', 'hump', 'humptop'), ('neck1', 'chest', 'chest', 'neck1'), ('neck2', 'neck1', 'neck1', 'neck2'),
+         ('humptop', 'hump', 'hump', 'humptop'), ('hump2', 'root', 'spine', 'hump2'), ('hump2top', 'hump2', 'hump2', 'hump2top'), ('neck1', 'chest', 'chest', 'neck1'), ('neck2', 'neck1', 'neck1', 'neck2'),
          ('head', 'neck2', 'neck2', 'headb'), ('tail1', 'root', 'pelvis', 'tail1'), ('tail2', 'tail1', 'tail1', 'tail2')]
     for s in 'LR':
         B += [('thigh' + s, 'root', 'pelvis', 'hip' + s, True, 'noweight'), ('upleg' + s, 'thigh' + s, 'hip' + s, 'knee' + s),
@@ -538,7 +563,7 @@ def build_dune():
         ball('dune_ear_m%d' % s, (s * 0.02, 0, 0.055), (0.04, 0.028, 0.075), M['camel'], ep, rot=(0, s * 0.5, 0))
         ball('dune_ear_in%d' % s, (s * 0.022, -0.012, 0.055), (0.025, 0.012, 0.055), M['camel_l'], ep, rot=(0, s * 0.5, 0))
         ears.append(ep)
-    eyes = [make_eye(r, 'dune_eye%d' % i, H(s * 0.085, -0.1, 0.14), 0.064, M['iris_c'], M['camel']) for i, s in enumerate((-1, 1))]
+    eyes = [make_eye(r, 'dune_eye%d' % i, H(s * 0.088, -0.1, 0.15), 0.078, M['iris_c'], M['camel']) for i, s in enumerate((-1, 1))]
     for i, ey in enumerate(eyes):
         for k in (-1, 0, 1):
             tube('dune_lash%d%d' % (i, k), (k * 0.028, -0.06, 0.05), (k * 0.04 + (-1 if i == 0 else 1) * 0.012, -0.075, 0.095),
@@ -573,8 +598,10 @@ def build_dune():
             r.attach(o, 'foot' + s)
     ball('dune_belly', (0, -0.2, 0.84), (0.17, 0.08, 0.2), M['camel_l'])
     r.attach(bpy.data.objects['dune_belly'], 'chest')
-    ball('dune_hump_hair', (0, 0.08, 1.33), (0.1, 0.09, 0.05), M['hair'])
+    ball('dune_hump_hair', (0, 0.01, 1.35), (0.09, 0.08, 0.05), M['hair'])
     r.attach(bpy.data.objects['dune_hump_hair'], 'humptop')
+    ball('dune_hump2_hair', (0, 0.21, 1.28), (0.09, 0.08, 0.05), M['hair'])
+    r.attach(bpy.data.objects['dune_hump2_hair'], 'hump2top')
     ball('dune_tailtuft', (0, 0.36, 0.5), (0.04, 0.04, 0.075), M['hair'])
     r.attach(bpy.data.objects['dune_tailtuft'], 'tail2')
     # Pebble's red scarf (appears later)
@@ -585,11 +612,13 @@ def build_dune():
     scarf.scale = (0.001, 0.001, 0.001)
     fur_c = mat('fur_camel', (204, 146, 84), 0.7, sheen=0.4)
     fur_l = mat('fur_camel_l', (238, 206, 156), 0.7, sheen=0.3)
-    add_fur(r.body, fur_c, 0.022, 9000, 12, 0.2, 0.012, 3)
+    add_fur(r.body, fur_c, 0.045, 14000, 14, 0.45, 0.012, 3, lie=0.65)
+    add_fur(bpy.data.objects['dune_hump_hair'], mat('fur_hump', (140, 92, 52), 0.75, sheen=0.4), 0.05, 600, 10, 0.5, 0.015, 4, lie=0.3)
+    add_fur(bpy.data.objects['dune_hump2_hair'], mat('fur_hump', (140, 92, 52), 0.75, sheen=0.4), 0.05, 600, 10, 0.5, 0.015, 6, lie=0.3)
     for nm, fm, ln, n in (('dune_skull', fur_c, 0.016, 1500), ('dune_brow_ridge', fur_c, 0.014, 500), ('dune_muzzle', fur_l, 0.008, 900),
                           ('dune_cheek-1', fur_l, 0.012, 300), ('dune_cheek1', fur_l, 0.012, 300)):
         if nm in bpy.data.objects:
-            add_fur(bpy.data.objects[nm], fm, ln, n, 8, 0.15, 0.008, 5)
+            add_fur(bpy.data.objects[nm], fm, ln * 1.3, n, 10, 0.3, 0.008, 5, lie=0.75)
     bpy.context.view_layer.update()
     r.calibrate()
     face = Face(r, eyes, brows, jaw, 0.5)
@@ -617,7 +646,6 @@ def build_pebble():
         r.attach(o, 'chest')
     hp = []
     for s in (-1, 1):
-        hp.append(ball('peb_mask%d' % s, H(s * 0.058, -0.095, 0.02), (0.075, 0.07, 0.085), M['peng_w']))
         hp.append(ball('peb_cheek%d' % s, H(s * 0.1, -0.11, -0.05), (0.04, 0.02, 0.026), M['cheek'], seg=12))
     hp.append(ball('peb_chin', H(0, -0.1, -0.07), (0.09, 0.07, 0.06), M['peng_w']))
     hp.append(cone('peb_beakU', H(0, -0.2, -0.04), 0.042, 0.17, M['beak'], rot=(math.pi / 2 + 0.15, 0, 0)))
@@ -627,12 +655,12 @@ def build_pebble():
     jaw = r.pivot('peb_jaw', H(0, -0.13, -0.065), 'head')
     cone('peb_beakL', (0, -0.06, -0.008), 0.032, 0.13, M['beak'], jaw, rot=(math.pi / 2 - 0.12, 0, 0))
     ball('peb_tongue', (0, -0.04, 0.01), (0.02, 0.032, 0.009), M['tongue'], jaw, seg=12)
-    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.058, -0.12, 0.035), 0.052, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
+    for i, s in enumerate((-1, 1)):                     # light rings around the big eyes (reference look)
+        rr = ball('peb_ring%d' % i, H(s * 0.064, -0.105, 0.035), (0.088, 0.06, 0.092), mat('peng_ring', (226, 228, 232), 0.45), seg=24)
+        r.attach(rr, 'head')
+    eyes = [make_eye(r, 'peb_eye%d' % i, H(s * 0.064, -0.125, 0.035), 0.07, M['iris_p'], M['peng']) for i, s in enumerate((-1, 1))]
     brows = [make_brow(r, 'peb_brow%d' % i, H(s * 0.06, -0.15, 0.11), 0.075, 0.012, M['peng'], s) for i, s in enumerate((-1, 1))]
-    hat = r.pivot('peb_hat', H(0, 0.0, 0.1), 'head')
-    ball('peb_hat_m', (0, 0, 0.03), (0.15, 0.15, 0.11), M['hat'], hat)
-    ring('peb_hat_rim', (0, 0, -0.025), 0.145, 0.035, M['peng_w'], hat, 1.0)
-    ball('peb_pom', (0, 0.01, 0.15), (0.05, 0.05, 0.05), M['peng_w'], hat)
+    hat = None
     scarf = r.pivot('peb_scarf', (0, 0, 0.5), 'chest')
     ring('peb_scarf_r', (0, 0, 0), 0.145, 0.045, M['scarf'], scarf, 1.2)
     tube('peb_scarf_end', (0.08, -0.12, 0.0), (0.11, -0.16, -0.17), 0.035, 0.03, M['scarf'], scarf)
@@ -640,8 +668,6 @@ def build_pebble():
         x = 1 if s == 'L' else -1
         ft = ball('peb_foot' + s, (x * 0.08, -0.07, 0.02), (0.06, 0.09, 0.025), M['beak'], seg=16)
         r.attach(ft, 'leg' + s)
-    add_fur(r.body, mat('fuzz_peng', (34, 40, 64), 0.6, sheen=0.5), 0.007, 6000, 6, 0.3, 0.004, 7)
-    add_fur(bpy.data.objects['peb_belly'], mat('fuzz_peng_w', (246, 246, 250), 0.6, sheen=0.4), 0.006, 2500, 6, 0.3, 0.004, 9)
     bpy.context.view_layer.update()
     r.calibrate()
     face = Face(r, eyes, brows, jaw, 0.45)
@@ -1064,9 +1090,11 @@ def cameras():
         else:
             fw = Vector((0, -1, 0))
         obst = []
-        for who, rig, zc, rad in (('dune', D['rig'], 0.85, 0.62), ('peb', P['rig'], 0.32, 0.34)):
-            if who != tgt:
-                obst.append((rig.arm.matrix_world.translation + Vector((0, 0, zc)), rad))
+        for who, rig, rad in (('dune', D['rig'], 0.3), ('peb', P['rig'], 0.22)):
+            if who != tgt and tgt != 'both':
+                for pb in rig.arm.pose.bones:
+                    obst.append((rig.arm.matrix_world @ pb.head, rad))
+                    obst.append((rig.arm.matrix_world @ pb.tail, rad))
 
         def clear(pos):
             if pos.z < 0.25:
@@ -1173,13 +1201,52 @@ def join():
     log('VIDEO READY:', r.filepath)
 
 
+def sheet():
+    """character sheet: front + side + 3/4 of both characters, standing, plain backdrop light (like a design turnaround)"""
+    main_cam = SC.camera
+    cd = bpy.data.cameras.new('sheet_cam')
+    cam = link(bpy.data.objects.new('sheet_cam', cd))
+    SC.camera = cam
+    fr = F(3.7)
+    SC.frame_set(fr)
+    for who, c, dist, lens in (('dune', D, 4.2, 45), ('peb', P, 2.2, 45)):
+        arm = c['rig'].arm
+        base = arm.matrix_world.translation.copy()
+        fw = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+        fw.z = 0
+        fw.normalize()
+        h = 0.95 if who == 'dune' else 0.4
+        for nm, ang in (('front', 0), ('threeq', 40), ('side', 90)):
+            a = math.radians(ang)
+            d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
+            tgt = base + Vector((0, 0, h))
+            cam.location = tgt + d * dist + Vector((0, 0, 0.2))
+            cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            cd.lens = lens
+            SC.render.filepath = os.path.join(FR, 'sheet_%s_%s.png' % (who, nm))
+            t1 = time.time()
+            bpy.ops.render.render(write_still=True)
+            log('sheet', who, nm, '%.1f s' % (time.time() - t1))
+    SC.camera = main_cam
+
+
 def main():
     t0 = time.time()
     build_world()
     animate()
     cameras()
+    animate_wind(1, NF)
     setup_render()
     log('scene built in %.1f s' % (time.time() - t0))
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in (D['rig'].body, P['rig'].body):
+        ev = o.evaluated_get(dg)
+        n = sum(len(ps.particles) for ps in ev.particle_systems) if hasattr(ev, 'particle_systems') else -1
+        hl = [round(ps.settings.hair_length, 3) for ps in o.particle_systems] if hasattr(o, 'particle_systems') else []
+        log('body', o.name, 'verts', len(o.data.vertices), 'mods', [m.type for m in o.modifiers], 'hair', n, 'len', hl,
+            'dims', tuple(round(x, 2) for x in o.dimensions))
+    if os.environ.get('JZ_SHEET'):
+        sheet()
     only = os.environ.get('JZ_FRAMES')
     frames = [int(x) for x in only.split(',')] if only else range(1, NF + 1)
     for fr in frames:
@@ -1197,7 +1264,7 @@ def main():
 
 
 try:
-    log('=== v6 start', time.ctime())
+    log('=== v8 start', time.ctime())
     main()
     log('DONE')
 except Exception:
