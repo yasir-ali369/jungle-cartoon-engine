@@ -618,6 +618,34 @@ def setup_render():
         except Exception:
             pass
     SC.render.image_settings.file_format = 'PNG'
+    if os.environ.get('JZ_ENGINE', '').upper() == 'CYCLES':     # cloud GPU without a working Eevee context: path tracing
+        try:
+            SC.render.engine = 'CYCLES'
+            eng = 'CYCLES'
+            cp = bpy.context.preferences.addons['cycles'].preferences
+            for dev in ('OPTIX', 'CUDA'):
+                try:
+                    cp.compute_device_type = dev
+                    cp.get_devices()
+                    if any(d.type == dev for d in cp.devices):
+                        break
+                except Exception:
+                    pass
+            for d in cp.devices:
+                d.use = (d.type != 'CPU')
+            SC.cycles.device = 'GPU'
+            SC.cycles.samples = 96 if HQ else 48
+            SC.cycles.use_adaptive_sampling = True
+            SC.cycles.use_denoising = True
+            for k, v in (('max_bounces', 6), ('diffuse_bounces', 3), ('glossy_bounces', 3), ('transparent_max_bounces', 16)):
+                setattr(SC.cycles, k, v)
+            try:
+                SC.cycles_curves.shape = 'THICK'
+            except Exception:
+                pass
+            log('cycles devices:', [(d.name, d.type, d.use) for d in cp.devices])
+        except Exception as e:
+            log('cycles setup failed', e)
     log('engine:', eng, '| blender', bpy.app.version_string)
 
 
