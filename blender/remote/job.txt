@@ -1,0 +1,8 @@
+# Which render the render PC (friend's PC, RTX 3060) does next. Claude edits this file and pushes it.
+# JOB = name of the output (folder + mp4). The same JOB again = RESUME (finished frames are skipped).
+# FRAMES = only these test frames (empty = the whole video). HQ=1 = 1920x1080 + 64 samples.
+JOB=test30_hq
+SCRIPT=dune_test.py
+SOUND=dune_test_soundtrack.wav
+FRAMES=90,330,560,760
+HQ=1

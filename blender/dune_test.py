@@ -31,7 +31,10 @@ os.makedirs(FR, exist_ok=True)
 FPS = 30
 DUR = 30.0
 NF = int(DUR * FPS)
-RES = (1280, 720)
+HQ = bool(os.environ.get('JZ_HQ'))          # render PC with a graphics card: full 1080p + more samples
+RES = (1920, 1080) if HQ else (1280, 720)
+NAME = os.environ.get('JZ_NAME') or 'JungleZone_Blender_Test'
+PREV = os.path.join(OUT, 'preview')
 LOG = open(os.path.join(OUT, 'blender_log.txt'), 'a', encoding='utf-8')
 
 
@@ -590,7 +593,7 @@ def setup_render():
         except Exception:
             pass
     ee = SC.eevee
-    for k, v in (('taa_render_samples', 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
+    for k, v in (('taa_render_samples', 64 if HQ else 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
                  ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
                  ('use_bloom', True), ('bloom_intensity', 0.03)):
         if hasattr(ee, k):
@@ -1291,10 +1294,16 @@ def join():
     r.image_settings.file_format = 'FFMPEG'
     r.ffmpeg.format = 'MPEG4'
     r.ffmpeg.codec = 'H264'
-    r.ffmpeg.constant_rate_factor = 'HIGH'
+    kbps = int(min(14000, 88 * 8 * 1024 / max(1.0, NF / FPS) - 192))   # stays under GitHub's 100 MB file limit
+    try:
+        r.ffmpeg.constant_rate_factor = 'NONE'
+        r.ffmpeg.video_bitrate = kbps
+        r.ffmpeg.maxrate = int(kbps * 1.3)
+    except Exception:
+        r.ffmpeg.constant_rate_factor = 'HIGH'
     r.ffmpeg.audio_codec = 'AAC'
     r.ffmpeg.audio_bitrate = 192
-    r.filepath = os.path.join(OUT, 'JungleZone_Blender_Test.mp4')
+    r.filepath = os.path.join(OUT, NAME + '.mp4')
     bpy.ops.render.render(animation=True, scene=s2.name)
     log('VIDEO READY:', r.filepath)
 
@@ -1307,6 +1316,11 @@ def main():
     cameras()
     animate_wind(1, NF)
     setup_render()
+    try:
+        import gpu
+        log('GPU:', gpu.platform.renderer_get(), '| HQ' if HQ else '', RES)
+    except Exception as e:
+        log('GPU: ?', e)
     log('scene built in %.1f s' % (time.time() - t0))
     only = os.environ.get('JZ_FRAMES')
     frames = [int(x) for x in only.split(',')] if only else range(1, NF + 1)
@@ -1318,6 +1332,17 @@ def main():
         SC.render.filepath = fn
         t1 = time.time()
         bpy.ops.render.render(write_still=True)
+        if only or fr % 150 == 1:                    # small JPG previews (uploaded to GitHub for checking)
+            try:
+                os.makedirs(PREV, exist_ok=True)
+                ims = SC.render.image_settings
+                ims.file_format = 'JPEG'
+                ims.quality = 88
+                ims.color_mode = 'RGB'
+                bpy.data.images['Render Result'].save_render(os.path.join(PREV, 'f%04d.jpg' % fr), scene=SC)
+                ims.file_format = 'PNG'
+            except Exception as e:
+                log('preview failed', e)
         if fr % 10 == 1 or only:
             log('frame %d/%d  %.1f s' % (fr, NF, time.time() - t1))
     if not only:
