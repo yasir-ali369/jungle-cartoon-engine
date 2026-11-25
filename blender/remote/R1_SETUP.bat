@@ -38,8 +38,10 @@ if not exist "%ROOT%repo\.git" (
   exit /b 1
 )
 copy /y "%ROOT%repo\blender\remote\R2_RENDER.bat" "%ROOT%R2_RENDER.bat" >nul
+copy /y "%ROOT%repo\blender\remote\R3_AUTO.bat" "%ROOT%R3_AUTO.bat" >nul
+copy /y "%ROOT%repo\blender\remote\R4_NEW_TOKEN.bat" "%ROOT%R4_NEW_TOKEN.bat" >nul
 echo.
-echo Setup mukammal! Ab har dafa sirf R2_RENDER.bat par double-click karein.
+echo Setup mukammal! Subah sirf R3_AUTO.bat chala dein - baqi sab khud hoga.
 pause
 exit /b 0
 

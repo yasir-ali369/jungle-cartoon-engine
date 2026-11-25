@@ -7,7 +7,7 @@ Claude wahan se dekh kar check karta hai aur download link deta hai.
 ## 1) Ek dafa: GitHub token (owner apne account mein banaye - 3 minute)
 1. github.com par login -> upar daayen profile photo -> **Settings**
 2. Neeche baayen **Developer settings** -> **Personal access tokens** -> **Fine-grained tokens** -> **Generate new token**
-3. Token name: `JZ render PC`, Expiration: **90 days**
+3. Token name: `JZ render PC`, Expiration: **1 year** (khatam ho to R4_NEW_TOKEN.bat)
 4. Repository access: **Only select repositories** -> `jungle-cartoon-engine`
 5. Permissions -> Repository permissions -> **Contents: Read and write** (baaqi sab No access)
 6. **Generate token** -> token copy kar lein (sirf ek dafa dikhta hai). Yeh token sirf isi ek repo ke liye hai.
@@ -23,12 +23,12 @@ Claude wahan se dekh kar check karta hai aur download link deta hai.
 4. Achha rahe ga ke render ke dauran PC sleep na ho: Settings -> System -> Power -> Sleep = **Never** (dost ki marzi).
 
 ## 3) Har dafa render
-- Claude bataye "render PC par R2_RENDER.bat chalayein" -> `D:\JZRender\R2_RENDER.bat` double-click.
+- **AUTO (behtar):** subah R3_AUTO.bat ek dafa chala dein (ya Startup folder mein shortcut). Har 5 minute GitHub check karta hai; Claude naya JOBID push kare to khud render + upload. Haath se: R2_RENDER.bat.
 - Window band karne se render ruk jata hai; dobara double-click = wahin se aage (bane hue frames dobara nahi bante).
 - Akhir mein "UPLOAD HO GAYA" likha aaye to Claude ko "render ho gaya" likh dein.
 
 ## Claude ke liye (technical)
-- `blender/remote/job.txt` = agla kaam (JOB, SCRIPT, SOUND, FRAMES, HQ). Edit + push to main.
+- `blender/remote/job.txt` = agla kaam (bump JOBID! JOB, SCRIPT, SOUND, FRAMES, HQ). Edit + push to main.
 - The render PC force-pushes a single commit to branch `renders` (JOB.txt, blender_log.txt, preview/*.jpg, JOB.mp4) - only the
   latest job is kept (small storage). Check: `git fetch origin renders && git show origin/renders:blender_log.txt`.
   Move a final video to the `videos` branch with engine.publish (or copy) and give the owner the link.

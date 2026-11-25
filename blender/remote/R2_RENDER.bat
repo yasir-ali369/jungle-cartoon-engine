@@ -5,14 +5,17 @@ REM Can be stopped any time (close the window); double-click again = it continue
 set "ROOT=%~dp0"
 set "B=%ROOT%blender-5.3.0-windows-x64\blender.exe"
 cd /d "%ROOT%repo" || (echo repo folder nahi mila - pehle R1_SETUP.bat chalayein & pause & exit /b 1)
-echo Latest scripts GitHub se aa rahi hain...
-git fetch -q --depth 1 origin main
-git reset -q --hard origin/main
+if /i not "%~1"=="auto" (
+  echo Latest scripts GitHub se aa rahi hain...
+  git fetch -q --depth 1 origin main
+  git reset -q --hard origin/main
+)
 set "JOB="
 set "SCRIPT="
 set "SOUND="
 set "FRAMES="
 set "HQ="
+set "JOBID="
 for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%ROOT%repo\blender\remote\job.txt") do set "%%a=%%b"
 if not defined JOB (echo job.txt mein JOB nahi - Claude se poochein & pause & exit /b 1)
 set "W=%ROOT%work\%JOB%"
@@ -45,5 +48,6 @@ if errorlevel 1 (
   echo UPLOAD NAHI HUA - internet/token check karein, phir R2_RENDER.bat dobara chalayein - render dobara nahi hoga.
 ) else (
   echo UPLOAD HO GAYA. Claude ko bata dein: "render ho gaya".
+  if defined JOBID echo done> "%ROOT%work\done_%JOBID%.txt"
 )
-pause
+if /i not "%~1"=="auto" pause
