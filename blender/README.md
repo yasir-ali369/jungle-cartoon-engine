@@ -1,41 +1,79 @@
 # Blender pipeline (high-quality 3D) - started 2026-11-24
 
-**Goal (owner):** Jungle-Beat-level 3D quality, but with OUR OWN unique characters. Claude is the artist: characters, faces,
-expressions, movement, story, camera, sound are all built by CODE (Blender Python), nothing downloaded. Funny, rapid actions,
-always logical (see the main CLAUDE.md rules: 4:00-6:00 length, hook, collisions, sound for every expression/fall, etc.).
+## >>> NEW CHAT: START HERE <<<
+The owner (Roman Urdu, non-technical) opens a new chat, gives this repo link and asks for a new Blender video. Do this:
+1. Read the root `CLAUDE.md` (all channel rules: 4:00-6:00, hook, logic, sounds, YouTube package ...) and this file completely.
+2. Story idea first (Roman Urdu, 3 English title options) -> wait for approval -> build.
+3. Characters: re-use the approved designs (Dune the camel + Pebble the penguin, `jz_shapes.py` + builders in `dune_test.py`)
+   or design new ones FIRST with a turnaround + expression sheet (`design_test.py`, `0_DESIGN.bat`) and get approval.
+4. Write the episode script (start from `dune_test.py`: world, cast, animate(), cameras(), join) + its soundtrack WAV
+   (made in the container with `engine/audio.py`; synced to the story beats; music + SFX for every action/expression/fall).
+5. Put files on the owner's PC: `device_request_folder_access` for `D:\JungleZone3D` (if not granted), write each file to a NEW
+   outputs folder, `device_commit_files` (force) to `D:\JungleZone3D\...`, then stage it back and diff it (verify!).
+6. Test stills: tell the owner "1_TEST.bat par double-click" (owner clicks himself - he asked for that). Stage the test frames
+   from the frames folder, look at them carefully, fix everything, repeat.
+7. Full video: tell the owner "2_FULL_VIDEO.bat par double-click". It renders every frame (resumable: closing the window or
+   switching the PC off is fine - next double-click continues) and then joins the mp4 + soundtrack.
+   **Videos stay on the owner's PC** in `D:\JungleZone3D` (owner 2026-11-25). Check it: stage the mp4 + logs, ffprobe it,
+   grab frames, then report. A short copy may be sent in chat; long videos: only report + YouTube package.
+8. Keep this README + scripts updated on GitHub after every step (commit + push `blender/`), never commit renders.
 
-## How it runs (owner's PC renders, Claude never needs passwords)
-- Owner PC (2026-11): Windows, Intel i-series, 32 GB RAM, **no graphics card** (Intel UHD 630), C: almost full ->
-  everything lives on **D:\JungleZone3D** (portable Blender 5.3 extracted there: `D:\JungleZone3D\blender-5.3.0-windows-x64`).
-- Claude works through the Claude desktop app link (remote-devices tools): `device_request_folder_access` for
-  `D:\JungleZone3D`, `device_commit_files` to put scripts there, `device_stage_files` to read logs/frames back.
-  There is no shell on the PC: the owner double-clicks a .bat (one click). If the PC changes: ask for a folder on a drive with
-  >= 20 GB free, have the owner extract the Blender **portable .zip** from blender.org into it, copy this folder there.
-- `1_TEST.bat`  = renders only the frames in JZ_FRAMES (3 stills, ~1 min) -> check them (stage + look) before a full render.
-- `2_FULL_VIDEO.bat` = renders every frame (resumable, existing frames are skipped) and joins frames + `soundtrack.wav` into
-  `JungleZone_Blender_Test.mp4` with Blender's own video editor.
-- Logs: `blender_log.txt` (script) + `render_log.txt` (Blender console). NEVER let the script write render_log.txt (the .bat
-  holds it open -> PermissionError).
-- **Gotcha:** `device_commit_files` sends the file as it was when it was FIRST written to the outputs path; editing it in place
-  afterwards may send the OLD version. Always write each new version to a NEW outputs folder (jz3d_v2, v3 ...) and verify by
-  staging the file back.
-- **Gotcha:** use a new frames folder (frames_v2, v3 ...) whenever the look changes - old frames would be reused (resume).
+## Owner's feedback on the first test (2026-11-25) = TODO for the next video
+- Background/environment needs much more detail (trees were identical toy cones; ground, light, sky need real richness:
+  varied trees with needles/branches, snow sparkle, depth/haze, props, nicer lighting).
+- Characters: **sharper, clearer expressions**, **rapid, detailed movement** (anticipation, overlap, squash/stretch, quick
+  poses), **touch/contact** (characters really touch things/each other - hands/flippers/feet make contact, no floating),
+  **sound for everything** (every touch, step, expression, fall).
+- My own notes from the render: penguin belly-slide shot camera angle was bad (penguin read as a black ball); the snow clump
+  on the humps was not visible; wide two-shots too far (characters small) and some shots cut the camel's legs; the scarf
+  still looked like a thick pink tube (make a real knitted scarf: flat band + fringe + knit normal map).
+- Mouths (owner rule): open only moderately; separate teeth with gaps + a separate tongue, interior clearly visible.
+- Faces must read as a face (penguin: real round head, eyes not covering the whole face).
 
-## Speed (Eevee on Intel UHD 630, 1280x720, 16-24 samples)
-~13-17 s per frame (first frame ~50 s: shader compile). 30 s test = 900 frames ~3-4 h. A 4-min episode = 7200 frames
-~1 day -> render overnight / in parts; consider 24 fps and 1280x720 upscaled, or a graphics card later.
+## PC + speed
+- Owner PC: Windows, 32 GB RAM, **no graphics card** (Intel UHD 630), C: nearly full -> everything in **D:\JungleZone3D**
+  (portable Blender 5.3: `D:\JungleZone3D\blender-5.3.0-windows-x64`). The PC runs ~9 h/day; renders resume next day.
+- Eevee 1280x720, 32 samples, full fur: ~28-38 s/frame (first frame ~50 s). 30 s test = 900 frames = ~8 h.
+  A 5-min episode = 9000 frames = ~3.5 days on this PC. Time is OK for the owner ("quality first"), but plan for it:
+  render in parts, check stills first.
+- Faster options prepared (not active yet):
+  - `remote/` = friend's PC (RTX 3060 12 GB): R1_SETUP.bat once, then R3_AUTO.bat polls `remote/job.txt` (bump JOBID) and
+    uploads results to branch `renders`. Owner said 2026-11-25: not now (friend's work), maybe later.
+  - `kaggle/jz_render.ipynb` = free Kaggle GPU (T4, ~30 GPU-h/week): owner's Kaggle account exists, secret GITHUB_TOKEN is set,
+    but phone verification/GPU queue (position ~269) blocked the first try. Untested.
 
-## Script structure (dune_test.py)
-materials (`mat()`: Principled BSDF, sheen tinted with the base colour, tiny noise bump = fur/snow grain, sss for skin),
-shapes (`ball`, `tube` (tapered limb + round caps), `ring` (torus for rims/scarves), `cone`), FK rigs made of empties
-(root -> body -> neck -> head -> jaw/eyes/brows/ears, hips -> knees, shoulders -> elbows -> 3-finger hands),
-eyes = white + iris + pupil (on its own pivot - scale THE PIVOT, never the mesh) + emissive highlight + upper lid shell,
-expressions (`EXPR` table: lid, pupil, brow, tilt, mouth) + `blink`, walk cycle, story keys, cameras that aim at the real
-head position read back from the animation (`aim()`), Eevee settings, resumable frame loop, VSE join.
-Blender 5.3 notes: engine 'BLENDER_EEVEE' (try 'BLENDER_EEVEE_NEXT' too), sky type 'MULTIPLE_SCATTERING'/'SINGLE_SCATTERING'
-(NISHITA in old versions), `use_nodes` deprecated but works, VSE collection = `ed.strips` (old: `ed.sequences`).
+## Bats (on the PC, copies in this folder)
+- `0_DESIGN.bat` -> `design_test.py` = character turnaround + expression sheet (folder design_vNN).
+- `1_TEST.bat`  -> `dune_test.py` with JZ_FRAMES = only a few test frames.
+- `2_FULL_VIDEO.bat` -> `dune_test.py` = all frames (resumable) + join -> `JungleZone_Blender_Test.mp4` (JZ_NAME env renames).
+- Logs: `blender_log.txt` (script) + `render_log.txt` (console, held open by the .bat - the script must never write it).
+- Never tell the owner to open the mp4 before the window shows DONE (the join takes ~2 min; closing it = broken mp4).
+
+## Gotchas (learned the hard way)
+- `device_commit_files` may send an OLD copy if a file was edited in place in the outputs folder -> new outputs folder per
+  version + stage back + diff.
+- New frames folder (`FR = .../frames_vNN`) whenever the look changes - otherwise old frames are reused by the resume.
+- **Fur length:** Blender hair length = 4 x |normal_factor * n + object_align_factor| (hair_length is just 4 x normal_factor).
+  `add_fur()` keeps the comb inside the same length budget. Fur only on objects with scale 1 (`fur_ball()` applies scale);
+  per-area length/density via vertex groups (`Rig.paint`). v7/v8 got 2-3 m hair ("potla") from a big comb factor.
+- Parts attached to bones: call `view_layer.update()` before reading a new object's matrix_world (stale matrices).
+- Skin-modifier bodies: loose joints make blobs -> only joints with skin edges are used; the end of a skin chain shrinks a lot
+  (penguin head) -> add a real head ball.
+- Eyes: scale the PIVOT, never the mesh. Expressions = `EXPR` table (lid, pupil, brow, tilt, mouth) + blink/look.
+- Blender 5.3: engine 'BLENDER_EEVEE'; video output needs `image_settings.media_type = 'VIDEO'` before 'FFMPEG';
+  VSE strips = `ed.strips`; Vulkan is the default GPU backend; `use_nodes` deprecated but works.
+- Optional env: JZ_HQ=1 (1920x1080, 64 samples), JZ_ENGINE=CYCLES (GPU path tracing), JZ_NAME (mp4 name). JPG previews of
+  test frames go to `<out>/preview/`.
+
+## Files
+- `jz_shapes.py` = pure shape data (joints/bones/fur maps) of the cast; `preview_shapes.py` checks proportions without Blender.
+- `design_test.py` = shared builders (materials, Rig, Face, fur) + turnaround/expression sheet.
+- `dune_test.py` = the 30 s test video (world, cast, story animation, cameras, render loop, join) - template for episodes.
+- `dune_test_soundtrack.wav` = its soundtrack (beats: walk in 0-3.4, icicle 4.3-7.4, slide 7-9.9, BONK 9.9, laugh 11.4,
+  scarf 15-16.8, cheer 18, laugh 20.4, sneeze 22.8-23.65, snow 24.3-25.2, laugh 26-30).
 
 ## Next steps
-1. finish the 30 s test (Dune the camel + Pebble the penguin in the snow), owner reviews.
-2. turn the script into an engine: `blender/jz/` (cast, sets, actions, expressions, camera, story DSL) so every episode
-   is one story file, like engine3d. Keep the 4-6 min rule, all CLAUDE.md rules, unique characters per episode.
+1. Story for the first real episode (4-6 min) -> owner approval.
+2. Upgrade the world kit (rich trees/ground/sky/props) and the acting toolkit (fast pose-to-pose actions, contact/touch,
+   sharper expressions, sound per touch) - test with stills.
+3. Turn the scripts into a small engine `blender/jz/` (cast, sets, actions, camera, story) so every episode is one story file.
