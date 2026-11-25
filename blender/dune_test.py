@@ -1319,6 +1319,8 @@ def join():
     if os.path.exists(wav):
         coll.new_sound('audio', wav, 2, 1)
     r = s2.render
+    if hasattr(r.image_settings, 'media_type'):      # Blender 5.x: video output is a media type
+        r.image_settings.media_type = 'VIDEO'
     r.image_settings.file_format = 'FFMPEG'
     r.ffmpeg.format = 'MPEG4'
     r.ffmpeg.codec = 'H264'
