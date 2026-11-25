@@ -5,3 +5,4 @@ sheet_*.png
 frame_*.png
 thumb_*.jpg
 music_cache/
+blender/*.wav

@@ -11,7 +11,7 @@ if not defined B (
   pause
   exit /b 1
 )
-echo Blender test (4 test tasveerein, 5-10 min) chal raha hai... yeh window khud band ho jayegi.
-set "JZ_FRAMES=90,330,560,760"
+echo Blender test (14 test tasveerein, 20-30 min) chal raha hai... yeh window khud band ho jayegi.
+set "JZ_FRAMES=46,127,286,445,520,1861,2401,3076,3451,5281,5821,7231,7861,8401"
 "%B%" -b -P "%~dp0dune_test.py" -- "%~dp0." >> "%~dp0render_log.txt" 2>&1
 echo Test mukammal.

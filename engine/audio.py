@@ -136,6 +136,18 @@ def flute(f, d, vib=5.5, g=1.0):
     return s * env * 0.16 * g
 
 
+def ney(f, d, g=1.0):
+    """Blender EP1: breathy desert reed flute - pitch scoop into the note, slow wide vibrato, lots of breath"""
+    t = tt(d)
+    scoop = 1 - 0.03 * np.exp(-t * 14)
+    fm = f * scoop * (1 + 0.012 * np.sin(2 * np.pi * 4.6 * t) * np.minimum(1, t * 2.5))
+    ph = 2 * np.pi * np.cumsum(fm) / SR
+    s = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
+    br = bp(noise(len(t)), f * 0.8, min(12000, f * 4.0), 1) * 0.45
+    env = np.minimum(1, t * 9) * np.minimum(1, np.maximum(0, d - t) * 7)
+    return (s + br) * env * 0.15 * g
+
+
 def pad(f, d, g=1.0):
     t = tt(d)
     s = sum(np.sin(2 * np.pi * f * (1 + det) * t) for det in (-0.004, 0, 0.005))
@@ -607,6 +619,7 @@ SCALES = {
     'dorian': [0, 2, 3, 5, 7, 9, 10],
     'mixolydian': [0, 2, 4, 5, 7, 9, 10],
     'lydian': [0, 2, 4, 6, 7, 9, 11],
+    'hijaz': [0, 1, 4, 5, 7, 8, 10],          # Blender EP1 (desert oasis): the classic desert sound
 }
 
 MOODS = {
@@ -653,6 +666,9 @@ MOODS = {
     'calypso':   dict(bpm=116, key=60, scale='major', lead='whistle', drums='calypso', chords=[0, 5, 7, 0], bass='bossa', gain=1.05),
     'deepsea':   dict(bpm=84, key=57, scale='dorian', lead='glass', drums='waves', chords=[0, 3, 10, 5], bass='pad', gain=1.1),
     'tiny':      dict(bpm=120, key=62, scale='major', lead='xylo', drums='clock', chords=[0, 5, 7, 5], bass='pizzbass', gain=1.0),
+    # Blender EP1 (oasis): NEW lead 'ney' (breathy desert reed flute) + NEW drums 'darbuka' (doum-tek-ka + riq jingles)
+    'oasis':     dict(bpm=104, key=62, scale='hijaz', lead='ney', drums='darbuka', chords=[0, 1, 0, 10], bass='pizzbass', gain=1.0),
+    'mirage':    dict(bpm=88, key=64, scale='hijaz', lead='ney', drums='none', chords=[0, 1, 8, 0], bass='pad', gain=1.0),
     'none':      dict(bpm=100, key=60, scale='major_pent', lead='none', drums='none', chords=[0], bass='none', gain=0.0),
 }
 
@@ -926,6 +942,19 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(tabla('ka'), t, 0.8 * g, 0.1)
                 mx.add(tabla('tin'), t + beat * 0.75, 0.5 * g, 0.3)
             mx.add(shaker(), t + beat * 0.25, 0.3 * g, -0.3)
+        elif dr == 'darbuka':
+            # Blender EP1: darbuka maqsum - DOUM (low) on 1 and the 'and' of 2, TEK (high slap) on 2/4, ka ghost notes, riq jingles
+            if bb == 0:
+                mx.add(framedrum('low'), t, 0.9 * g, -0.1)
+            if bb == 1:
+                mx.add(framedrum('low'), t + beat * 0.5, 0.7 * g, -0.1)
+                mx.add(tock(1900, 0.8), t, 0.6 * g, 0.2)
+            if bb == 3:
+                mx.add(tock(1900, 0.8), t, 0.6 * g, 0.2)
+                mx.add(tock(2300, 0.5), t + beat * 0.5, 0.45 * g, 0.25)
+            if bb == 2:
+                mx.add(tock(2300, 0.5), t + beat * 0.5, 0.4 * g, 0.25)
+            mx.add(tambourine(), t + beat * 0.5, 0.35 * g, 0.4)
         elif dr == 'disco':
             # EP026: soft four-on-the-floor - kick on every beat, open hat on the off-beat, hand claps on 2 + 4, shaker 16ths
             mx.add(kick(0.55), t, 0.6 * g)
@@ -1105,6 +1134,8 @@ def render_section(mx, t0, t1, mood, seed, gain=1.0, var=None):
                 mx.add(kalimba(note(m + 12), max(0.5, dur)), t, 1.0 * g, 0.1)
             elif lead == 'panpipe':
                 mx.add(panpipe(note(m + 12), max(0.25, dur * 0.95)), t, 1.0 * g, -0.1)
+            elif lead == 'ney':
+                mx.add(ney(note(m), max(0.3, ln * beat * 1.05)), t, 1.0 * g, 0.05)
             elif lead == 'sitar':
                 mx.add(sitar(note(m + 12), max(0.5, dur * 1.2)), t, 1.0 * g, -0.1)
             elif lead == 'clavi':
@@ -1284,6 +1315,29 @@ def sfx_sound(name):
         return np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t * 6) * 0.08
     if n == 'magic':
         return sfx_sound('sparkle') * 1.2
+    if n == 'bigblow':
+        # Blender EP1 signature: a camel's HUGE birthday-candle blow (rising breath gust + lip flutter)
+        t = tt(1.1)
+        gust = bp(noise(len(t)), 300, 3000, 1) * np.minimum(1, t * 6) * np.exp(-np.maximum(0, t - 0.5) * 5)
+        flutter = (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 34 * t))) * lp(noise(len(t)), 500) * 0.6 * np.exp(-t * 2.5)
+        return (gust * 0.9 + flutter) * 0.6
+    if n == 'creamsplat':
+        t = tt(0.45)
+        wet = lp(noise(len(t)), 1800) * np.exp(-t * 11)
+        blob = np.sin(2 * np.pi * np.cumsum(220 - 120 * t) / SR) * np.exp(-t * 14) * 0.5
+        return (wet + blob) * 0.75
+    if n == 'sandblast':
+        t = tt(0.8)
+        grit = hp(noise(len(t)), 2500) * (_rng.random(len(t)) < 0.25)
+        return (bp(noise(len(t)), 200, 2500, 1) * 0.7 + grit * 0.5) * np.sin(np.pi * t / 0.8) * 0.5
+    if n == 'deflate':
+        t = tt(1.4)
+        f = 900 * np.exp(-t * 1.2) + 120
+        buzz = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.15
+        return (buzz + hp(noise(len(t)), 3000) * 0.25) * np.exp(-t * 1.5) * 0.6
+    if n == 'hotfoot':
+        t = tt(0.5)
+        return (hp(noise(len(t)), 5000) * np.exp(-t * 6) * 0.3 + np.sin(2 * np.pi * np.cumsum(900 + 500 * t) / SR) * np.exp(-t * 8) * 0.3)
     if n == 'splat':
         t = tt(0.3)
         return lp(noise(len(t)), 1200) * np.exp(-t * 15) * 0.7
