@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v2'
+EP_FRAMES = 'frames_oasis_v3'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -1590,8 +1590,14 @@ def build_cave():
     pool = bpy.context.active_object
     pool.name = 'cave_pool'
     pool.data.materials.append(M['water'])
-    for i, (x, y, z, col, en) in enumerate(((cx - 3, cy + 2, 2.5, (0.5, 0.9, 1.0), 300), (cx + 3.5, cy + 1, 2.0, (0.8, 0.6, 1.0), 250),
-                                            (cx, cy - 2, 4.0, (0.7, 0.85, 1.0), 200))):
+    fl = bpy.data.lights.new('cave_fill', 'AREA')          # soft cool fill so faces read in the cave
+    fl.energy = 900
+    fl.size = 6
+    fl.color = (0.75, 0.85, 1.0)
+    flo = link(bpy.data.objects.new('cave_fill', fl))
+    flo.location = (cx, cy - 1.0, 4.6)
+    for i, (x, y, z, col, en) in enumerate(((cx - 3, cy + 2, 2.5, (0.5, 0.9, 1.0), 600), (cx + 3.5, cy + 1, 2.0, (0.8, 0.6, 1.0), 500),
+                                            (cx, cy - 2, 4.0, (0.7, 0.85, 1.0), 450), (cx + 1.0, cy + 3.0, 1.2, (0.6, 0.9, 1.0), 220))):
         L = bpy.data.lights.new('cave_light%d' % i, 'POINT')
         L.energy = en
         L.color = col
@@ -1789,6 +1795,21 @@ def text_obj(name, body, size, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, ext
 FXM = {}
 
 
+def alpha_mat(name, col, alpha):
+    m = mat(name, col, 0.6, emit=0.3)
+    b = m.node_tree.nodes.get('Principled BSDF')
+    try:
+        b.inputs['Alpha'].default_value = alpha
+    except Exception:
+        pass
+    for k, v in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+        try:
+            setattr(m, k, v)
+        except Exception:
+            pass
+    return m
+
+
 def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
     """a ball inside an empty pivot: key the PIVOT's scale (keying the ball's own scale would replace its shape size)"""
     pv = empty(name + '_pv', loc, parent)
@@ -1800,7 +1821,7 @@ def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
         sandp=mat('sand_puff', (226, 190, 132), 0.9),
-        mist=mat('mist', (240, 248, 255), 0.6, emit=0.5),
+        mist=alpha_mat('mist', (240, 248, 255), 0.35),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),
         ink=mat('ink', (60, 36, 24), 0.7),
         paper=mat('paper', (236, 216, 170), 0.85, bump=0.2),
@@ -2059,6 +2080,8 @@ def make_storm(cx, cy):
     vs.inputs['Color'].default_value = (0.75, 0.52, 0.28, 1)
     vs.inputs['Density'].default_value = 0.0
     nt.links.new(vs.outputs[0], out.inputs['Volume'])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')          # the box itself is invisible - only the dust shows
+    nt.links.new(tr.outputs[0], out.inputs['Surface'])
     o.data.materials.append(m)
     return o, vs
 
@@ -2330,7 +2353,7 @@ def animate():
                                            (55, 58, 225, 5.4, (1.0, 0.96, 0.9), 0.5, 0, 0), (150, 46, 235, 5.0, (1.0, 0.93, 0.84), 0.47, 0, 0),
                                            (176, 32, 240, 4.6, (1.0, 0.88, 0.74), 0.45, 0, 0), (214, 14, 245, 3.6, (1.0, 0.68, 0.42), 0.35, 0, 0),
                                            (228, 4, 248, 2.6, (1.0, 0.5, 0.28), 0.25, 0.1, 0), (262, 0, 250, 0.6, (1.0, 0.4, 0.25), 0.08, 0.6, 0.2),
-                                           (268, -2, 250, 0.0, (1.0, 0.4, 0.25), 0.04, 1.0, 0.55), (296, -2, 250, 0.0, (1.0, 0.4, 0.25), 0.04, 1.0, 0.55)):
+                                           (268, -2, 250, 0.0, (1.0, 0.4, 0.25), 0.07, 1.0, 1.0), (296, -2, 250, 0.0, (1.0, 0.4, 0.25), 0.07, 1.0, 1.0)):
         daylight(F(t), e, az, se, sc, sky, n, mo)
     # ================= A) HOOK: balloon crash, tumble, BOING, SPLASH (0-13)
     dune_at(1, DX, DY, 20, 'kush')
@@ -2846,6 +2869,9 @@ def animate():
         peb_hold(fr)
     # ================= 190-214: SANDSTORM: Dune kneels and wraps his neck around Pebble (hug/shield)
     sv = C['storm_v']
+    key_vis(C['storm'], 1, False)
+    key_vis(C['storm'], F(185.5), True)
+    key_vis(C['storm'], F(212.5), False)
     for t, d in ((186.0, 0.0), (190.0, 0.08), (195.0, 0.35), (204.0, 0.35), (210.0, 0.05), (212.0, 0.0)):
         sv.inputs['Density'].default_value = d
         sv.inputs['Density'].keyframe_insert('default_value', frame=F(t))
@@ -3039,7 +3065,7 @@ def animate():
     nl.shadow_soft_size = 0.6
     nlo = link(bpy.data.objects.new('night_lantern', nl))
     nlo.location = (NX + 1.6, NY - 1.8, 1.3)
-    for t, e in ((0, 0.0), (267.9, 0.0), (268.0, 220.0), (296.0, 220.0)):
+    for t, e in ((0, 0.0), (267.9, 0.0), (268.0, 380.0), (296.0, 380.0)):
         nl.energy = e
         nl.keyframe_insert('energy', frame=F(t))
     dune_at(F(268.0), NX, NY, 15, 'kush')
@@ -3097,14 +3123,14 @@ SHOTS = [
     (43.0, ('obj', 'palm3_crown'), 9.0, -30, -2.0, 28), (44.0, 'peb', 2.4, 15, 0.2, 40), (46.0, 'dune', 3.0, -15, 0.0, 40),
     (47.5, 'peb', 3.6, -30, 0.5, 32), (51.0, 'peb', 2.2, 20, 0.1, 45), (53.8, 'dune', 2.6, 0, 0.0, 45),
     (55.5, 'peb', 1.7, 0, 0.05, 50), (57.0, 'both', 6.0, -20, 0.4, 30), (60.0, 'peb', 2.4, -40, 0.3, 40),
-    (61.4, ('pt', 3.5, 2.95, 0.15), 1.4, -60, 0.3, 50), (62.1, 'peb', 3.0, -10, 0.2, 35), (63.6, 'dune', 3.0, 20, 0.0, 40),
+    (61.4, 'peb', 2.4, -30, 0.2, 45), (62.1, 'peb', 3.0, -10, 0.2, 35), (63.6, 'dune', 3.0, 20, 0.0, 40),
     (65.4, 'peb', 1.8, 10, 0.05, 50), (67.0, 'both', 4.4, -20, 0.3, 35), (70.0, 'dune', 3.4, -30, 0.0, 40),
     (73.0, 'dune', 2.4, 0, 0.0, 50), (75.0, 'both', 4.6, -20, 0.2, 35), (77.0, 'peb', 1.8, 10, 0.05, 50),
     (78.4, 'both', 5.2, -10, 0.3, 32), (80.6, 'peb', 2.4, 0, 0.1, 45), (82.0, 'dune', 2.6, 15, 0.0, 45),
     (83.5, 'peb', 2.0, -15, 0.1, 50), (85.6, 'peb', 2.8, 0, 0.2, 40), (87.4, 'dune', 2.4, 0, 0.0, 50),
     (89.0, 'peb', 1.8, 10, 0.05, 50), (91.5, 'both', 4.6, -30, 0.3, 32), (95.0, ('obj', 'mirage'), 9.0, -10, -1.5, 30),
     (96.0, 'peb', 1.6, 0, 0.0, 55), (97.2, 'peb', 3.6, -60, 0.2, 32), (99.5, 'peb', 3.0, 60, 0.1, 35),
-    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.6, 'peb', 2.6, -20, 0.4, 40), (104.0, 'both', 4.4, -30, 0.2, 35),
+    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.6, ('pt', 17.9, -1.65, 0.35), 3.2, -20, 0.6, 40), (104.0, 'both', 4.4, -30, 0.2, 35),
     (106.0, 'both', 3.4, -10, 0.1, 40), (107.6, 'peb', 1.8, 0, 0.05, 50), (109.0, 'both', 4.0, 20, 0.2, 35),
     (110.6, ('obj', 'cooler_held'), 1.2, -10, 0.25, 55), (112.0, ('obj', 'map_free'), 4.0, -20, 0.2, 35),
     (114.4, 'dune', 2.4, 0, 0.0, 45), (115.2, 'peb', 1.9, 10, 0.05, 50), (116.4, 'both', 3.6, -15, 0.2, 38),
@@ -3125,11 +3151,11 @@ SHOTS = [
     (218.0, 'both', 4.0, -70, 0.2, 35), (221.5, 'peb', 2.0, -20, 0.1, 45), (223.5, 'both', 5.0, -30, 0.5, 32),
     (226.2, ('pt', 184.0, 0.0, 1.6), 7.5, -10, 0.6, 28), (229.0, 'both', 4.0, -20, 0.2, 35), (230.0, 'both', 5.6, -40, 0.5, 30),
     (233.0, 'dune', 2.6, -20, 0.0, 45), (235.4, 'both', 4.0, -10, 0.2, 35), (237.4, 'peb', 2.0, -20, 0.1, 45),
-    (238.2, ('obj', 'cooler'), 1.2, -10, 0.3, 55), (240.6, ('obj', 'cooler'), 1.0, 0, 0.2, 60), (241.4, 'both', 3.6, -20, 0.2, 38),
+    (238.2, ('pt', 400.8, 3.2, 0.35), 2.2, -20, 0.5, 45), (240.6, ('pt', 400.8, 3.2, 0.3), 1.6, 20, 0.4, 50), (241.4, 'both', 3.6, -20, 0.2, 38),
     (243.0, 'both', 3.0, 20, 0.1, 40), (246.0, 'both', 2.4, -10, 0.1, 45), (247.4, 'peb', 2.2, -30, 0.1, 45),
     (249.4, ('obj', 'cake_cave'), 0.9, -10, 0.35, 55), (251.0, 'dune', 2.0, 0, 0.0, 50), (253.0, 'dune', 1.6, 10, 0.0, 55),
     (255.0, 'both', 3.0, -15, 0.2, 40), (257.6, ('obj', 'cake_cave'), 1.1, -20, 0.3, 50), (259.2, 'both', 3.0, 10, 0.2, 40),
-    (260.6, 'dune', 2.0, -10, 0.0, 50), (261.55, 'both', 2.8, -20, 0.1, 42), (262.3, 'peb', 1.4, 0, 0.0, 55),
+    (260.6, 'dune', 2.0, -10, 0.0, 50), (261.55, 'peb', 2.6, 40, 0.25, 40), (262.3, 'peb', 1.4, 0, 0.0, 55),
     (264.0, 'peb', 1.3, 15, 0.0, 55), (265.3, 'both', 3.4, -10, 0.2, 38), (268.0, 'both', 9.0, -30, 1.5, 28),
     (271.0, 'peb', 2.0, -10, 0.1, 45), (273.0, 'both', 4.2, -20, 0.3, 35), (276.0, 'both', 2.8, 10, 0.1, 42),
     (279.0, 'dune', 2.2, 0, 0.0, 48), (282.0, 'both', 6.0, -20, 1.0, 30), (285.0, 'both', 14.0, -10, 4.0, 26)]
@@ -3197,8 +3223,6 @@ def cameras():
             fw = base.matrix_world.to_3x3() @ Vector((0, -1, 0))
             fw.z = 0
             fw = fw.normalized() if fw.length > 1e-4 else Vector((0, -1, 0))
-            if fw.y > 0.3:
-                fw = Vector((fw.x, -0.3, 0)).normalized()
         return c, fw
 
     def aim(fr, tgt, dist, ang, hgt):
@@ -3232,8 +3256,6 @@ def cameras():
             d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
             pos = c + d * dist + Vector((0, 0, hgt))
             pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
-            if d.y > 0.4:
-                continue
             if clear(pos):
                 return pos, c
             best = best or pos

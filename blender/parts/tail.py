@@ -51,8 +51,6 @@ def cameras():
             fw = base.matrix_world.to_3x3() @ Vector((0, -1, 0))
             fw.z = 0
             fw = fw.normalized() if fw.length > 1e-4 else Vector((0, -1, 0))
-            if fw.y > 0.3:
-                fw = Vector((fw.x, -0.3, 0)).normalized()
         return c, fw
 
     def aim(fr, tgt, dist, ang, hgt):
@@ -86,8 +84,6 @@ def cameras():
             d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
             pos = c + d * dist + Vector((0, 0, hgt))
             pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
-            if d.y > 0.4:
-                continue
             if clear(pos):
                 return pos, c
             best = best or pos

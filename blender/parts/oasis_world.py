@@ -672,8 +672,14 @@ def build_cave():
     pool = bpy.context.active_object
     pool.name = 'cave_pool'
     pool.data.materials.append(M['water'])
-    for i, (x, y, z, col, en) in enumerate(((cx - 3, cy + 2, 2.5, (0.5, 0.9, 1.0), 300), (cx + 3.5, cy + 1, 2.0, (0.8, 0.6, 1.0), 250),
-                                            (cx, cy - 2, 4.0, (0.7, 0.85, 1.0), 200))):
+    fl = bpy.data.lights.new('cave_fill', 'AREA')          # soft cool fill so faces read in the cave
+    fl.energy = 900
+    fl.size = 6
+    fl.color = (0.75, 0.85, 1.0)
+    flo = link(bpy.data.objects.new('cave_fill', fl))
+    flo.location = (cx, cy - 1.0, 4.6)
+    for i, (x, y, z, col, en) in enumerate(((cx - 3, cy + 2, 2.5, (0.5, 0.9, 1.0), 600), (cx + 3.5, cy + 1, 2.0, (0.8, 0.6, 1.0), 500),
+                                            (cx, cy - 2, 4.0, (0.7, 0.85, 1.0), 450), (cx + 1.0, cy + 3.0, 1.2, (0.6, 0.9, 1.0), 220))):
         L = bpy.data.lights.new('cave_light%d' % i, 'POINT')
         L.energy = en
         L.color = col

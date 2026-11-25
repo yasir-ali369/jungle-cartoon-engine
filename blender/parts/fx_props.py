@@ -39,6 +39,21 @@ def text_obj(name, body, size, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, ext
 FXM = {}
 
 
+def alpha_mat(name, col, alpha):
+    m = mat(name, col, 0.6, emit=0.3)
+    b = m.node_tree.nodes.get('Principled BSDF')
+    try:
+        b.inputs['Alpha'].default_value = alpha
+    except Exception:
+        pass
+    for k, v in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+        try:
+            setattr(m, k, v)
+        except Exception:
+            pass
+    return m
+
+
 def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
     """a ball inside an empty pivot: key the PIVOT's scale (keying the ball's own scale would replace its shape size)"""
     pv = empty(name + '_pv', loc, parent)
@@ -50,7 +65,7 @@ def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
         sandp=mat('sand_puff', (226, 190, 132), 0.9),
-        mist=mat('mist', (240, 248, 255), 0.6, emit=0.5),
+        mist=alpha_mat('mist', (240, 248, 255), 0.35),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),
         ink=mat('ink', (60, 36, 24), 0.7),
         paper=mat('paper', (236, 216, 170), 0.85, bump=0.2),
@@ -309,5 +324,7 @@ def make_storm(cx, cy):
     vs.inputs['Color'].default_value = (0.75, 0.52, 0.28, 1)
     vs.inputs['Density'].default_value = 0.0
     nt.links.new(vs.outputs[0], out.inputs['Volume'])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')          # the box itself is invisible - only the dust shows
+    nt.links.new(tr.outputs[0], out.inputs['Surface'])
     o.data.materials.append(m)
     return o, vs

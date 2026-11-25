@@ -7,7 +7,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 EPISODES = {
     'oasis': dict(parts=['core.py', 'life.py', 'oasis_world.py', 'fx_props.py', 'ep_oasis.py', 'tail.py'],
-                  pre="EP_FRAMES = 'frames_oasis_v2'\nEP_DUR = 296.0\nEP_NAME = 'JZ_Ep1_Oasis'\nEP_EXPOSURE = -0.3\nEP_SOUND = 'soundtrack_oasis.mp3'\n"),
+                  pre="EP_FRAMES = 'frames_oasis_v3'\nEP_DUR = 296.0\nEP_NAME = 'JZ_Ep1_Oasis'\nEP_EXPOSURE = -0.3\nEP_SOUND = 'soundtrack_oasis.mp3'\n"),
 }
 
 
