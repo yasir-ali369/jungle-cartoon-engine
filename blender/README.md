@@ -72,6 +72,18 @@ The owner (Roman Urdu, non-technical) opens a new chat, gives this repo link and
 - `dune_test_soundtrack.wav` = its soundtrack (beats: walk in 0-3.4, icicle 4.3-7.4, slide 7-9.9, BONK 9.9, laugh 11.4,
   scarf 15-16.8, cheer 18, laugh 20.4, sneeze 22.8-23.65, snow 24.3-25.2, laugh 26-30).
 
+## Story idea proposed to the owner (2026-11-25, waiting for approval)
+"Pebble's melting surprise" (~5:00, Dune + Pebble): NEW opening = date-palm desert OASIS. Hook: a small penguin hot-air balloon
+crashes into a date palm, Pebble tumbles frond to frond with a blue cooler, BOINGs off sleeping Dune's hump, SPLASH into the pond.
+Goal picture: ice CAKE "For my best friend" + a thermometer on the lid that keeps reddening (ticking clock) + "sunset party" card.
+Cooling attempts (running gag: the palm shade keeps sliding away), hot pond toe-test, fanning sand into faces, mirage iceberg
+dive into hot sand. Journey: map "COOL CAVE", palm-leaf sled down a giant dune, sandstorm (Dune shields Pebble = touch),
+tumbleweed chase. Canyon cave (glowing crystals, tiny waterfall), sunset reveal "Happy Birthday Dune", biggest laugh: Dune blows
+the candles so hard the frosting splats onto Pebble; starry night end. Titles: "Why Is a Penguin Falling From the Sky Over the
+Desert?" / "He Flew Across the Desert to Save ONE Cake... | Funny Camel Cartoon" / "Can a Penguin Keep Ice Cold in the Desert?".
+Thumbnail: WILL IT MELT?! Detail plan: real palm fronds with leaflets + date clusters, moving pond water, sand ripples, heat haze,
+crystal cave, light cycle sunrise -> noon -> golden -> night. Render estimate told: 9000 frames x 40-60 s = 100-150 h on the owner's PC.
+
 ## Next steps
 1. Story for the first real episode (4-6 min) -> owner approval.
 2. Upgrade the world kit (rich trees/ground/sky/props) and the acting toolkit (fast pose-to-pose actions, contact/touch,
