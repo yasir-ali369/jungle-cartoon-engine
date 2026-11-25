@@ -205,7 +205,7 @@ def build_props():
     st.data.materials.append(M['cave'])
     # cream splat mask on Pebble's face + tears for Dune
     hp = Vector(P['rig'].arm.data.bones['head'].tail_local)
-    C['cream'] = ball('cream_mask', tuple(hp + Vector((0, -0.12, 0.0))), (0.12, 0.05, 0.11), FXM['cream'], seg=20)
+    C['cream'] = pv_ball('cream_mask', tuple(hp + Vector((0, -0.12, 0.0))), (0.12, 0.05, 0.11), FXM['cream'], seg=20, sub=1)
     P['rig'].attach(C['cream'], 'head')
     C['sand_mounds'] = [ball('sandmound%d' % i, (0, 0, -40), (1.0, 0.9, 0.6), M['sand'], seg=24) for i in range(2)]
     # start states

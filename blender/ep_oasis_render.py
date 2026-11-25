@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v1'
+EP_FRAMES = 'frames_oasis_v2'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -1661,16 +1661,7 @@ def build_sky():
     mixn.inputs[0].default_value = 0.0
     nt.links.new(mixn.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = 0.45
-    # soft desert haze (depth) in the world volume
-    try:
-        vs = nt.nodes.new('ShaderNodeVolumeScatter')
-        vs.inputs['Density'].default_value = 0.0012
-        vs.inputs['Anisotropy'].default_value = 0.4
-        vs.inputs['Color'].default_value = (1.0, 0.9, 0.78, 1)
-        nt.links.new(vs.outputs[0], out.inputs['Volume'])
-        W['haze'] = vs
-    except Exception as e:
-        log('haze', e)
+    # NOTE: no world volume - in EEVEE (4.2+) a world volume absorbs the whole sky + sun (v1 test frames were black)
     sun = bpy.data.lights.new('sun', 'SUN')
     sun.energy = 4.0
     sun.color = (1.0, 0.92, 0.8)
@@ -1796,6 +1787,13 @@ def text_obj(name, body, size, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, ext
 
 
 FXM = {}
+
+
+def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
+    """a ball inside an empty pivot: key the PIVOT's scale (keying the ball's own scale would replace its shape size)"""
+    pv = empty(name + '_pv', loc, parent)
+    ball(name, (0, 0, 0), scale, m, pv, seg=seg, sub=sub)
+    return pv
 
 
 def fx_mats():
@@ -1941,7 +1939,7 @@ def make_cake(name, parent=None, loc=(0, 0, 0)):
         a = 2 * math.pi * k / 3 + 0.5
         c = empty(name + '_cand%d' % k, (0.055 * math.cos(a), 0.055 * math.sin(a), 0.19), root)
         tube(name + '_cs%d' % k, (0, 0, 0), (0, 0, 0.07), 0.007, 0.007, FXM['candle'], c, sub=0, verts=8)
-        fl = ball(name + '_fl%d' % k, (0, 0, 0.085), (0.008, 0.008, 0.016), FXM['flame'], c, seg=8, sub=0)
+        fl = pv_ball(name + '_fl%d' % k, (0, 0, 0.085), (0.008, 0.008, 0.016), FXM['flame'], c, seg=8)
         cand.append(fl)
     return dict(root=root, flames=cand)
 
@@ -2024,7 +2022,7 @@ def make_balloon(name):
         a = 2 * math.pi * k / 4 + 0.78
         tube(name + '_rope%d' % k, (0.38 * math.cos(a), 0.38 * math.sin(a), 0.45), (0.5 * math.cos(a), 0.5 * math.sin(a), 1.25), 0.01, 0.01, FXM['rope'], root, sub=0, verts=4)
     cyl(name + '_burner', (0, 0, 1.2), 0.1, 0.14, FXM['burner'], root, verts=16)
-    fire = ball(name + '_fire', (0, 0, 1.4), (0.08, 0.08, 0.2), FXM['fire'], root, seg=12)
+    fire = pv_ball(name + '_fire', (0, 0, 1.4), (0.08, 0.08, 0.2), FXM['fire'], root, seg=12)
     pole = tube(name + '_pole', (0.35, 0.0, 0.45), (0.35, 0.0, 1.05), 0.008, 0.008, FXM['rope'], bk, sub=0, verts=6)
     flag = ball(name + '_flag', (0.45, 0.0, 0.98), (0.1, 0.006, 0.06), FXM['flagm'], bk, seg=10, sub=0)
     ball(name + '_flagdot', (0.47, -0.008, 0.98), (0.03, 0.003, 0.03), FXM['cooler_w'], bk, seg=10, sub=0)
@@ -2272,7 +2270,7 @@ def build_props():
     st.data.materials.append(M['cave'])
     # cream splat mask on Pebble's face + tears for Dune
     hp = Vector(P['rig'].arm.data.bones['head'].tail_local)
-    C['cream'] = ball('cream_mask', tuple(hp + Vector((0, -0.12, 0.0))), (0.12, 0.05, 0.11), FXM['cream'], seg=20)
+    C['cream'] = pv_ball('cream_mask', tuple(hp + Vector((0, -0.12, 0.0))), (0.12, 0.05, 0.11), FXM['cream'], seg=20, sub=1)
     P['rig'].attach(C['cream'], 'head')
     C['sand_mounds'] = [ball('sandmound%d' % i, (0, 0, -40), (1.0, 0.9, 0.6), M['sand'], seg=24) for i in range(2)]
     # start states

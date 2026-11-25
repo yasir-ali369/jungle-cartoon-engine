@@ -39,6 +39,13 @@ def text_obj(name, body, size, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, ext
 FXM = {}
 
 
+def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
+    """a ball inside an empty pivot: key the PIVOT's scale (keying the ball's own scale would replace its shape size)"""
+    pv = empty(name + '_pv', loc, parent)
+    ball(name, (0, 0, 0), scale, m, pv, seg=seg, sub=sub)
+    return pv
+
+
 def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
@@ -182,7 +189,7 @@ def make_cake(name, parent=None, loc=(0, 0, 0)):
         a = 2 * math.pi * k / 3 + 0.5
         c = empty(name + '_cand%d' % k, (0.055 * math.cos(a), 0.055 * math.sin(a), 0.19), root)
         tube(name + '_cs%d' % k, (0, 0, 0), (0, 0, 0.07), 0.007, 0.007, FXM['candle'], c, sub=0, verts=8)
-        fl = ball(name + '_fl%d' % k, (0, 0, 0.085), (0.008, 0.008, 0.016), FXM['flame'], c, seg=8, sub=0)
+        fl = pv_ball(name + '_fl%d' % k, (0, 0, 0.085), (0.008, 0.008, 0.016), FXM['flame'], c, seg=8)
         cand.append(fl)
     return dict(root=root, flames=cand)
 
@@ -265,7 +272,7 @@ def make_balloon(name):
         a = 2 * math.pi * k / 4 + 0.78
         tube(name + '_rope%d' % k, (0.38 * math.cos(a), 0.38 * math.sin(a), 0.45), (0.5 * math.cos(a), 0.5 * math.sin(a), 1.25), 0.01, 0.01, FXM['rope'], root, sub=0, verts=4)
     cyl(name + '_burner', (0, 0, 1.2), 0.1, 0.14, FXM['burner'], root, verts=16)
-    fire = ball(name + '_fire', (0, 0, 1.4), (0.08, 0.08, 0.2), FXM['fire'], root, seg=12)
+    fire = pv_ball(name + '_fire', (0, 0, 1.4), (0.08, 0.08, 0.2), FXM['fire'], root, seg=12)
     pole = tube(name + '_pole', (0.35, 0.0, 0.45), (0.35, 0.0, 1.05), 0.008, 0.008, FXM['rope'], bk, sub=0, verts=6)
     flag = ball(name + '_flag', (0.45, 0.0, 0.98), (0.1, 0.006, 0.06), FXM['flagm'], bk, seg=10, sub=0)
     ball(name + '_flagdot', (0.47, -0.008, 0.98), (0.03, 0.003, 0.03), FXM['cooler_w'], bk, seg=10, sub=0)

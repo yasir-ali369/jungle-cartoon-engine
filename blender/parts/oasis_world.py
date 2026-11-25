@@ -743,16 +743,7 @@ def build_sky():
     mixn.inputs[0].default_value = 0.0
     nt.links.new(mixn.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = 0.45
-    # soft desert haze (depth) in the world volume
-    try:
-        vs = nt.nodes.new('ShaderNodeVolumeScatter')
-        vs.inputs['Density'].default_value = 0.0012
-        vs.inputs['Anisotropy'].default_value = 0.4
-        vs.inputs['Color'].default_value = (1.0, 0.9, 0.78, 1)
-        nt.links.new(vs.outputs[0], out.inputs['Volume'])
-        W['haze'] = vs
-    except Exception as e:
-        log('haze', e)
+    # NOTE: no world volume - in EEVEE (4.2+) a world volume absorbs the whole sky + sun (v1 test frames were black)
     sun = bpy.data.lights.new('sun', 'SUN')
     sun.energy = 4.0
     sun.color = (1.0, 0.92, 0.8)
