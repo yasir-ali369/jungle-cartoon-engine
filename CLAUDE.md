@@ -22,7 +22,7 @@ actions + picture thought-bubbles (the goal is always visible); rapid action whe
 every gag. Log every episode in docs/EPISODES.md with its format (2D/3D).
 
 ## BLENDER PIPELINE (owner 2026-11-24 - the new high-quality 3D route, read `blender/README.md`)
-**New chat for a Blender video: follow `blender/README.md` -> "NEW CHAT: START HERE" (workflow, owner feedback TODO, gotchas).** Finished Blender videos stay on the owner's PC (`D:\JungleZone3D`); the owner's only job is double-clicking the .bat Claude names.
+**New chat for a Blender video: read `blender/ARTIST_HANDBOOK.md` (lessons + measure-first workflow, never guess) and follow `blender/README.md` -> "NEW CHAT: START HERE" (workflow, owner feedback TODO, gotchas).** Finished Blender videos stay on the owner's PC (`D:\JungleZone3D`); the owner's only job is double-clicking the .bat Claude names.
 The owner wants Jungle-Beat-level 3D with OUR OWN unique characters; Claude is the artist (everything built by Blender Python
 code). Rendering happens on the owner's PC (`D:\JungleZone3D`, portable Blender 5.3, no graphics card) via the desktop-app
 link; the owner only double-clicks a .bat. All rules (4-6 min, hook, logic/collisions, sounds, music, YouTube package) apply.

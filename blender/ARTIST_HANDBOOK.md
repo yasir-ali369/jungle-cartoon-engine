@@ -1,0 +1,133 @@
+# Jungle Zone Blender ARTIST HANDBOOK  (read this BEFORE touching any Blender script)
+
+The owner (2026-11-27): "Stop guessing. Learn Blender properly, save every lesson in one place so we never repeat a mistake,
+work like an artist." This file is that place. **Every new lesson goes in here the same day** (section 4), not only in a chat.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 1. Working method: measure first, never guess
+
+The owner's PC is slow (no GPU, ~40 s per full-quality frame) and every test round costs him a double-click and ~30 min.
+So a mistake must be caught by NUMBERS or by the cheap preview, never by "I think it is fixed".
+
+**The 3 bats, in this order, for every episode and after every bigger change:**
+
+| Step | Bat | What it gives Claude | Time on the PC |
+|---|---|---|---|
+| 1 | `1_PREVIEW.bat` (JZ_MODE=PREVIEW) | `qa_<version>.txt`: a list of every time range with a measured problem (camera under the sand / outside the world, a character lost or under the sand, the shot's target head out of frame or hidden behind a prop). Also `preview_<version>.mp4`: the WHOLE film, low-res, no fur, every 6th frame | scene build ~8 min + ~20-40 min |
+| 2 | `1_TEST.bat` (JZ_FRAMES=...) | 10-14 full-quality stills of the risky moments | ~30-40 s per frame |
+| 3 | `2_FULL_VIDEO.bat` | every frame (resumable) + join with the soundtrack | ~80-100 h for 5 min |
+
+How to read the preview: stage `qa_*.txt` and `preview_*.mp4`, then
+`ffmpeg -i preview.mp4 -vf "fps=1,scale=480:-1,drawtext=..." ` -> contact sheets with the time printed on every tile.
+That shows the whole story in a few images. Fix EVERY qa line and every bad tile, then run step 1 again until the QA is
+empty. Only then use step 2 for lighting, fur, expressions and details. Only then step 3.
+
+**Rules for Claude**
+- Never tell the owner "it is fixed" from reading code. It is fixed only when the QA or a still shows it.
+- Before an edit, find the real cause (trace the numbers: which object, which frame, which key). If the cause is not
+  clear, add a check to `qa_report()` that measures it, then fix it. Never move numbers around hoping it works.
+- One version = one new frames folder (`EP_FRAMES` in `build.py`, e.g. `frames_oasis_v6`). The QA and preview files use the
+  same name.
+- Deploy = a NEW outputs folder + `device_commit_files` (force) + stage it back + diff. If the diff is not clean, wait a few
+  seconds, copy to another new folder and commit again. A stale copy was sent twice already.
+- After every fix: commit + push `blender/` and update this handbook.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 2. Blender basics: what each tool does (and how we use it)
+
+- **Object vs data.** An object has a transform (location, rotation, scale) and points to data (mesh, light, camera,
+  armature). `matrix_world` = the final transform after parents and constraints. It is only valid after `SC.frame_set(fr)`
+  or `view_layer.update()`.
+- **Parenting.** The child follows the parent. `parent_type='BONE'` = it follows a bone (our body parts, eyes, props in
+  hands). To check if a hit object belongs to a character, walk `.parent` up to the armature (`_owner()` in tail.py).
+- **Armature / pose bones.** A character = armature object + bones. Animation = keyframes on `pose.bones[x].rotation_euler`
+  / `scale` / `location` (bone space). The armature object itself = where the whole character stands (`place()`).
+- **Keyframes / F-curves.** `keyframe_insert(prop, frame=)`. The value between keys is interpolated (BEZIER default; we use
+  LINEAR for the camera and CONSTANT for switches). **A key keeps working until the next key.** If you switch a meaning
+  (world -> local space, visible -> hidden), put a HOLD key on the frame before the switch, or the value slides across.
+- **Constraints.** They run AFTER the keyed transform. Child Of: world = target_matrix @ inverse_matrix @ own_matrix.
+  **`inverse_matrix` is ONE static value, it cannot be animated.** Setting it again later overwrites it for all frames.
+  We use it with identity and key the rider in the target's LOCAL space (`SEAT`, `ride_on` / `ride_off` in ep_oasis.py).
+- **Modifiers** (top to bottom): Skin (bodies from a joint graph), Subdivision (smooth), Displace (texture bumps, e.g. the
+  cave dome), Particle System (fur, render only: `show_viewport=False` keeps `frame_set` fast; preview mode turns
+  `show_render` off too).
+- **Materials (node tree).** Principled BSDF: Base Color, Roughness, Coat, Subsurface, Emission, Alpha.
+  - Texture Coordinate **Object** = the object's own space, -1..1 on a scaled cube. On a 40 m scaled wall a "2 m stripe" is
+    stretched to 40 m and becomes invisible. For world-sized patterns (rock layers, sand ripples) use Geometry **Position**.
+  - Bump node for fine detail without geometry. Emission for crystals and lamps. Alpha (blend) for mist and puffs.
+- **World.** Sky Texture + star mix. **No volume in the world** (EEVEE blocks sun + sky = black frames). Haze = fog cards
+  or a volume CUBE around only the area that needs it, with visibility keyed.
+- **Lights.** Sun (direction = time of day; `daylight()` keys elevation, colour, strength), Area (soft fill in the cave),
+  point lamps (lantern). Indoor/cave sets need a fill light or faces go black.
+- **EEVEE (Blender 5.3).** Engine 'BLENDER_EEVEE'; samples, raytracing, GTAO. Exposure + AgX look in `view_settings`.
+- **Camera.** Lens (mm) = zoom; DOF focus object = the target's head; keyed every 15 frames inside a shot, CONSTANT at cuts.
+  `world_to_camera_view(scene, cam, point)` gives screen x, y (0..1) and depth z (must be > 0) = the frame check.
+  `scene.ray_cast(depsgraph, origin, dir, distance)` = is something between the camera and the face?
+- **Depsgraph.** `bpy.context.evaluated_depsgraph_get()` after `frame_set` = the evaluated scene, for ray casts.
+- **VSE** (video sequence editor) = the join scene: image strip of the frames + sound strip + TEXT strips (title, subscribe,
+  The End). Blender 5.3: `ed.strips`, video output needs `image_settings.media_type='VIDEO'` before 'FFMPEG'.
+- **Background run:** `blender -b -P script.py -- <out folder>`; `bpy.ops.wm.read_factory_settings(use_empty=True)` first.
+  Our own log = `blender_log.txt`; the .bat holds `render_log.txt` open, so the script must never write to it.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 3. The artist's quality bar (check every still against it)
+
+**Characters and acting**
+- Big and clear on screen. A face shot = head between 20 % and 80 % of the frame height. Two-shot = both full bodies,
+  nobody cut at the knees.
+- Expressions: big readable eyes, the brows do the acting, mouths open only moderately with separate teeth, a separate
+  tongue and a visible inside. Every expression change has its own sound.
+- Movement: anticipation -> action -> overshoot -> settle, overlap (ears, tail, flippers, fur lag), squash and stretch on
+  hops and landings, quick pose-to-pose for comedy, ~1 s hold on every reaction.
+- Contact: feet on the ground (ground-following `place()`), hands and flippers really touch props, riders sit ON the back.
+  Never float, never sink, never pass through anything.
+
+**World**
+- Every surface has detail at three scales: shape (dunes, rock layers), mid detail (stones, plants, ripples), fine (bump,
+  colour noise). No plain single-colour walls or floors.
+- Light tells the time and the mood: warm low sun, hot white noon, golden evening, blue night with a lamp. Faces must
+  always be lit (fill light).
+
+**Camera**
+- It follows the character who acts. The target head must be inside the frame and not hidden (the QA checks this).
+- A target buried or out of reach (a head in the sand, a character teleporting) needs a 'pt' or 'obj' shot, not 'peb' or
+  'dune'.
+- Cuts every 2-4 s, mix close / medium / full, wide only short. Never underground, never through a wall.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 4. Lessons learned (date - mistake - fix). ADD EVERY NEW ONE HERE.
+
+- 11-24  Fur 2-3 m long ("potla") - hair length = 4 x |normal_factor * n + object_align|; `fur_ball` with applied scale.
+- 11-24  Skin bodies: loose joints = blobs; the end of a skin chain shrinks (penguin head) - real head ball.
+- 11-24  Eyes/balls: key the PIVOT scale, never the mesh scale (`pv_ball`).
+- 11-25  Video join failed - Blender 5.3 needs `media_type='VIDEO'`. The owner closed the window during the join, so the mp4
+         was broken - tell him to wait for "Video mukammal".
+- 11-25  I said "render is running" without checking - always read `blender_log.txt` before reporting.
+- 11-26  `'dict' object has no attribute children_recursive` - make_cake/make_cooler return dicts, use `['root']`.
+- 11-26  Black day frames - a world volume haze blocked sky + sun. Never use a world volume.
+- 11-26  Flames, fire and cream became huge - the mesh scale was keyed. Use `pv_ball()` + key the pivot.
+- 11-26  The camera was behind the character (mirrored card) - removed the "front side" clamp; the camera angle is relative
+         to the character's facing.
+- 11-26  Blue screen = camera under the ground. The ground clamp `z >= ground_h + 0.35` on every camera key.
+- 11-26  The storm box was opaque - transparent surface + Principled Volume, visibility keyed only for the storm.
+- 11-27  A camera "jump limiter" pushed the camera underground - removed. Do not add smoothing that ignores the ground.
+- 11-27  **Riding broke 4 of 14 test frames (Pebble + camera lost under the world).** Cause: the Child Of
+         `inverse_matrix` was set again at every `ride_on`, the last one won for the whole film. Fix: identity inverse +
+         Dune-local keys + hold keys before every space switch. Lesson: a static property can't be animated - check every
+         property you "change over time".
+- 11-27  The dive shot targeted Pebble's head while it was buried in the sand, so the camera looked at the ground. Use a 'pt'
+         shot for buried or hidden targets.
+- 11-27  Canyon walls looked like plain pink boxes - the banded rock used Object coordinates on scaled objects. Use world
+         Position.
+- 11-27  `device_commit_files` sent an old copy of `dune_test.py` again (size check!) - always stage back + diff, and re-commit
+         from a fresh folder if needed.
+- 11-27  Process lesson: I guessed fixes from code and the owner had to test again and again. Added `1_PREVIEW.bat` (QA numbers
+         + a whole-film animatic) - use it before every still test.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 5. Checklist before telling the owner to click
+- [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
+- [ ] Deployed to `D:\JungleZone3D` and verified (stage back + diff = SAME).
+- [ ] The bat to click is named (1_PREVIEW / 1_TEST / 2_FULL_VIDEO) with the expected time.
+- [ ] Before 2_FULL_VIDEO: QA file empty, preview watched end to end, the last stills all good, soundtrack on the PC.
+- [ ] Handbook + README updated, pushed.

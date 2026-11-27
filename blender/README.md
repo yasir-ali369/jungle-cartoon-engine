@@ -2,7 +2,8 @@
 
 ## >>> NEW CHAT: START HERE <<<
 The owner (Roman Urdu, non-technical) opens a new chat, gives this repo link and asks for a new Blender video. Do this:
-1. Read the root `CLAUDE.md` (all channel rules: 4:00-6:00, hook, logic, sounds, YouTube package ...) and this file completely.
+1. Read the root `CLAUDE.md` (all channel rules: 4:00-6:00, hook, logic, sounds, YouTube package ...), this file and
+   **`ARTIST_HANDBOOK.md` (Blender knowledge, quality bar, every lesson learned, the measure-first workflow)** completely.
 2. Story idea first (Roman Urdu, 3 English title options) -> wait for approval -> build.
 3. Characters: re-use the approved designs (Dune the camel + Pebble the penguin, `jz_shapes.py` + builders in `dune_test.py`)
    or design new ones FIRST with a turnaround + expression sheet (`design_test.py`, `0_DESIGN.bat`) and get approval.
@@ -10,7 +11,7 @@ The owner (Roman Urdu, non-technical) opens a new chat, gives this repo link and
    (made in the container with `engine/audio.py`; synced to the story beats; music + SFX for every action/expression/fall).
 5. Put files on the owner's PC: `device_request_folder_access` for `D:\JungleZone3D` (if not granted), write each file to a NEW
    outputs folder, `device_commit_files` (force) to `D:\JungleZone3D\...`, then stage it back and diff it (verify!).
-6. Test stills: tell the owner "1_TEST.bat par double-click" (owner clicks himself - he asked for that). Stage the test frames
+6. First `1_PREVIEW.bat` (QA numbers + whole-film animatic, see ARTIST_HANDBOOK) until the QA is clean. Then test stills: tell the owner "1_TEST.bat par double-click" (owner clicks himself - he asked for that). Stage the test frames
    from the frames folder, look at them carefully, fix everything, repeat.
 7. Full video: tell the owner "2_FULL_VIDEO.bat par double-click". It renders every frame (resumable: closing the window or
    switching the PC off is fine - next double-click continues) and then joins the mp4 + soundtrack.
@@ -50,6 +51,7 @@ a bigger share (about half of the phases) and pick tracks that fit each scene; a
 
 ## Bats (on the PC, copies in this folder)
 - `0_DESIGN.bat` -> `design_test.py` = character turnaround + expression sheet (folder design_vNN).
+- `1_PREVIEW.bat` -> JZ_MODE=PREVIEW: `qa_<ver>.txt` (measured problems) + `preview_<ver>.mp4` (whole film, low-res). Always first.
 - `1_TEST.bat`  -> `dune_test.py` with JZ_FRAMES = only a few test frames.
 - `2_FULL_VIDEO.bat` -> `dune_test.py` = all frames (resumable) + join -> `JungleZone_Blender_Test.mp4` (JZ_NAME env renames).
 - Logs: `blender_log.txt` (script) + `render_log.txt` (console, held open by the .bat - the script must never write it).
