@@ -96,8 +96,7 @@ def cameras():
         prev = None
         for fr in frs:
             pos, c = aim(fr, tgt, dist, ang, hgt)
-            if prev is not None and (pos - prev).length > 1.5:      # no camera jumps inside a shot
-                pos = prev + (pos - prev).normalized() * 1.5
+            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
             prev = pos.copy()
             cam.location = pos
             cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()

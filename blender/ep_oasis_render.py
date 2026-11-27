@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v3'
+EP_FRAMES = 'frames_oasis_v4'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -1796,7 +1796,7 @@ FXM = {}
 
 
 def alpha_mat(name, col, alpha):
-    m = mat(name, col, 0.6, emit=0.3)
+    m = mat(name, col, 0.6)
     b = m.node_tree.nodes.get('Principled BSDF')
     try:
         b.inputs['Alpha'].default_value = alpha
@@ -1821,7 +1821,8 @@ def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
         sandp=mat('sand_puff', (226, 190, 132), 0.9),
-        mist=alpha_mat('mist', (240, 248, 255), 0.35),
+        mist=alpha_mat('mist', (240, 248, 255), 0.16),
+        creamfx=alpha_mat('cream_fx', (255, 250, 240), 0.6),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),
         ink=mat('ink', (60, 36, 24), 0.7),
         paper=mat('paper', (236, 216, 170), 0.85, bump=0.2),
@@ -2479,7 +2480,7 @@ def animate():
     X(pf, 13.6, 'shock')
     for t, a in ((14.2, 0.0), (14.5, -0.7), (16.2, -0.7), (16.35, 0.0)):
         obj_key(cool['lid'], F(t), rot=(a, 0, 0))
-    puff(14.45, -0.45, -1.1, 0.35, FXM['mist'], 0.7, n=12, seed=6, up=0.6, spread=0.35, dur=1.4)
+    puff(14.45, -0.45, -1.1, 0.35, FXM['mist'], 0.4, n=9, seed=6, up=0.8, spread=0.3, dur=1.4)
     X(pf, 14.6, 'love')
     dune_head(F(14.4), neck0=0.55, neck1=0.35, neck2=0.2, head=0.3)
     X(df, 14.7, 'excited')
@@ -2953,7 +2954,7 @@ def animate():
     peb_hopz(237.0, 237.6, (w.x, w.y), (CX + 0.6, CY + 2.6), 60, h=0.5, z0=w.z, z1=0.0)
     drop_cooler(238.0, CX + 0.8, CY + 3.3, 20)
     X(pf, 238.2, 'happy')
-    puff(238.3, CX + 0.8, CY + 3.3, 0.3, FXM['mist'], 0.8, n=10, seed=140, up=0.7, spread=0.4, dur=1.4)
+    puff(238.3, CX + 0.8, CY + 3.3, 0.3, FXM['mist'], 0.45, n=9, seed=140, up=0.9, spread=0.4, dur=1.4)
     heat_all(238.0, 0.97)
     heat_all(241.0, 0.15)
     X(pf, 241.2, 'excited')
@@ -3028,7 +3029,7 @@ def animate():
     for fl in C['cake']['flames']:
         obj_key(fl, F(261.6), scale=(1.0, 1.0, 1.0))
         obj_key(fl, F(261.7), scale=(0.001, 0.001, 0.001))
-    puff(261.65, CX + 1.15, CY + 2.9, 0.65, FXM['cream'], 0.6, n=12, seed=150, up=0.3, spread=0.6, dur=0.5)
+    puff(261.65, CX + 1.15, CY + 2.9, 0.65, FXM['creamfx'], 0.25, n=10, seed=150, up=0.3, spread=0.6, dur=0.5)
     key_vis(C['cream'], F(261.75), True)
     obj_key(C['cream'], F(261.75), scale=(0.3, 0.3, 0.3))
     obj_key(C['cream'], F(261.85), scale=(1.15, 1.0, 1.1))
@@ -3151,14 +3152,14 @@ SHOTS = [
     (218.0, 'both', 4.0, -70, 0.2, 35), (221.5, 'peb', 2.0, -20, 0.1, 45), (223.5, 'both', 5.0, -30, 0.5, 32),
     (226.2, ('pt', 184.0, 0.0, 1.6), 7.5, -10, 0.6, 28), (229.0, 'both', 4.0, -20, 0.2, 35), (230.0, 'both', 5.6, -40, 0.5, 30),
     (233.0, 'dune', 2.6, -20, 0.0, 45), (235.4, 'both', 4.0, -10, 0.2, 35), (237.4, 'peb', 2.0, -20, 0.1, 45),
-    (238.2, ('pt', 400.8, 3.2, 0.35), 2.2, -20, 0.5, 45), (240.6, ('pt', 400.8, 3.2, 0.3), 1.6, 20, 0.4, 50), (241.4, 'both', 3.6, -20, 0.2, 38),
+    (238.2, ('pt', 400.8, 3.2, 0.35), 2.2, -20, 0.5, 45), (240.6, 'both', 3.4, 30, 0.4, 38), (241.4, 'both', 3.6, -20, 0.2, 38),
     (243.0, 'both', 3.0, 20, 0.1, 40), (246.0, 'both', 2.4, -10, 0.1, 45), (247.4, 'peb', 2.2, -30, 0.1, 45),
     (249.4, ('obj', 'cake_cave'), 0.9, -10, 0.35, 55), (251.0, 'dune', 2.0, 0, 0.0, 50), (253.0, 'dune', 1.6, 10, 0.0, 55),
     (255.0, 'both', 3.0, -15, 0.2, 40), (257.6, ('obj', 'cake_cave'), 1.1, -20, 0.3, 50), (259.2, 'both', 3.0, 10, 0.2, 40),
     (260.6, 'dune', 2.0, -10, 0.0, 50), (261.55, 'peb', 2.6, 40, 0.25, 40), (262.3, 'peb', 1.4, 0, 0.0, 55),
     (264.0, 'peb', 1.3, 15, 0.0, 55), (265.3, 'both', 3.4, -10, 0.2, 38), (268.0, 'both', 9.0, -30, 1.5, 28),
     (271.0, 'peb', 2.0, -10, 0.1, 45), (273.0, 'both', 4.2, -20, 0.3, 35), (276.0, 'both', 2.8, 10, 0.1, 42),
-    (279.0, 'dune', 2.2, 0, 0.0, 48), (282.0, 'both', 6.0, -20, 1.0, 30), (285.0, 'both', 14.0, -10, 4.0, 26)]
+    (279.0, 'both', 3.6, 55, 0.6, 40), (282.0, 'both', 6.0, -20, 1.0, 30), (285.0, 'both', 14.0, -10, 4.0, 26)]
 
 TEXTS = [
     (0.4, 4.2, 'Why Is a Penguin Falling From the Sky?', 58, (0.5, 0.93), (1, 1, 1, 1), (0.05, 0.35, 0.6, 0.85)),
@@ -3268,8 +3269,7 @@ def cameras():
         prev = None
         for fr in frs:
             pos, c = aim(fr, tgt, dist, ang, hgt)
-            if prev is not None and (pos - prev).length > 1.5:      # no camera jumps inside a shot
-                pos = prev + (pos - prev).normalized() * 1.5
+            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
             prev = pos.copy()
             cam.location = pos
             cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()

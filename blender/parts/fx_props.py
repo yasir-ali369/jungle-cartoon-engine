@@ -40,7 +40,7 @@ FXM = {}
 
 
 def alpha_mat(name, col, alpha):
-    m = mat(name, col, 0.6, emit=0.3)
+    m = mat(name, col, 0.6)
     b = m.node_tree.nodes.get('Principled BSDF')
     try:
         b.inputs['Alpha'].default_value = alpha
@@ -65,7 +65,8 @@ def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
         sandp=mat('sand_puff', (226, 190, 132), 0.9),
-        mist=alpha_mat('mist', (240, 248, 255), 0.35),
+        mist=alpha_mat('mist', (240, 248, 255), 0.16),
+        creamfx=alpha_mat('cream_fx', (255, 250, 240), 0.6),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),
         ink=mat('ink', (60, 36, 24), 0.7),
         paper=mat('paper', (236, 216, 170), 0.85, bump=0.2),
