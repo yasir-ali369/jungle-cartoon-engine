@@ -7,7 +7,7 @@ import os
 import sys
 import time
 import traceback
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jz_shapes  # noqa: E402

@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v4'
+EP_FRAMES = 'frames_oasis_v5'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -15,7 +15,7 @@ import os
 import sys
 import time
 import traceback
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jz_shapes  # noqa: E402
@@ -1069,16 +1069,16 @@ def leaf_mat(name, c1, c2, sss=0.12):
 def banded_rock_mat(name, c1, c2):
     """sandstone with horizontal layers (canyon walls, mesas, arch)"""
     m, nt, b = nodes_mat(name)
-    tc = nt.nodes.new('ShaderNodeTexCoord')
+    geo = nt.nodes.new('ShaderNodeNewGeometry')            # WORLD position: layers stay 2-3 m apart on any (scaled) object
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
-    nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
+    nt.links.new(geo.outputs['Position'], sep.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value = 0.6
-    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    nz.inputs['Scale'].default_value = 0.08
+    nt.links.new(geo.outputs['Position'], nz.inputs['Vector'])
     ad = nt.nodes.new('ShaderNodeMath')
     ad.operation = 'MULTIPLY_ADD'
     nt.links.new(nz.outputs['Fac'], ad.inputs[0])
-    ad.inputs[1].default_value = 0.9
+    ad.inputs[1].default_value = 1.6
     nt.links.new(sep.outputs['Z'], ad.inputs[2])
     sn = nt.nodes.new('ShaderNodeMath')
     sn.operation = 'SINE'
@@ -1096,7 +1096,8 @@ def banded_rock_mat(name, c1, c2):
     gr = nt.nodes.new('ShaderNodeTexNoise')
     gr.inputs['Scale'].default_value = 8.0
     gr.inputs['Detail'].default_value = 8.0
-    nt.links.new(tc.outputs['Object'], gr.inputs['Vector'])
+    gr.inputs['Scale'].default_value = 1.6
+    nt.links.new(geo.outputs['Position'], gr.inputs['Vector'])
     bp = nt.nodes.new('ShaderNodeBump')
     bp.inputs['Strength'].default_value = 0.5
     nt.links.new(gr.outputs['Fac'], bp.inputs['Height'])
@@ -1160,8 +1161,8 @@ def build_desert_mats():
         flower=mat('oleander_fl', (238, 80, 150), 0.45, sss=0.2),
         date=mat('dates', (176, 86, 30), 0.35, coat=0.4),
         date_d=mat('dates_d', (120, 56, 24), 0.35, coat=0.4),
-        sandstone=banded_rock_mat('sandstone', (178, 112, 72), (214, 156, 104)),
-        redrock=banded_rock_mat('redrock', (150, 72, 46), (206, 120, 74)),
+        sandstone=banded_rock_mat('sandstone', (150, 86, 52), (222, 162, 108)),
+        redrock=banded_rock_mat('redrock', (124, 54, 36), (210, 122, 76)),
         rock_g=mat('desert_rock', (150, 120, 96), 0.9, bump=0.8, bump_scale=10),
         cactus=mat('cactus', (70, 120, 70), 0.55, sss=0.05, bump=0.2),
         spine=mat('cactus_spine', (236, 226, 196), 0.5),
@@ -1170,7 +1171,8 @@ def build_desert_mats():
         pillow=mat('pillow', (60, 110, 160), 0.8, sheen=0.8, bump=0.2),
         crystal=mat('crystal', (120, 230, 255), 0.05, emit=2.2, coat=1.0),
         crystal2=mat('crystal2', (200, 140, 255), 0.05, emit=1.8, coat=1.0),
-        cave=mat('cave_rock', (70, 58, 64), 0.85, bump=0.9, bump_scale=6),
+        cave=banded_rock_mat('cave_rock', (44, 36, 56), (98, 80, 104)),
+        cavefloor=mat('cave_floor', (84, 74, 80), 0.75, bump=1.0, bump_scale=14),
         dark=mat('cave_dark', (10, 8, 10), 1.0),
         falls=mat('waterfall', (220, 245, 255), 0.1, emit=0.6),
     )
@@ -1571,7 +1573,14 @@ def build_cave():
     bpy.ops.mesh.primitive_plane_add(size=24, location=(cx, cy, 0.0))
     fl = bpy.context.active_object
     fl.name = 'cave_floor'
-    fl.data.materials.append(M['cave'])
+    fl.data.materials.append(M['cavefloor'])
+    rk = random.Random(23)
+    for i in range(26):                                     # loose stones on the cave floor, away from the acting area
+        a = rk.uniform(0, 2 * math.pi)
+        rr = rk.uniform(4.8, 7.4)
+        if (math.cos(a) < 0.2 and math.sin(a) < 0.1) or (abs(math.cos(a)) < 0.45 and math.sin(a) > 0):
+            continue                                        # keep the entrance path and the pool clear
+        rock('cstone%d' % i, cx + rr * math.cos(a), cy + rr * 0.8 * math.sin(a), rk.uniform(0.12, 0.45), M['cave'], seed=300 + i)
     rnd = random.Random(11)
     for i in range(16):
         a = rnd.uniform(0.3, 2.85) if i % 2 else rnd.uniform(3.4, 6.0)
@@ -2202,9 +2211,13 @@ RIDE = {}
 def ride_setup():
     con = P['rig'].arm.constraints.new('CHILD_OF')
     con.target = D['rig'].arm
+    con.inverse_matrix = Matrix.Identity(4)      # identity: while riding, Pebble's keys are in DUNE-LOCAL space
     con.influence = 0.0
     con.keyframe_insert('influence', frame=1)
     RIDE['con'] = con
+
+
+SEAT = Vector((0, 0.04, 1.42))                   # between the humps, in Dune's object space
 
 
 def dune_world(fr):
@@ -2212,28 +2225,31 @@ def dune_world(fr):
     return D['rig'].arm.matrix_world.copy()
 
 
-def ride_on(fr):
-    """from frame fr Pebble sits between the humps and moves with Dune"""
-    Mw = dune_world(fr)
-    seat = Mw @ Vector((0, 0.04, 1.42))
-    yaw = Mw.to_euler().z
-    con = RIDE['con']
-    con.inverse_matrix = Mw.inverted()
-    con.influence = 0.0
-    con.keyframe_insert('influence', frame=fr - 1)
-    con.influence = 1.0
-    con.keyframe_insert('influence', frame=fr)
-    a = P['rig'].arm
-    a.location = seat
-    a.rotation_euler = (0, 0, yaw)
-    a.scale = (1, 1, 1)
-    a.keyframe_insert('location', frame=fr)
-    a.keyframe_insert('rotation_euler', frame=fr)
-    RIDE['seat'] = (seat.copy(), yaw)
+def _const_influence(con):
     for fc in _fcurves(con.id_data):
         if 'influence' in fc.data_path:
             for kp in fc.keyframe_points:
                 kp.interpolation = 'CONSTANT'
+
+
+def ride_on(fr):
+    """from frame fr Pebble sits between the humps and moves with Dune (keys are Dune-local from here)"""
+    a = P['rig'].arm
+    SC.frame_set(fr - 1)                         # hold the last free (world) pose so nothing slides into the switch
+    a.keyframe_insert('location', frame=fr - 1)
+    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    con = RIDE['con']
+    con.influence = 0.0
+    con.keyframe_insert('influence', frame=fr - 1)
+    con.influence = 1.0
+    con.keyframe_insert('influence', frame=fr)
+    a.location = SEAT
+    a.rotation_euler = (0, 0, 0)
+    a.scale = (1, 1, 1)
+    a.keyframe_insert('location', frame=fr)
+    a.keyframe_insert('rotation_euler', frame=fr)
+    RIDE['seat'] = (SEAT.copy(), 0.0)
+    _const_influence(con)
 
 
 def ride_bounce(t0, t1, amp=0.03, freq=2.4):
@@ -2248,21 +2264,21 @@ def ride_off(fr):
     """Pebble leaves the back at frame fr: returns his world position there"""
     Mw = dune_world(fr)
     con = RIDE['con']
-    seat, yaw = RIDE['seat']
-    wpos = Mw @ (con.inverse_matrix @ seat)
+    a = P['rig'].arm
+    a.location = SEAT                            # hold the seat (local) right up to the switch
+    a.rotation_euler = (0, 0, 0)
+    a.keyframe_insert('location', frame=fr - 1)
+    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    wpos = Mw @ SEAT
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr)
-    a = P['rig'].arm
     a.location = wpos
     a.rotation_euler = (0, 0, Mw.to_euler().z)
     a.keyframe_insert('location', frame=fr)
     a.keyframe_insert('rotation_euler', frame=fr)
-    for fc in _fcurves(con.id_data):
-        if 'influence' in fc.data_path:
-            for kp in fc.keyframe_points:
-                kp.interpolation = 'CONSTANT'
+    _const_influence(con)
     return wpos
 
 
@@ -3084,7 +3100,8 @@ def animate():
     peb_hopz(273.9, 274.5, (NX + 0.5, NY - 0.4), (seat.x, seat.y), 15, h=0.35, z0=0.3, z1=seat.z - ground_h(seat.x, seat.y))
     ride_on(F(274.6))
     a = P['rig'].arm
-    a.rotation_euler = (math.radians(-70), 0, math.radians(15))
+    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> Dune-local rotation
+    a.rotation_euler = (Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler()
     a.keyframe_insert('rotation_euler', frame=F(275.6))
     X(pf, 275.0, 'sleep')
     X(df, 276.0, 'love')
@@ -3122,7 +3139,7 @@ SHOTS = [
     (28.5, 'peb', 1.8, 0, 0.1, 50), (29.8, 'both', 4.4, -10, 0.2, 35), (32.4, 'both', 3.0, 30, 0.0, 40),
     (34.5, 'peb', 1.9, -10, 0.05, 50), (36.0, 'both', 6.0, -40, 0.5, 30), (40.4, 'peb', 3.2, -10, 0.4, 35),
     (43.0, ('obj', 'palm3_crown'), 9.0, -30, -2.0, 28), (44.0, 'peb', 2.4, 15, 0.2, 40), (46.0, 'dune', 3.0, -15, 0.0, 40),
-    (47.5, 'peb', 3.6, -30, 0.5, 32), (51.0, 'peb', 2.2, 20, 0.1, 45), (53.8, 'dune', 2.6, 0, 0.0, 45),
+    (47.5, 'peb', 2.8, -30, 0.4, 40), (51.0, 'peb', 2.2, 20, 0.1, 45), (53.8, 'dune', 2.6, 0, 0.0, 45),
     (55.5, 'peb', 1.7, 0, 0.05, 50), (57.0, 'both', 6.0, -20, 0.4, 30), (60.0, 'peb', 2.4, -40, 0.3, 40),
     (61.4, 'peb', 2.4, -30, 0.2, 45), (62.1, 'peb', 3.0, -10, 0.2, 35), (63.6, 'dune', 3.0, 20, 0.0, 40),
     (65.4, 'peb', 1.8, 10, 0.05, 50), (67.0, 'both', 4.4, -20, 0.3, 35), (70.0, 'dune', 3.4, -30, 0.0, 40),
@@ -3131,7 +3148,7 @@ SHOTS = [
     (83.5, 'peb', 2.0, -15, 0.1, 50), (85.6, 'peb', 2.8, 0, 0.2, 40), (87.4, 'dune', 2.4, 0, 0.0, 50),
     (89.0, 'peb', 1.8, 10, 0.05, 50), (91.5, 'both', 4.6, -30, 0.3, 32), (95.0, ('obj', 'mirage'), 9.0, -10, -1.5, 30),
     (96.0, 'peb', 1.6, 0, 0.0, 55), (97.2, 'peb', 3.6, -60, 0.2, 32), (99.5, 'peb', 3.0, 60, 0.1, 35),
-    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.6, ('pt', 17.9, -1.65, 0.35), 3.2, -20, 0.6, 40), (104.0, 'both', 4.4, -30, 0.2, 35),
+    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.2, ('pt', 17.6, -1.65, 0.4), 3.6, -20, 0.6, 38), (104.0, 'both', 4.4, -30, 0.2, 35),
     (106.0, 'both', 3.4, -10, 0.1, 40), (107.6, 'peb', 1.8, 0, 0.05, 50), (109.0, 'both', 4.0, 20, 0.2, 35),
     (110.6, ('obj', 'cooler_held'), 1.2, -10, 0.25, 55), (112.0, ('obj', 'map_free'), 4.0, -20, 0.2, 35),
     (114.4, 'dune', 2.4, 0, 0.0, 45), (115.2, 'peb', 1.9, 10, 0.05, 50), (116.4, 'both', 3.6, -15, 0.2, 38),

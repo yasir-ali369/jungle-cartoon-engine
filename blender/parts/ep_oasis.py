@@ -113,9 +113,13 @@ RIDE = {}
 def ride_setup():
     con = P['rig'].arm.constraints.new('CHILD_OF')
     con.target = D['rig'].arm
+    con.inverse_matrix = Matrix.Identity(4)      # identity: while riding, Pebble's keys are in DUNE-LOCAL space
     con.influence = 0.0
     con.keyframe_insert('influence', frame=1)
     RIDE['con'] = con
+
+
+SEAT = Vector((0, 0.04, 1.42))                   # between the humps, in Dune's object space
 
 
 def dune_world(fr):
@@ -123,28 +127,31 @@ def dune_world(fr):
     return D['rig'].arm.matrix_world.copy()
 
 
-def ride_on(fr):
-    """from frame fr Pebble sits between the humps and moves with Dune"""
-    Mw = dune_world(fr)
-    seat = Mw @ Vector((0, 0.04, 1.42))
-    yaw = Mw.to_euler().z
-    con = RIDE['con']
-    con.inverse_matrix = Mw.inverted()
-    con.influence = 0.0
-    con.keyframe_insert('influence', frame=fr - 1)
-    con.influence = 1.0
-    con.keyframe_insert('influence', frame=fr)
-    a = P['rig'].arm
-    a.location = seat
-    a.rotation_euler = (0, 0, yaw)
-    a.scale = (1, 1, 1)
-    a.keyframe_insert('location', frame=fr)
-    a.keyframe_insert('rotation_euler', frame=fr)
-    RIDE['seat'] = (seat.copy(), yaw)
+def _const_influence(con):
     for fc in _fcurves(con.id_data):
         if 'influence' in fc.data_path:
             for kp in fc.keyframe_points:
                 kp.interpolation = 'CONSTANT'
+
+
+def ride_on(fr):
+    """from frame fr Pebble sits between the humps and moves with Dune (keys are Dune-local from here)"""
+    a = P['rig'].arm
+    SC.frame_set(fr - 1)                         # hold the last free (world) pose so nothing slides into the switch
+    a.keyframe_insert('location', frame=fr - 1)
+    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    con = RIDE['con']
+    con.influence = 0.0
+    con.keyframe_insert('influence', frame=fr - 1)
+    con.influence = 1.0
+    con.keyframe_insert('influence', frame=fr)
+    a.location = SEAT
+    a.rotation_euler = (0, 0, 0)
+    a.scale = (1, 1, 1)
+    a.keyframe_insert('location', frame=fr)
+    a.keyframe_insert('rotation_euler', frame=fr)
+    RIDE['seat'] = (SEAT.copy(), 0.0)
+    _const_influence(con)
 
 
 def ride_bounce(t0, t1, amp=0.03, freq=2.4):
@@ -159,21 +166,21 @@ def ride_off(fr):
     """Pebble leaves the back at frame fr: returns his world position there"""
     Mw = dune_world(fr)
     con = RIDE['con']
-    seat, yaw = RIDE['seat']
-    wpos = Mw @ (con.inverse_matrix @ seat)
+    a = P['rig'].arm
+    a.location = SEAT                            # hold the seat (local) right up to the switch
+    a.rotation_euler = (0, 0, 0)
+    a.keyframe_insert('location', frame=fr - 1)
+    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    wpos = Mw @ SEAT
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr)
-    a = P['rig'].arm
     a.location = wpos
     a.rotation_euler = (0, 0, Mw.to_euler().z)
     a.keyframe_insert('location', frame=fr)
     a.keyframe_insert('rotation_euler', frame=fr)
-    for fc in _fcurves(con.id_data):
-        if 'influence' in fc.data_path:
-            for kp in fc.keyframe_points:
-                kp.interpolation = 'CONSTANT'
+    _const_influence(con)
     return wpos
 
 
@@ -995,7 +1002,8 @@ def animate():
     peb_hopz(273.9, 274.5, (NX + 0.5, NY - 0.4), (seat.x, seat.y), 15, h=0.35, z0=0.3, z1=seat.z - ground_h(seat.x, seat.y))
     ride_on(F(274.6))
     a = P['rig'].arm
-    a.rotation_euler = (math.radians(-70), 0, math.radians(15))
+    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> Dune-local rotation
+    a.rotation_euler = (Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler()
     a.keyframe_insert('rotation_euler', frame=F(275.6))
     X(pf, 275.0, 'sleep')
     X(df, 276.0, 'love')
@@ -1033,7 +1041,7 @@ SHOTS = [
     (28.5, 'peb', 1.8, 0, 0.1, 50), (29.8, 'both', 4.4, -10, 0.2, 35), (32.4, 'both', 3.0, 30, 0.0, 40),
     (34.5, 'peb', 1.9, -10, 0.05, 50), (36.0, 'both', 6.0, -40, 0.5, 30), (40.4, 'peb', 3.2, -10, 0.4, 35),
     (43.0, ('obj', 'palm3_crown'), 9.0, -30, -2.0, 28), (44.0, 'peb', 2.4, 15, 0.2, 40), (46.0, 'dune', 3.0, -15, 0.0, 40),
-    (47.5, 'peb', 3.6, -30, 0.5, 32), (51.0, 'peb', 2.2, 20, 0.1, 45), (53.8, 'dune', 2.6, 0, 0.0, 45),
+    (47.5, 'peb', 2.8, -30, 0.4, 40), (51.0, 'peb', 2.2, 20, 0.1, 45), (53.8, 'dune', 2.6, 0, 0.0, 45),
     (55.5, 'peb', 1.7, 0, 0.05, 50), (57.0, 'both', 6.0, -20, 0.4, 30), (60.0, 'peb', 2.4, -40, 0.3, 40),
     (61.4, 'peb', 2.4, -30, 0.2, 45), (62.1, 'peb', 3.0, -10, 0.2, 35), (63.6, 'dune', 3.0, 20, 0.0, 40),
     (65.4, 'peb', 1.8, 10, 0.05, 50), (67.0, 'both', 4.4, -20, 0.3, 35), (70.0, 'dune', 3.4, -30, 0.0, 40),
@@ -1042,7 +1050,7 @@ SHOTS = [
     (83.5, 'peb', 2.0, -15, 0.1, 50), (85.6, 'peb', 2.8, 0, 0.2, 40), (87.4, 'dune', 2.4, 0, 0.0, 50),
     (89.0, 'peb', 1.8, 10, 0.05, 50), (91.5, 'both', 4.6, -30, 0.3, 32), (95.0, ('obj', 'mirage'), 9.0, -10, -1.5, 30),
     (96.0, 'peb', 1.6, 0, 0.0, 55), (97.2, 'peb', 3.6, -60, 0.2, 32), (99.5, 'peb', 3.0, 60, 0.1, 35),
-    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.6, ('pt', 17.9, -1.65, 0.35), 3.2, -20, 0.6, 40), (104.0, 'both', 4.4, -30, 0.2, 35),
+    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.2, ('pt', 17.6, -1.65, 0.4), 3.6, -20, 0.6, 38), (104.0, 'both', 4.4, -30, 0.2, 35),
     (106.0, 'both', 3.4, -10, 0.1, 40), (107.6, 'peb', 1.8, 0, 0.05, 50), (109.0, 'both', 4.0, 20, 0.2, 35),
     (110.6, ('obj', 'cooler_held'), 1.2, -10, 0.25, 55), (112.0, ('obj', 'map_free'), 4.0, -20, 0.2, 35),
     (114.4, 'dune', 2.4, 0, 0.0, 45), (115.2, 'peb', 1.9, 10, 0.05, 50), (116.4, 'both', 3.6, -15, 0.2, 38),

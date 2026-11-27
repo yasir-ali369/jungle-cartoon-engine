@@ -151,16 +151,16 @@ def leaf_mat(name, c1, c2, sss=0.12):
 def banded_rock_mat(name, c1, c2):
     """sandstone with horizontal layers (canyon walls, mesas, arch)"""
     m, nt, b = nodes_mat(name)
-    tc = nt.nodes.new('ShaderNodeTexCoord')
+    geo = nt.nodes.new('ShaderNodeNewGeometry')            # WORLD position: layers stay 2-3 m apart on any (scaled) object
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
-    nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
+    nt.links.new(geo.outputs['Position'], sep.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value = 0.6
-    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    nz.inputs['Scale'].default_value = 0.08
+    nt.links.new(geo.outputs['Position'], nz.inputs['Vector'])
     ad = nt.nodes.new('ShaderNodeMath')
     ad.operation = 'MULTIPLY_ADD'
     nt.links.new(nz.outputs['Fac'], ad.inputs[0])
-    ad.inputs[1].default_value = 0.9
+    ad.inputs[1].default_value = 1.6
     nt.links.new(sep.outputs['Z'], ad.inputs[2])
     sn = nt.nodes.new('ShaderNodeMath')
     sn.operation = 'SINE'
@@ -178,7 +178,8 @@ def banded_rock_mat(name, c1, c2):
     gr = nt.nodes.new('ShaderNodeTexNoise')
     gr.inputs['Scale'].default_value = 8.0
     gr.inputs['Detail'].default_value = 8.0
-    nt.links.new(tc.outputs['Object'], gr.inputs['Vector'])
+    gr.inputs['Scale'].default_value = 1.6
+    nt.links.new(geo.outputs['Position'], gr.inputs['Vector'])
     bp = nt.nodes.new('ShaderNodeBump')
     bp.inputs['Strength'].default_value = 0.5
     nt.links.new(gr.outputs['Fac'], bp.inputs['Height'])
@@ -242,8 +243,8 @@ def build_desert_mats():
         flower=mat('oleander_fl', (238, 80, 150), 0.45, sss=0.2),
         date=mat('dates', (176, 86, 30), 0.35, coat=0.4),
         date_d=mat('dates_d', (120, 56, 24), 0.35, coat=0.4),
-        sandstone=banded_rock_mat('sandstone', (178, 112, 72), (214, 156, 104)),
-        redrock=banded_rock_mat('redrock', (150, 72, 46), (206, 120, 74)),
+        sandstone=banded_rock_mat('sandstone', (150, 86, 52), (222, 162, 108)),
+        redrock=banded_rock_mat('redrock', (124, 54, 36), (210, 122, 76)),
         rock_g=mat('desert_rock', (150, 120, 96), 0.9, bump=0.8, bump_scale=10),
         cactus=mat('cactus', (70, 120, 70), 0.55, sss=0.05, bump=0.2),
         spine=mat('cactus_spine', (236, 226, 196), 0.5),
@@ -252,7 +253,8 @@ def build_desert_mats():
         pillow=mat('pillow', (60, 110, 160), 0.8, sheen=0.8, bump=0.2),
         crystal=mat('crystal', (120, 230, 255), 0.05, emit=2.2, coat=1.0),
         crystal2=mat('crystal2', (200, 140, 255), 0.05, emit=1.8, coat=1.0),
-        cave=mat('cave_rock', (70, 58, 64), 0.85, bump=0.9, bump_scale=6),
+        cave=banded_rock_mat('cave_rock', (44, 36, 56), (98, 80, 104)),
+        cavefloor=mat('cave_floor', (84, 74, 80), 0.75, bump=1.0, bump_scale=14),
         dark=mat('cave_dark', (10, 8, 10), 1.0),
         falls=mat('waterfall', (220, 245, 255), 0.1, emit=0.6),
     )
@@ -653,7 +655,14 @@ def build_cave():
     bpy.ops.mesh.primitive_plane_add(size=24, location=(cx, cy, 0.0))
     fl = bpy.context.active_object
     fl.name = 'cave_floor'
-    fl.data.materials.append(M['cave'])
+    fl.data.materials.append(M['cavefloor'])
+    rk = random.Random(23)
+    for i in range(26):                                     # loose stones on the cave floor, away from the acting area
+        a = rk.uniform(0, 2 * math.pi)
+        rr = rk.uniform(4.8, 7.4)
+        if (math.cos(a) < 0.2 and math.sin(a) < 0.1) or (abs(math.cos(a)) < 0.45 and math.sin(a) > 0):
+            continue                                        # keep the entrance path and the pool clear
+        rock('cstone%d' % i, cx + rr * math.cos(a), cy + rr * 0.8 * math.sin(a), rk.uniform(0.12, 0.45), M['cave'], seed=300 + i)
     rnd = random.Random(11)
     for i in range(16):
         a = rnd.uniform(0.3, 2.85) if i % 2 else rnd.uniform(3.4, 6.0)
