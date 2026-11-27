@@ -111,12 +111,15 @@ RIDE = {}
 
 
 def ride_setup():
-    con = P['rig'].arm.constraints.new('CHILD_OF')
-    con.target = D['rig'].arm
-    con.inverse_matrix = Matrix.Identity(4)      # identity: while riding, Pebble's keys are in DUNE-LOCAL space
+    """riding = a SEAT empty parented to Dune + a Copy Transforms constraint on Pebble (influence 0/1, constant).
+    Pebble's own keys always stay in WORLD space (no space switching on one F-curve - see ARTIST_HANDBOOK lessons)."""
+    seat = empty('peb_seat', tuple(SEAT), parent=D['rig'].arm)
+    con = P['rig'].arm.constraints.new('COPY_TRANSFORMS')
+    con.target = seat
     con.influence = 0.0
     con.keyframe_insert('influence', frame=1)
-    RIDE['con'] = con
+    RIDE['con'], RIDE['seat_obj'] = con, seat
+    RIDE['seat'] = (SEAT.copy(), 0.0)
 
 
 SEAT = Vector((0, 0.04, 1.42))                   # between the humps, in Dune's object space
@@ -134,52 +137,50 @@ def _const_influence(con):
                 kp.interpolation = 'CONSTANT'
 
 
+def _seat_key(fr, loc=None, rot=None):
+    e = RIDE['seat_obj']
+    if loc is not None:
+        e.location = loc
+        e.keyframe_insert('location', frame=fr)
+    if rot is not None:
+        e.rotation_euler = rot
+        e.keyframe_insert('rotation_euler', frame=fr)
+
+
 def ride_on(fr):
-    """from frame fr Pebble sits between the humps and moves with Dune (keys are Dune-local from here)"""
-    a = P['rig'].arm
-    SC.frame_set(fr - 1)                         # hold the last free (world) pose so nothing slides into the switch
-    a.keyframe_insert('location', frame=fr - 1)
-    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    """from frame fr Pebble sits between the humps and moves with Dune"""
     con = RIDE['con']
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr)
-    a.location = SEAT
-    a.rotation_euler = (0, 0, 0)
-    a.scale = (1, 1, 1)
-    a.keyframe_insert('location', frame=fr)
-    a.keyframe_insert('rotation_euler', frame=fr)
-    RIDE['seat'] = (SEAT.copy(), 0.0)
+    _seat_key(fr, loc=SEAT, rot=(0, 0, 0))
     _const_influence(con)
 
 
 def ride_bounce(t0, t1, amp=0.03, freq=2.4):
-    seat, yaw = RIDE['seat']
-    a = P['rig'].arm
     for fr in range(F(t0), F(t1), 3):
-        a.location = seat + Vector((0, 0, amp * abs(math.sin((fr / FPS) * freq * math.pi))))
-        a.keyframe_insert('location', frame=fr)
+        _seat_key(fr, loc=SEAT + Vector((0, 0, amp * abs(math.sin((fr / FPS) * freq * math.pi)))))
+    _seat_key(F(t1), loc=SEAT)
 
 
 def ride_off(fr):
-    """Pebble leaves the back at frame fr: returns his world position there"""
+    """Pebble leaves the back at frame fr: returns his world position there (his own world keys continue from it)"""
     Mw = dune_world(fr)
+    _seat_key(fr - 1, loc=SEAT, rot=(0, 0, 0))
     con = RIDE['con']
-    a = P['rig'].arm
-    a.location = SEAT                            # hold the seat (local) right up to the switch
-    a.rotation_euler = (0, 0, 0)
-    a.keyframe_insert('location', frame=fr - 1)
-    a.keyframe_insert('rotation_euler', frame=fr - 1)
-    wpos = Mw @ SEAT
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr)
+    wpos = Mw @ SEAT
+    a = P['rig'].arm
     a.location = wpos
     a.rotation_euler = (0, 0, Mw.to_euler().z)
+    a.scale = (1, 1, 1)
     a.keyframe_insert('location', frame=fr)
     a.keyframe_insert('rotation_euler', frame=fr)
+    a.keyframe_insert('scale', frame=fr)
     _const_influence(con)
     return wpos
 
@@ -1001,10 +1002,9 @@ def animate():
     peb_hopz(273.0, 273.6, (NX + 0.9, NY - 0.9), (NX + 0.5, NY - 0.4), 330, h=0.3, z0=0.0, z1=0.3)
     peb_hopz(273.9, 274.5, (NX + 0.5, NY - 0.4), (seat.x, seat.y), 15, h=0.35, z0=0.3, z1=seat.z - ground_h(seat.x, seat.y))
     ride_on(F(274.6))
-    a = P['rig'].arm
-    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> Dune-local rotation
-    a.rotation_euler = (Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler()
-    a.keyframe_insert('rotation_euler', frame=F(275.6))
+    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> seat (Dune-local) rotation
+    _seat_key(F(275.6), loc=SEAT + Vector((0, 0.1, -0.12)),
+              rot=(Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler())
     X(pf, 275.0, 'sleep')
     X(df, 276.0, 'love')
     dune_head(F(277.0), neck0=-0.2, neck1=-0.1, head=0.0, side=0.9)
@@ -1030,6 +1030,11 @@ def animate():
 # ---------------------------------------------------------------- camera script
 # (t, target, distance, angle from the face direction (deg), height above the head, lens)
 # targets: 'dune' | 'peb' | 'both' | ('pt', x, y, z) | ('obj', name)
+# intended moments the QA must not report (t0, t1, text in the QA message)
+QA_ALLOW = [(0.0, 2.3, 'peb floating'),                       # the balloon hook: Pebble is up in the sky on purpose
+            (102.1, 107.6, 'peb head under the sand'),        # mirage dive: head in the sand, feet kicking (the gag)
+            (102.1, 107.6, 'peb head OUT OF FRAME')]
+
 SHOTS = [
     (0.0, ('obj', 'balloon'), 7.5, -40, 0.6, 32), (1.6, ('obj', 'balloon'), 5.0, -30, -0.6, 35),
     (2.3, 'peb', 5.2, -35, -0.2, 32), (3.6, 'both', 5.0, -25, 0.2, 32), (5.0, ('pt', 0.1, 4.3, 0.2), 4.5, -20, 0.6, 35),

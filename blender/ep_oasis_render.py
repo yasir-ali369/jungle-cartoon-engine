@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v6'
+EP_FRAMES = 'frames_oasis_v7'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -2209,12 +2209,15 @@ RIDE = {}
 
 
 def ride_setup():
-    con = P['rig'].arm.constraints.new('CHILD_OF')
-    con.target = D['rig'].arm
-    con.inverse_matrix = Matrix.Identity(4)      # identity: while riding, Pebble's keys are in DUNE-LOCAL space
+    """riding = a SEAT empty parented to Dune + a Copy Transforms constraint on Pebble (influence 0/1, constant).
+    Pebble's own keys always stay in WORLD space (no space switching on one F-curve - see ARTIST_HANDBOOK lessons)."""
+    seat = empty('peb_seat', tuple(SEAT), parent=D['rig'].arm)
+    con = P['rig'].arm.constraints.new('COPY_TRANSFORMS')
+    con.target = seat
     con.influence = 0.0
     con.keyframe_insert('influence', frame=1)
-    RIDE['con'] = con
+    RIDE['con'], RIDE['seat_obj'] = con, seat
+    RIDE['seat'] = (SEAT.copy(), 0.0)
 
 
 SEAT = Vector((0, 0.04, 1.42))                   # between the humps, in Dune's object space
@@ -2232,52 +2235,50 @@ def _const_influence(con):
                 kp.interpolation = 'CONSTANT'
 
 
+def _seat_key(fr, loc=None, rot=None):
+    e = RIDE['seat_obj']
+    if loc is not None:
+        e.location = loc
+        e.keyframe_insert('location', frame=fr)
+    if rot is not None:
+        e.rotation_euler = rot
+        e.keyframe_insert('rotation_euler', frame=fr)
+
+
 def ride_on(fr):
-    """from frame fr Pebble sits between the humps and moves with Dune (keys are Dune-local from here)"""
-    a = P['rig'].arm
-    SC.frame_set(fr - 1)                         # hold the last free (world) pose so nothing slides into the switch
-    a.keyframe_insert('location', frame=fr - 1)
-    a.keyframe_insert('rotation_euler', frame=fr - 1)
+    """from frame fr Pebble sits between the humps and moves with Dune"""
     con = RIDE['con']
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr)
-    a.location = SEAT
-    a.rotation_euler = (0, 0, 0)
-    a.scale = (1, 1, 1)
-    a.keyframe_insert('location', frame=fr)
-    a.keyframe_insert('rotation_euler', frame=fr)
-    RIDE['seat'] = (SEAT.copy(), 0.0)
+    _seat_key(fr, loc=SEAT, rot=(0, 0, 0))
     _const_influence(con)
 
 
 def ride_bounce(t0, t1, amp=0.03, freq=2.4):
-    seat, yaw = RIDE['seat']
-    a = P['rig'].arm
     for fr in range(F(t0), F(t1), 3):
-        a.location = seat + Vector((0, 0, amp * abs(math.sin((fr / FPS) * freq * math.pi))))
-        a.keyframe_insert('location', frame=fr)
+        _seat_key(fr, loc=SEAT + Vector((0, 0, amp * abs(math.sin((fr / FPS) * freq * math.pi)))))
+    _seat_key(F(t1), loc=SEAT)
 
 
 def ride_off(fr):
-    """Pebble leaves the back at frame fr: returns his world position there"""
+    """Pebble leaves the back at frame fr: returns his world position there (his own world keys continue from it)"""
     Mw = dune_world(fr)
+    _seat_key(fr - 1, loc=SEAT, rot=(0, 0, 0))
     con = RIDE['con']
-    a = P['rig'].arm
-    a.location = SEAT                            # hold the seat (local) right up to the switch
-    a.rotation_euler = (0, 0, 0)
-    a.keyframe_insert('location', frame=fr - 1)
-    a.keyframe_insert('rotation_euler', frame=fr - 1)
-    wpos = Mw @ SEAT
     con.influence = 1.0
     con.keyframe_insert('influence', frame=fr - 1)
     con.influence = 0.0
     con.keyframe_insert('influence', frame=fr)
+    wpos = Mw @ SEAT
+    a = P['rig'].arm
     a.location = wpos
     a.rotation_euler = (0, 0, Mw.to_euler().z)
+    a.scale = (1, 1, 1)
     a.keyframe_insert('location', frame=fr)
     a.keyframe_insert('rotation_euler', frame=fr)
+    a.keyframe_insert('scale', frame=fr)
     _const_influence(con)
     return wpos
 
@@ -3099,10 +3100,9 @@ def animate():
     peb_hopz(273.0, 273.6, (NX + 0.9, NY - 0.9), (NX + 0.5, NY - 0.4), 330, h=0.3, z0=0.0, z1=0.3)
     peb_hopz(273.9, 274.5, (NX + 0.5, NY - 0.4), (seat.x, seat.y), 15, h=0.35, z0=0.3, z1=seat.z - ground_h(seat.x, seat.y))
     ride_on(F(274.6))
-    a = P['rig'].arm
-    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> Dune-local rotation
-    a.rotation_euler = (Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler()
-    a.keyframe_insert('rotation_euler', frame=F(275.6))
+    Mn = dune_world(F(275.6))                    # lie down on the hump: wanted WORLD tilt -> seat (Dune-local) rotation
+    _seat_key(F(275.6), loc=SEAT + Vector((0, 0.1, -0.12)),
+              rot=(Mn.to_3x3().normalized().inverted() @ Euler((math.radians(-70), 0, math.radians(15))).to_matrix()).to_euler())
     X(pf, 275.0, 'sleep')
     X(df, 276.0, 'love')
     dune_head(F(277.0), neck0=-0.2, neck1=-0.1, head=0.0, side=0.9)
@@ -3128,6 +3128,11 @@ def animate():
 # ---------------------------------------------------------------- camera script
 # (t, target, distance, angle from the face direction (deg), height above the head, lens)
 # targets: 'dune' | 'peb' | 'both' | ('pt', x, y, z) | ('obj', name)
+# intended moments the QA must not report (t0, t1, text in the QA message)
+QA_ALLOW = [(0.0, 2.3, 'peb floating'),                       # the balloon hook: Pebble is up in the sky on purpose
+            (102.1, 107.6, 'peb head under the sand'),        # mirage dive: head in the sand, feet kicking (the gag)
+            (102.1, 107.6, 'peb head OUT OF FRAME')]
+
 SHOTS = [
     (0.0, ('obj', 'balloon'), 7.5, -40, 0.6, 32), (1.6, ('obj', 'balloon'), 5.0, -30, -0.6, 35),
     (2.3, 'peb', 5.2, -35, -0.2, 32), (3.6, 'both', 5.0, -25, 0.2, 32), (5.0, ('pt', 0.1, 4.3, 0.2), 4.5, -20, 0.6, 35),
@@ -3209,6 +3214,18 @@ def _fcurves(idb):
         return out
 
 
+FX_NAMES = ('storm', 'mist', 'fx', 'puff', 'splash', 'sweat', 'heat', 'spark')
+
+
+def _owner(o):
+    while o is not None:
+        for who, rig in (('dune', D['rig']), ('peb', P['rig'])):
+            if o == rig.arm:
+                return who
+        o = o.parent
+    return None
+
+
 def cameras():
     cd = bpy.data.cameras.new('cam')
     cam = link(bpy.data.objects.new('cam', cd))
@@ -3243,51 +3260,84 @@ def cameras():
             fw = fw.normalized() if fw.length > 1e-4 else Vector((0, -1, 0))
         return c, fw
 
-    def aim(fr, tgt, dist, ang, hgt):
+    from bpy_extras.object_utils import world_to_camera_view
+
+    def heads_for(tgt):
+        hs = {'dune': D['rig'].head_world(), 'peb': P['rig'].head_world()}
+        if tgt == 'both':
+            return hs
+        if tgt in hs:
+            return {tgt: hs[tgt]}
+        return {}
+
+    def blocked(dg, pos, who, h):
+        d = h - pos
+        if d.length < 0.4:
+            return False
+        hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, pos, d.normalized(), distance=d.length - 0.3)
+        return bool(hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES))
+
+    def in_frame(pos, c, lens, pts):
+        cam.location = pos
+        cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()
+        cd.lens = lens
+        bpy.context.view_layer.update()
+        for h in pts:
+            v = world_to_camera_view(SC, cam, h)
+            if v.z <= 0 or not (0.06 < v.x < 0.94 and 0.08 < v.y < 0.9):
+                return False
+        return True
+
+    def aim(fr, tgt, dist, ang, hgt, lens):
+        """camera solver: the wanted angle first, then other angles / a bit farther / higher, until the camera is above the
+        sand, inside the set, every target head is INSIDE the frame and NOT hidden behind anything (ray cast)."""
         c, fw = target(fr, tgt)
-        obst = []
-        for who, rig, rad in (('dune', D['rig'], 0.45), ('peb', P['rig'], 0.24)):
-            if who != tgt and tgt != 'both':
-                for pb in rig.arm.pose.bones:
-                    obst.append((rig.arm.matrix_world @ pb.head, rad))
-                    obst.append((rig.arm.matrix_world @ pb.tail, rad))
+        dg = bpy.context.evaluated_depsgraph_get()
+        hs = heads_for(tgt)
         cave = c.x > 300
         if cave:
             dist = min(dist, 5.0)
 
-        def clear(pos):
-            if pos.z < ground_h(pos.x, pos.y) + 0.3:
+        def ok_place(pos):
+            if pos.x < 300 and pos.z < ground_h(pos.x, pos.y) + 0.3:
+                return False
+            if pos.x < 300 and not (-68 < pos.x < 193 and -53 < pos.y < 68):
                 return False
             if 140 < pos.x < 186 and abs(pos.y) > 7.5:
                 return False
-            if cave and ((pos.x - 400) / 8.0) ** 2 + (pos.y / 6.2) ** 2 + (pos.z / 5.0) ** 2 > 1.0:
+            if cave and ((pos.x - 400) / 8.0) ** 2 + (pos.y / 6.2) ** 2 + (pos.z / 5.0) ** 2 > 0.8:
                 return False
-            for (o, rad) in obst:
-                seg = c - pos
-                u = max(0.0, min(1.0, (o - pos).dot(seg) / max(1e-6, seg.length_squared)))
-                if (pos + seg * u - o).length < rad + 0.12:
-                    return False
             return True
-        best = None
-        for extra in (0, 25, -25, 50, -50, 80, -80):
-            a = math.radians(ang + extra)
-            d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
-            pos = c + d * dist + Vector((0, 0, hgt))
-            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
-            if clear(pos):
-                return pos, c
-            best = best or pos
-        return (best if best is not None else c + Vector((0, -dist, hgt))), c
+        first = None
+        for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4)):
+            for extra in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180):
+                a = math.radians(ang + extra)
+                d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
+                pos = c + d * (dist * dm) + Vector((0, 0, hgt + hm))
+                if pos.x < 300:
+                    pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
+                if not ok_place(pos):
+                    continue
+                first = first or pos
+                if any(blocked(dg, pos, w, h) for w, h in hs.items()):
+                    continue
+                if hs and not in_frame(pos, c, lens, list(hs.values())):
+                    continue
+                return pos, c, True
+        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, False
 
+    bad = []
     for i, (t, tgt, dist, ang, hgt, lens) in enumerate(SHOTS):
         t1 = SHOTS[i + 1][0] if i + 1 < len(SHOTS) else DUR
         f0, f1 = F(t), F(t1) - 1
-        frs = list(range(f0, f1, 15)) + [f1]
-        prev = None
+        frs = list(range(f0, f1, 5)) + [f1]
         for fr in frs:
-            pos, c = aim(fr, tgt, dist, ang, hgt)
-            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
-            prev = pos.copy()
+            SC.frame_set(fr)
+            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens)
+            if not good:
+                bad.append(fr)
+            if pos.x < 300:
+                pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
             cam.location = pos
             cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()
             cd.lens = lens
@@ -3296,6 +3346,7 @@ def cameras():
             cd.keyframe_insert('lens', frame=fr)
             focus.location = c
             focus.keyframe_insert('location', frame=fr)
+    log('camera solver: %d of the samples found no fully clear view' % len(bad))
     for fc in _fcurves(cam) + _fcurves(cd) + _fcurves(focus):
         for kp in fc.keyframe_points:
             kp.interpolation = 'LINEAR'
@@ -3380,15 +3431,6 @@ def join():
 
 
 # ---------------------------------------------------------------- QA: numbers instead of guessing (JZ_MODE=PREVIEW)
-def _owner(o):
-    while o is not None:
-        for who, rig in (('dune', D['rig']), ('peb', P['rig'])):
-            if o == rig.arm:
-                return who
-        o = o.parent
-    return None
-
-
 def qa_report(step=5):
     """checks EVERY 5th frame: camera above the sand + inside the world, both characters on solid ground (not lost),
     the shot's target head inside the frame and not hidden behind a prop. Writes qa_<version>.txt next to the frames."""
@@ -3427,8 +3469,10 @@ def qa_report(step=5):
                 continue
             d = heads[who] - cp
             hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, cp, d.normalized(), distance=d.length - 0.35)
-            if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(('storm', 'mist', 'fx')):
+            if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES):
                 pr.append(who + ' face hidden behind ' + ob.name)
+        tt = (fr - 1) / FPS
+        pr = [m for m in pr if not any(a0 <= tt <= a1 and key in m for (a0, a1, key) in QA_ALLOW)]
         if pr:
             rows.append((fr, si, tgt, '; '.join(pr)))
     out, cur = [], None                      # merge equal consecutive problems into time ranges
@@ -3465,7 +3509,7 @@ def preview_animatic(step=6):
                 pass
     r = SC.render
     r.resolution_percentage = 40
-    r.frame_step = step
+    SC.frame_step = step
     SC.frame_start, SC.frame_end = 1, NF
     if hasattr(r.image_settings, 'media_type'):
         r.image_settings.media_type = 'VIDEO'

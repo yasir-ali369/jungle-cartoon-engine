@@ -19,6 +19,18 @@ def _fcurves(idb):
         return out
 
 
+FX_NAMES = ('storm', 'mist', 'fx', 'puff', 'splash', 'sweat', 'heat', 'spark')
+
+
+def _owner(o):
+    while o is not None:
+        for who, rig in (('dune', D['rig']), ('peb', P['rig'])):
+            if o == rig.arm:
+                return who
+        o = o.parent
+    return None
+
+
 def cameras():
     cd = bpy.data.cameras.new('cam')
     cam = link(bpy.data.objects.new('cam', cd))
@@ -53,51 +65,84 @@ def cameras():
             fw = fw.normalized() if fw.length > 1e-4 else Vector((0, -1, 0))
         return c, fw
 
-    def aim(fr, tgt, dist, ang, hgt):
+    from bpy_extras.object_utils import world_to_camera_view
+
+    def heads_for(tgt):
+        hs = {'dune': D['rig'].head_world(), 'peb': P['rig'].head_world()}
+        if tgt == 'both':
+            return hs
+        if tgt in hs:
+            return {tgt: hs[tgt]}
+        return {}
+
+    def blocked(dg, pos, who, h):
+        d = h - pos
+        if d.length < 0.4:
+            return False
+        hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, pos, d.normalized(), distance=d.length - 0.3)
+        return bool(hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES))
+
+    def in_frame(pos, c, lens, pts):
+        cam.location = pos
+        cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()
+        cd.lens = lens
+        bpy.context.view_layer.update()
+        for h in pts:
+            v = world_to_camera_view(SC, cam, h)
+            if v.z <= 0 or not (0.06 < v.x < 0.94 and 0.08 < v.y < 0.9):
+                return False
+        return True
+
+    def aim(fr, tgt, dist, ang, hgt, lens):
+        """camera solver: the wanted angle first, then other angles / a bit farther / higher, until the camera is above the
+        sand, inside the set, every target head is INSIDE the frame and NOT hidden behind anything (ray cast)."""
         c, fw = target(fr, tgt)
-        obst = []
-        for who, rig, rad in (('dune', D['rig'], 0.45), ('peb', P['rig'], 0.24)):
-            if who != tgt and tgt != 'both':
-                for pb in rig.arm.pose.bones:
-                    obst.append((rig.arm.matrix_world @ pb.head, rad))
-                    obst.append((rig.arm.matrix_world @ pb.tail, rad))
+        dg = bpy.context.evaluated_depsgraph_get()
+        hs = heads_for(tgt)
         cave = c.x > 300
         if cave:
             dist = min(dist, 5.0)
 
-        def clear(pos):
-            if pos.z < ground_h(pos.x, pos.y) + 0.3:
+        def ok_place(pos):
+            if pos.x < 300 and pos.z < ground_h(pos.x, pos.y) + 0.3:
+                return False
+            if pos.x < 300 and not (-68 < pos.x < 193 and -53 < pos.y < 68):
                 return False
             if 140 < pos.x < 186 and abs(pos.y) > 7.5:
                 return False
-            if cave and ((pos.x - 400) / 8.0) ** 2 + (pos.y / 6.2) ** 2 + (pos.z / 5.0) ** 2 > 1.0:
+            if cave and ((pos.x - 400) / 8.0) ** 2 + (pos.y / 6.2) ** 2 + (pos.z / 5.0) ** 2 > 0.8:
                 return False
-            for (o, rad) in obst:
-                seg = c - pos
-                u = max(0.0, min(1.0, (o - pos).dot(seg) / max(1e-6, seg.length_squared)))
-                if (pos + seg * u - o).length < rad + 0.12:
-                    return False
             return True
-        best = None
-        for extra in (0, 25, -25, 50, -50, 80, -80):
-            a = math.radians(ang + extra)
-            d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
-            pos = c + d * dist + Vector((0, 0, hgt))
-            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
-            if clear(pos):
-                return pos, c
-            best = best or pos
-        return (best if best is not None else c + Vector((0, -dist, hgt))), c
+        first = None
+        for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4)):
+            for extra in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180):
+                a = math.radians(ang + extra)
+                d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
+                pos = c + d * (dist * dm) + Vector((0, 0, hgt + hm))
+                if pos.x < 300:
+                    pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)
+                if not ok_place(pos):
+                    continue
+                first = first or pos
+                if any(blocked(dg, pos, w, h) for w, h in hs.items()):
+                    continue
+                if hs and not in_frame(pos, c, lens, list(hs.values())):
+                    continue
+                return pos, c, True
+        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, False
 
+    bad = []
     for i, (t, tgt, dist, ang, hgt, lens) in enumerate(SHOTS):
         t1 = SHOTS[i + 1][0] if i + 1 < len(SHOTS) else DUR
         f0, f1 = F(t), F(t1) - 1
-        frs = list(range(f0, f1, 15)) + [f1]
-        prev = None
+        frs = list(range(f0, f1, 5)) + [f1]
         for fr in frs:
-            pos, c = aim(fr, tgt, dist, ang, hgt)
-            pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
-            prev = pos.copy()
+            SC.frame_set(fr)
+            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens)
+            if not good:
+                bad.append(fr)
+            if pos.x < 300:
+                pos.z = max(pos.z, ground_h(pos.x, pos.y) + 0.35)     # never under the sand
             cam.location = pos
             cam.rotation_euler = (c - pos).to_track_quat('-Z', 'Y').to_euler()
             cd.lens = lens
@@ -106,6 +151,7 @@ def cameras():
             cd.keyframe_insert('lens', frame=fr)
             focus.location = c
             focus.keyframe_insert('location', frame=fr)
+    log('camera solver: %d of the samples found no fully clear view' % len(bad))
     for fc in _fcurves(cam) + _fcurves(cd) + _fcurves(focus):
         for kp in fc.keyframe_points:
             kp.interpolation = 'LINEAR'
@@ -190,15 +236,6 @@ def join():
 
 
 # ---------------------------------------------------------------- QA: numbers instead of guessing (JZ_MODE=PREVIEW)
-def _owner(o):
-    while o is not None:
-        for who, rig in (('dune', D['rig']), ('peb', P['rig'])):
-            if o == rig.arm:
-                return who
-        o = o.parent
-    return None
-
-
 def qa_report(step=5):
     """checks EVERY 5th frame: camera above the sand + inside the world, both characters on solid ground (not lost),
     the shot's target head inside the frame and not hidden behind a prop. Writes qa_<version>.txt next to the frames."""
@@ -237,8 +274,10 @@ def qa_report(step=5):
                 continue
             d = heads[who] - cp
             hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, cp, d.normalized(), distance=d.length - 0.35)
-            if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(('storm', 'mist', 'fx')):
+            if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES):
                 pr.append(who + ' face hidden behind ' + ob.name)
+        tt = (fr - 1) / FPS
+        pr = [m for m in pr if not any(a0 <= tt <= a1 and key in m for (a0, a1, key) in QA_ALLOW)]
         if pr:
             rows.append((fr, si, tgt, '; '.join(pr)))
     out, cur = [], None                      # merge equal consecutive problems into time ranges
@@ -275,7 +314,7 @@ def preview_animatic(step=6):
                 pass
     r = SC.render
     r.resolution_percentage = 40
-    r.frame_step = step
+    SC.frame_step = step
     SC.frame_start, SC.frame_end = 1, NF
     if hasattr(r.image_settings, 'media_type'):
         r.image_settings.media_type = 'VIDEO'

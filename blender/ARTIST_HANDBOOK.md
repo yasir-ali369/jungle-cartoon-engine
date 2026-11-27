@@ -124,6 +124,14 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
 - 11-27  Process lesson: I guessed fixes from code and the owner had to test again and again. Added `1_PREVIEW.bat` (QA numbers
          + a whole-film animatic) - use it before every still test.
 
+- 11-27  First QA run (v6) found 86 problem ranges in one go - the measuring works. Main finds: Pebble lost at the night
+         end (riding: world and local keys mixed on ONE location F-curve, interpolation between them drifted him 89 m), faces
+         hidden behind Dune's body / bushes / cliffs / the cave dome in 'both' shots, heads out of frame in fast moves.
+         Fixes: riding = SEAT empty parented to Dune + Copy Transforms (influence 0/1), Pebble's own keys always world;
+         camera solver ray-casts to every target head + checks the frame, tries angles / distance / height, samples
+         every 5 frames; QA_ALLOW list in the episode for intended moments (balloon in the sky, head in the sand gag).
+- 11-27  `RenderSettings.frame_step` does not exist - it is `scene.frame_step`.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
