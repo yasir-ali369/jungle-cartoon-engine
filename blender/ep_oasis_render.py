@@ -1,5 +1,7 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v11'
+EP_FRAMES = 'frames_oasis_v12'
+EP_FPS = 24
+EP_SAMPLES = 20
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -24,7 +26,7 @@ OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirnam
 OUT = os.path.abspath(OUT)
 FR = os.path.join(OUT, EP_FRAMES)
 os.makedirs(FR, exist_ok=True)
-FPS = 30
+FPS = globals().get('EP_FPS', 30)        # 24 fps = cartoon standard, 20 % fewer frames to render
 DUR = EP_DUR
 NF = int(DUR * FPS)
 HQ = bool(os.environ.get('JZ_HQ'))          # render PC with a graphics card: full 1080p + more samples
@@ -184,7 +186,7 @@ def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.3, rough=0.01, se
                       ('root_radius', 1.0), ('tip_radius', 0.15), ('radius_scale', radius), ('child_length', 1.0),
                       ('child_length_threshold', 0.25), ('use_hair_bspline', True),
                       ('kink', 'WAVE'), ('kink_amplitude', kink), ('kink_frequency', 2.0), ('kink_shape', 0.3),
-                      ('material', mi), ('display_step', 3), ('render_step', 4),
+                      ('material', mi), ('display_step', 3), ('render_step', 3),
                       ('normal_factor', k * out / tot), ('object_align_factor', tuple(x * k / tot for x in down)),
                       ('tangent_factor', 0.0), ('factor_random', 0.0)):
             if hasattr(st, kk):
@@ -599,7 +601,7 @@ def setup_render():
         except Exception:
             pass
     ee = SC.eevee
-    for k, v in (('taa_render_samples', 64 if HQ else 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
+    for k, v in (('taa_render_samples', 64 if HQ else globals().get('EP_SAMPLES', 32)), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
                  ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
                  ('use_bloom', True), ('bloom_intensity', 0.03)):
         if hasattr(ee, k):
@@ -618,7 +620,7 @@ def setup_render():
     except Exception:
         pass
     SC.view_settings.exposure = -0.45
-    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 1)):
+    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 0)):
         try:
             setattr(SC.render, k, v)
         except Exception:
@@ -1146,6 +1148,7 @@ def stripe_mat(name, cols, scale=6.0, axis='X', rough=0.8, sheen=0.4):
 def build_desert_mats():
     M.update(
         sand=sand_mat(),
+        sand_far=mat('sand_far', (214, 170, 112), 0.95),
         wetsand=mat('wet_sand', (150, 112, 74), 0.45, bump=0.15),
         pondbed=mat('pond_bed', (92, 128, 104), 0.7, bump=0.2),
         water=water_mat(),
@@ -1222,7 +1225,7 @@ def build_ground():
     for k in range(18):
         a = k / 18 * 2 * math.pi
         cx, cy = 60 + 230 * math.cos(a), 5 + 170 * math.sin(a)
-        ball('horizon_dune%d' % k, (cx, cy, -6), (60, 45, 18 + 6 * math.sin(k * 1.7)), M['sand'], seg=16)
+        ball('horizon_dune%d' % k, (cx, cy, -9), (60, 45, 13 + 4 * math.sin(k * 1.7)), M['sand_far'], seg=16)   # low, no sparkle
 
 
 # ---------------------------------------------------------------- date palm (real fronds with leaflets, dates, bark rings)
@@ -3178,7 +3181,7 @@ QA_ALLOW = [(0.0, 2.3, 'peb floating'),                       # the balloon hook
             (102.1, 107.6, 'peb head OUT OF FRAME')]
 
 SHOTS = [
-    (0.0, ('obj', 'balloon'), 7.5, -40, 0.6, 32), (1.6, ('obj', 'balloon'), 5.0, -30, -0.6, 35),
+    (0.0, ('obj', 'balloon'), 7.0, -40, -2.6, 35), (1.6, ('obj', 'balloon'), 5.0, -30, -0.6, 35),
     (2.3, 'peb', 5.2, -35, -0.2, 32), (3.6, 'both', 5.0, -25, 0.2, 32), (5.0, ('pt', 0.1, 4.3, 0.2), 4.5, -20, 0.6, 35),
     (5.6, 'dune', 3.4, 10, 0.0, 40), (7.0, 'peb', 2.6, -20, 0.2, 45), (8.4, 'both', 4.6, -20, 0.3, 35),
     (10.4, 'both', 3.6, 15, 0.1, 40), (12.2, ('obj', 'cooler'), 1.3, -10, 0.45, 50), (14.3, ('obj', 'cooler'), 1.6, 15, 0.6, 45),

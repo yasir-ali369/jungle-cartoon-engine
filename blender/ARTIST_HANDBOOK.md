@@ -157,6 +157,15 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          set + the widest shots + volumes), never from close-ups only, and run `1_SPEEDTEST.bat` (JZ_MODE=BENCH: fur /
          samples / ray tracing / shadows / volume variants on the heaviest frames) BEFORE the full render.
 
+- 11-30  Speed test (bench) results: in a close Dune shot fur cost ~130 of ~180 s (no fur 47 s); 16 samples saved ~15-20 %
+         with no visible noise; the storm volume ~200-240 s; the wide sky hook ~330-400 s whatever the setting. Times
+         also grew run after run inside one Blender session, so compare variants only against a fresh baseline.
+         The bench frames also showed what the low-res preview hid: from the balloon height the far horizon dunes (with
+         sparkle sand) looked like giant grainy clouds and the canyon mesas like floating striped boxes. Fixes: 24 fps
+         (cartoon standard, -20 % frames), 20 samples, fur render_step 3 + hair_subdiv 0, far dunes low + plain sand,
+         the hook shot looks UP at the balloon (sky + palm tops, no horizon). Lesson: check the HOOK frames at full
+         quality before anything else - the first seconds decide the views.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.

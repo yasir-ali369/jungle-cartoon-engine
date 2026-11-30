@@ -16,7 +16,7 @@ OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.dirnam
 OUT = os.path.abspath(OUT)
 FR = os.path.join(OUT, EP_FRAMES)
 os.makedirs(FR, exist_ok=True)
-FPS = 30
+FPS = globals().get('EP_FPS', 30)        # 24 fps = cartoon standard, 20 % fewer frames to render
 DUR = EP_DUR
 NF = int(DUR * FPS)
 HQ = bool(os.environ.get('JZ_HQ'))          # render PC with a graphics card: full 1080p + more samples
@@ -176,7 +176,7 @@ def add_fur(obj, m, length=0.02, count=4000, child=10, clump=0.3, rough=0.01, se
                       ('root_radius', 1.0), ('tip_radius', 0.15), ('radius_scale', radius), ('child_length', 1.0),
                       ('child_length_threshold', 0.25), ('use_hair_bspline', True),
                       ('kink', 'WAVE'), ('kink_amplitude', kink), ('kink_frequency', 2.0), ('kink_shape', 0.3),
-                      ('material', mi), ('display_step', 3), ('render_step', 4),
+                      ('material', mi), ('display_step', 3), ('render_step', 3),
                       ('normal_factor', k * out / tot), ('object_align_factor', tuple(x * k / tot for x in down)),
                       ('tangent_factor', 0.0), ('factor_random', 0.0)):
             if hasattr(st, kk):
@@ -591,7 +591,7 @@ def setup_render():
         except Exception:
             pass
     ee = SC.eevee
-    for k, v in (('taa_render_samples', 64 if HQ else 32), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
+    for k, v in (('taa_render_samples', 64 if HQ else globals().get('EP_SAMPLES', 32)), ('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('use_gtao', True), ('gtao_distance', 0.6), ('use_soft_shadows', True),
                  ('use_shadows', True), ('shadow_ray_count', 2), ('shadow_step_count', 6), ('use_raytracing', True),
                  ('use_bloom', True), ('bloom_intensity', 0.03)):
         if hasattr(ee, k):
@@ -610,7 +610,7 @@ def setup_render():
     except Exception:
         pass
     SC.view_settings.exposure = -0.45
-    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 1)):
+    for k, v in (('hair_type', 'STRAND'), ('hair_subdiv', 0)):
         try:
             setattr(SC.render, k, v)
         except Exception:

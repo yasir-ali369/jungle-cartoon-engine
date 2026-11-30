@@ -227,6 +227,7 @@ def stripe_mat(name, cols, scale=6.0, axis='X', rough=0.8, sheen=0.4):
 def build_desert_mats():
     M.update(
         sand=sand_mat(),
+        sand_far=mat('sand_far', (214, 170, 112), 0.95),
         wetsand=mat('wet_sand', (150, 112, 74), 0.45, bump=0.15),
         pondbed=mat('pond_bed', (92, 128, 104), 0.7, bump=0.2),
         water=water_mat(),
@@ -303,7 +304,7 @@ def build_ground():
     for k in range(18):
         a = k / 18 * 2 * math.pi
         cx, cy = 60 + 230 * math.cos(a), 5 + 170 * math.sin(a)
-        ball('horizon_dune%d' % k, (cx, cy, -6), (60, 45, 18 + 6 * math.sin(k * 1.7)), M['sand'], seg=16)
+        ball('horizon_dune%d' % k, (cx, cy, -9), (60, 45, 13 + 4 * math.sin(k * 1.7)), M['sand_far'], seg=16)   # low, no sparkle
 
 
 # ---------------------------------------------------------------- date palm (real fronds with leaflets, dates, bark rings)
