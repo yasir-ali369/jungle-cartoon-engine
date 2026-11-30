@@ -36,7 +36,7 @@ def cameras():
     cam = link(bpy.data.objects.new('cam', cd))
     SC.camera = cam
     cd.dof.use_dof = True
-    cd.dof.aperture_fstop = 3.5
+    cd.dof.aperture_fstop = 5.6
     cd.clip_start = 0.05
     cd.clip_end = 900.0
     focus = empty('focus', (0, 0, 1.0))
@@ -52,13 +52,13 @@ def cameras():
         elif tgt == 'peb':
             c, base = hp, P['rig'].arm
         elif tgt == 'both':
-            c, base = (hd * 0.45 + hp * 0.55), None
+            c, base = (hd * 0.45 + hp * 0.55), D['rig'].arm     # angles of 'both' shots are relative to Dune's facing
             c.z = (hd.z + hp.z) / 2
         elif tgt[0] == 'pt':
             c, base = Vector(tgt[1:4]), None
         else:
             o = bpy.data.objects[tgt[1]]
-            c, base = o.matrix_world.translation.copy() + Vector((0, 0, 0.15)), None
+            c, base = o.matrix_world.translation.copy() + Vector((0, 0, 0.15)), o   # props face their local -Y (cards: the drawn side)
         if base is not None:
             fw = base.matrix_world.to_3x3() @ Vector((0, -1, 0))
             fw.z = 0
@@ -80,7 +80,11 @@ def cameras():
         if d.length < 0.4:
             return False
         hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, pos, d.normalized(), distance=d.length - 0.3)
-        return bool(hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES))
+        if not hit or ob is None or ob.hide_render or ob.name.startswith(FX_NAMES):
+            return False
+        # the character's own parts only count as 'free' right at the face (beak, muzzle) - its own leg, body or hump in
+        # front of its face blocks the view, and a camera INSIDE its body hits the body from inside
+        return not (_owner(ob) == who and (loc - h).length < 0.55)
 
     def in_frame(pos, c, lens, pts):
         cam.location = pos
@@ -93,18 +97,25 @@ def cameras():
                 return False
         return True
 
-    def aim(fr, tgt, dist, ang, hgt, lens):
+    def aim(fr, tgt, dist, ang, hgt, lens, prefer=None):
         """camera solver: the wanted angle first, then other angles / a bit farther / higher, until the camera is above the
         sand, inside the set, every target head is INSIDE the frame and NOT hidden behind anything (ray cast)."""
         c, fw = target(fr, tgt)
         dg = bpy.context.evaluated_depsgraph_get()
         hs = heads_for(tgt)
         cave = c.x > 300
+        if tgt in ('dune', 'peb', 'both'):
+            dist = max(dist, 1.6)                                # closer than this = a blurry wall of fur
         if cave:
             dist = min(dist, 5.0)
 
+        bodies = [(D['rig'].arm.matrix_world @ Vector((0, 0, 1.1)), 1.25), (D['rig'].head_world(), 0.8),
+                  (P['rig'].arm.matrix_world @ Vector((0, 0, 0.35)), 0.6), (P['rig'].head_world(), 0.6)]
+
         def ok_place(pos):
             if pos.x < 300 and pos.z < ground_h(pos.x, pos.y) + 0.3:
+                return False
+            if any((pos - b).length < r for b, r in bodies):      # never inside / glued to a character
                 return False
             if pos.x < 300 and not (-68 < pos.x < 193 and -53 < pos.y < 68):
                 return False
@@ -114,8 +125,28 @@ def cameras():
                 return False
             return True
         first = None
-        for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4)):
-            for extra in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180):
+        facing = {}
+        for w in hs:
+            arm = D['rig'].arm if w == 'dune' else P['rig'].arm
+            fv = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+            fv.z = 0
+            facing[w] = fv.normalized() if fv.length > 1e-4 else Vector((0, -1, 0))
+
+        def sees_faces(pos):                                     # the camera is on the FACE side of every target
+            for w, h in hs.items():
+                v = pos - h
+                v.z = 0
+                if v.length > 1e-3 and v.normalized().dot(facing[w]) < -0.15:
+                    return False
+            return True
+        combos = [(nf, dm, hm, ex) for nf in (True, False)
+                  for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4))
+                  for ex in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180)]
+        if prefer in combos:                                     # keep the last good choice: no camera popping in a shot
+            combos.remove(prefer)
+            combos.insert(0, prefer)
+        for need_face, dm, hm, extra in combos:
+            if True:
                 a = math.radians(ang + extra)
                 d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
                 pos = c + d * (dist * dm) + Vector((0, 0, hgt + hm))
@@ -124,21 +155,24 @@ def cameras():
                 if not ok_place(pos):
                     continue
                 first = first or pos
+                if need_face and not sees_faces(pos):
+                    continue
                 if any(blocked(dg, pos, w, h) for w, h in hs.items()):
                     continue
                 if hs and not in_frame(pos, c, lens, list(hs.values())):
                     continue
-                return pos, c, True
-        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, False
+                return pos, c, (need_face, dm, hm, extra)
+        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, None
 
     bad = []
     for i, (t, tgt, dist, ang, hgt, lens) in enumerate(SHOTS):
         t1 = SHOTS[i + 1][0] if i + 1 < len(SHOTS) else DUR
         f0, f1 = F(t), F(t1) - 1
         frs = list(range(f0, f1, 5)) + [f1]
+        good = None
         for fr in frs:
             SC.frame_set(fr)
-            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens)
+            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens, prefer=good)
             if not good:
                 bad.append(fr)
             if pos.x < 300:
@@ -272,6 +306,12 @@ def qa_report(step=5):
             if v.z <= 0 or not (0.02 < v.x < 0.98 and 0.04 < v.y < 0.98):
                 pr.append(who + ' head OUT OF FRAME')
                 continue
+            arm = D['rig'].arm if who == 'dune' else P['rig'].arm
+            fv = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+            vv = cp - heads[who]
+            fv.z = vv.z = 0
+            if fv.length > 1e-3 and vv.length > 1e-3 and vv.normalized().dot(fv.normalized()) < -0.15:
+                pr.append(who + ' face turned AWAY from the camera')
             d = heads[who] - cp
             hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, cp, d.normalized(), distance=d.length - 0.35)
             if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES):

@@ -132,6 +132,15 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          every 5 frames; QA_ALLOW list in the episode for intended moments (balloon in the sky, head in the sand gag).
 - 11-27  `RenderSettings.frame_step` does not exist - it is `scene.frame_step`.
 
+- 11-30  v7 QA: 86 -> 21 ranges. Watching the whole preview (contact sheets, 1 tile / 2 s) showed what numbers missed:
+         riding shots only from BEHIND ('both' angles were relative to the world, not to Dune), a camera inside Dune's
+         body (own parts were ignored by the ray test), a map card seen from the back (mirrored text), blurry
+         extreme close-ups, a sandstorm so thick nothing was visible, long tiny wide shots at the end.
+         Fixes: 'both' and 'obj' angles relative to the target's facing (-Y), own body counts as a blocker except right
+         at the face, min distance 1.6 m + no camera within ~1 m of a body, face-side rule (camera on the face side, QA
+         reports 'face turned AWAY'), keep the last good solver choice (no popping), f/5.6, storm density 0.12.
+         Lesson: always watch the whole preview, not only the QA list.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.

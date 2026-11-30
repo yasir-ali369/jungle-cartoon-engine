@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v7'
+EP_FRAMES = 'frames_oasis_v8'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -2890,7 +2890,7 @@ def animate():
     key_vis(C['storm'], 1, False)
     key_vis(C['storm'], F(185.5), True)
     key_vis(C['storm'], F(212.5), False)
-    for t, d in ((186.0, 0.0), (190.0, 0.08), (195.0, 0.35), (204.0, 0.35), (210.0, 0.05), (212.0, 0.0)):
+    for t, d in ((186.0, 0.0), (190.0, 0.03), (195.0, 0.12), (204.0, 0.12), (210.0, 0.02), (212.0, 0.0)):
         sv.inputs['Density'].default_value = d
         sv.inputs['Density'].keyframe_insert('default_value', frame=F(t))
     X(pf, 188.0, 'shock', look=(0.6, 0.1))
@@ -3160,10 +3160,10 @@ SHOTS = [
     (117.6, ('obj', 'map_held'), 1.1, 0, 0.15, 50), (119.2, 'both', 3.4, 10, 0.1, 40), (121.2, 'dune', 2.4, -10, 0.0, 48),
     (122.4, 'peb', 1.8, 0, 0.05, 50), (123.6, 'both', 5.0, -40, 0.3, 32), (126.4, 'both', 3.6, -20, 0.2, 38),
     (128.4, 'both', 4.6, 20, 0.2, 35), (131.0, 'both', 6.5, -40, 0.4, 30), (135.0, 'both', 4.2, -70, 0.2, 35),
-    (139.5, 'peb', 2.0, -30, 0.2, 45), (142.0, 'dune', 3.0, -20, 0.0, 40), (143.5, ('obj', 'tumbleweed0'), 6.0, -10, 0.5, 30),
+    (139.5, 'peb', 2.0, -30, 0.2, 45), (142.0, 'dune', 3.0, -20, 0.0, 40), (143.5, ('obj', 'tumbleweed0'), 3.5, -10, 0.4, 35),
     (146.0, 'both', 5.5, -50, 0.4, 32), (151.5, 'both', 9.0, -60, 0.5, 28), (155.0, 'dune', 3.2, -40, 0.0, 40),
     (158.0, 'peb', 2.2, -20, 0.1, 45), (160.0, 'both', 7.0, -80, -0.5, 28), (163.0, 'dune', 2.6, -10, 0.0, 45),
-    (166.4, 'both', 4.0, 0, 0.2, 35), (167.5, ('pt', 64.0, 0.5, 2.0), 14.0, 0, 3.0, 28), (169.4, 'both', 3.8, -20, 0.3, 35),
+    (166.4, 'both', 4.0, 0, 0.2, 35), (167.5, 'both', 7.0, -60, 1.5, 30), (169.4, 'both', 3.8, -20, 0.3, 35),
     (171.4, 'dune', 2.6, 0, 0.1, 45), (172.2, 'both', 6.0, -70, 0.3, 30), (174.5, 'both', 3.6, -15, 0.2, 35),
     (176.5, 'both', 7.0, -85, 0.5, 28), (178.6, ('obj', 'cooler'), 3.4, -60, 0.3, 32), (180.4, 'peb', 2.0, -20, 0.1, 45),
     (181.6, 'both', 4.4, -30, 0.2, 35), (184.0, 'both', 6.0, -60, 0.3, 30), (188.0, 'peb', 2.0, -10, 0.1, 45),
@@ -3179,9 +3179,9 @@ SHOTS = [
     (249.4, ('obj', 'cake_cave'), 0.9, -10, 0.35, 55), (251.0, 'dune', 2.0, 0, 0.0, 50), (253.0, 'dune', 1.6, 10, 0.0, 55),
     (255.0, 'both', 3.0, -15, 0.2, 40), (257.6, ('obj', 'cake_cave'), 1.1, -20, 0.3, 50), (259.2, 'both', 3.0, 10, 0.2, 40),
     (260.6, 'dune', 2.0, -10, 0.0, 50), (261.55, 'peb', 2.6, 40, 0.25, 40), (262.3, 'peb', 1.4, 0, 0.0, 55),
-    (264.0, 'peb', 1.3, 15, 0.0, 55), (265.3, 'both', 3.4, -10, 0.2, 38), (268.0, 'both', 9.0, -30, 1.5, 28),
+    (264.0, 'peb', 1.3, 15, 0.0, 55), (265.3, 'both', 3.4, -10, 0.2, 38), (268.0, 'both', 6.0, -30, 1.2, 30),
     (271.0, 'peb', 2.0, -10, 0.1, 45), (273.0, 'both', 4.2, -20, 0.3, 35), (276.0, 'both', 2.8, 10, 0.1, 42),
-    (279.0, 'both', 3.6, 55, 0.6, 40), (282.0, 'both', 6.0, -20, 1.0, 30), (285.0, 'both', 14.0, -10, 4.0, 26)]
+    (279.0, 'both', 3.6, 55, 0.6, 40), (282.0, 'both', 6.0, -20, 1.0, 30), (285.0, 'both', 7.0, -15, 1.2, 30)]
 
 TEXTS = [
     (0.4, 4.2, 'Why Is a Penguin Falling From the Sky?', 58, (0.5, 0.93), (1, 1, 1, 1), (0.05, 0.35, 0.6, 0.85)),
@@ -3231,7 +3231,7 @@ def cameras():
     cam = link(bpy.data.objects.new('cam', cd))
     SC.camera = cam
     cd.dof.use_dof = True
-    cd.dof.aperture_fstop = 3.5
+    cd.dof.aperture_fstop = 5.6
     cd.clip_start = 0.05
     cd.clip_end = 900.0
     focus = empty('focus', (0, 0, 1.0))
@@ -3247,13 +3247,13 @@ def cameras():
         elif tgt == 'peb':
             c, base = hp, P['rig'].arm
         elif tgt == 'both':
-            c, base = (hd * 0.45 + hp * 0.55), None
+            c, base = (hd * 0.45 + hp * 0.55), D['rig'].arm     # angles of 'both' shots are relative to Dune's facing
             c.z = (hd.z + hp.z) / 2
         elif tgt[0] == 'pt':
             c, base = Vector(tgt[1:4]), None
         else:
             o = bpy.data.objects[tgt[1]]
-            c, base = o.matrix_world.translation.copy() + Vector((0, 0, 0.15)), None
+            c, base = o.matrix_world.translation.copy() + Vector((0, 0, 0.15)), o   # props face their local -Y (cards: the drawn side)
         if base is not None:
             fw = base.matrix_world.to_3x3() @ Vector((0, -1, 0))
             fw.z = 0
@@ -3275,7 +3275,11 @@ def cameras():
         if d.length < 0.4:
             return False
         hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, pos, d.normalized(), distance=d.length - 0.3)
-        return bool(hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES))
+        if not hit or ob is None or ob.hide_render or ob.name.startswith(FX_NAMES):
+            return False
+        # the character's own parts only count as 'free' right at the face (beak, muzzle) - its own leg, body or hump in
+        # front of its face blocks the view, and a camera INSIDE its body hits the body from inside
+        return not (_owner(ob) == who and (loc - h).length < 0.55)
 
     def in_frame(pos, c, lens, pts):
         cam.location = pos
@@ -3288,18 +3292,25 @@ def cameras():
                 return False
         return True
 
-    def aim(fr, tgt, dist, ang, hgt, lens):
+    def aim(fr, tgt, dist, ang, hgt, lens, prefer=None):
         """camera solver: the wanted angle first, then other angles / a bit farther / higher, until the camera is above the
         sand, inside the set, every target head is INSIDE the frame and NOT hidden behind anything (ray cast)."""
         c, fw = target(fr, tgt)
         dg = bpy.context.evaluated_depsgraph_get()
         hs = heads_for(tgt)
         cave = c.x > 300
+        if tgt in ('dune', 'peb', 'both'):
+            dist = max(dist, 1.6)                                # closer than this = a blurry wall of fur
         if cave:
             dist = min(dist, 5.0)
 
+        bodies = [(D['rig'].arm.matrix_world @ Vector((0, 0, 1.1)), 1.25), (D['rig'].head_world(), 0.8),
+                  (P['rig'].arm.matrix_world @ Vector((0, 0, 0.35)), 0.6), (P['rig'].head_world(), 0.6)]
+
         def ok_place(pos):
             if pos.x < 300 and pos.z < ground_h(pos.x, pos.y) + 0.3:
+                return False
+            if any((pos - b).length < r for b, r in bodies):      # never inside / glued to a character
                 return False
             if pos.x < 300 and not (-68 < pos.x < 193 and -53 < pos.y < 68):
                 return False
@@ -3309,8 +3320,28 @@ def cameras():
                 return False
             return True
         first = None
-        for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4)):
-            for extra in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180):
+        facing = {}
+        for w in hs:
+            arm = D['rig'].arm if w == 'dune' else P['rig'].arm
+            fv = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+            fv.z = 0
+            facing[w] = fv.normalized() if fv.length > 1e-4 else Vector((0, -1, 0))
+
+        def sees_faces(pos):                                     # the camera is on the FACE side of every target
+            for w, h in hs.items():
+                v = pos - h
+                v.z = 0
+                if v.length > 1e-3 and v.normalized().dot(facing[w]) < -0.15:
+                    return False
+            return True
+        combos = [(nf, dm, hm, ex) for nf in (True, False)
+                  for dm, hm in ((1.0, 0.0), (1.3, 0.0), (1.0, 0.6), (1.6, 0.4))
+                  for ex in (0, 25, -25, 50, -50, 80, -80, 115, -115, 180)]
+        if prefer in combos:                                     # keep the last good choice: no camera popping in a shot
+            combos.remove(prefer)
+            combos.insert(0, prefer)
+        for need_face, dm, hm, extra in combos:
+            if True:
                 a = math.radians(ang + extra)
                 d = Vector((fw.x * math.cos(a) - fw.y * math.sin(a), fw.x * math.sin(a) + fw.y * math.cos(a), 0))
                 pos = c + d * (dist * dm) + Vector((0, 0, hgt + hm))
@@ -3319,21 +3350,24 @@ def cameras():
                 if not ok_place(pos):
                     continue
                 first = first or pos
+                if need_face and not sees_faces(pos):
+                    continue
                 if any(blocked(dg, pos, w, h) for w, h in hs.items()):
                     continue
                 if hs and not in_frame(pos, c, lens, list(hs.values())):
                     continue
-                return pos, c, True
-        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, False
+                return pos, c, (need_face, dm, hm, extra)
+        return (first if first is not None else c + Vector((0, -dist, hgt + 0.5))), c, None
 
     bad = []
     for i, (t, tgt, dist, ang, hgt, lens) in enumerate(SHOTS):
         t1 = SHOTS[i + 1][0] if i + 1 < len(SHOTS) else DUR
         f0, f1 = F(t), F(t1) - 1
         frs = list(range(f0, f1, 5)) + [f1]
+        good = None
         for fr in frs:
             SC.frame_set(fr)
-            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens)
+            pos, c, good = aim(fr, tgt, dist, ang, hgt, lens, prefer=good)
             if not good:
                 bad.append(fr)
             if pos.x < 300:
@@ -3467,6 +3501,12 @@ def qa_report(step=5):
             if v.z <= 0 or not (0.02 < v.x < 0.98 and 0.04 < v.y < 0.98):
                 pr.append(who + ' head OUT OF FRAME')
                 continue
+            arm = D['rig'].arm if who == 'dune' else P['rig'].arm
+            fv = arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+            vv = cp - heads[who]
+            fv.z = vv.z = 0
+            if fv.length > 1e-3 and vv.length > 1e-3 and vv.normalized().dot(fv.normalized()) < -0.15:
+                pr.append(who + ' face turned AWAY from the camera')
             d = heads[who] - cp
             hit, loc, nrm, idx, ob, mx = SC.ray_cast(dg, cp, d.normalized(), distance=d.length - 0.35)
             if hit and ob is not None and _owner(ob) != who and not ob.hide_render and not ob.name.startswith(FX_NAMES):
