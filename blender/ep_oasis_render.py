@@ -550,8 +550,9 @@ EXPR = dict(neutral=dict(lid=0.12, pupil=1.0, brow=0.0, tilt=0.0, mouth=0.0, eye
 
 
 class Face:
-    def __init__(self, rig, eyes, brows, jaw, jaw_max=0.5):
+    def __init__(self, rig, eyes, brows, jaw, jaw_max=0.5, brow_amp=0.045):
         self.rig, self.eyes, self.brows, self.jaw, self.jaw_max = rig, eyes, brows, jaw, jaw_max
+        self.brow_amp = brow_amp                     # brow travel in metres: scale it with the head size (mouse ~0.016)
         self.base = [tuple(b.location) for b in brows]
         self.cur = 'neutral'
 
@@ -567,7 +568,7 @@ class Face:
         for i, b in enumerate(self.brows):
             s = -1 if i == 0 else 1
             bx, by, bz = self.base[i]
-            obj_key(b, fr, loc=(bx, by, bz + 0.045 * e['brow']), rot=(0, s * e['tilt'] * 0.55, 0))
+            obj_key(b, fr, loc=(bx, by, bz + self.brow_amp * e['brow']), rot=(0, s * e['tilt'] * 0.55, 0))
         self.mouth(fr, e['mouth'] if mouth is None else mouth)
 
     def mouth(self, fr, o):

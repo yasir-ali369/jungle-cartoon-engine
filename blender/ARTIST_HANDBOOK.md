@@ -164,13 +164,14 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
 
 The owner (2026-11-30): "every mistake and every training round must teach you. With new characters and new requirements
 you must already know how to design, animate and give expressions - we can't spend days testing. When I ask for a story
-idea in a new chat you must know everything." **Length now: ~4:00 for 3D (Blender) videos.**
+idea in a new chat you must know everything." **Length: 4:00 min - 5:00 max (owner 2026-11-30, until renders get a
+graphics card). SUBSCRIBE pop-up in the middle + full SUBSCRIBE end screen in EVERY video.**
 
 **Target: 2 test rounds max** (1 x 1_PREVIEW, 1 x 1_TEST) before 2_FULL_VIDEO. That works only if every step below is done
 BEFORE the owner clicks anything.
 
 ### 6.1 Story idea (in the chat)
-- ~4:00 = ~120-150 shots, 3-4 sets, ONE clear goal shown as a picture by 0:20, hook = an action that raises a question.
+- 4:00-5:00 = ~120-160 shots, 3-4 sets, ONE clear goal shown as a picture by 0:20, hook = an action that raises a question.
 - Plan the sets so each one reuses the world kit: heightfield `ground_h()` (every set's ground must be inside the ground
   grid OR a separate set far away like the cave at x=400 with its own floor + lights + `inside` bounds in `qa_report`).
 - Write down which props each gag needs (they will be held, thrown, worn) -> two copies (free + held) with `key_vis` swaps.

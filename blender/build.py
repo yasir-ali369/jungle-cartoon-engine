@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EPISODES = {
     'oasis': dict(parts=['core.py', 'life.py', 'oasis_world.py', 'fx_props.py', 'ep_oasis.py', 'tail.py'],
                   pre="EP_FRAMES = 'frames_oasis_v11'\nEP_DUR = 296.0\nEP_NAME = 'JZ_Ep1_Oasis'\nEP_EXPOSURE = -0.3\nEP_SOUND = 'soundtrack_oasis.mp3'\n"),
+    # character design sheets (0_DESIGN.bat): core + cast part + design tail; output -> D:\\JungleZone3D\\design_test.py
+    'fables': dict(parts=['core.py', 'cast_fables.py', 'design_tail.py'], out='design_fables_render.py',
+                   pre="EP_FRAMES = 'design_fables_v1'\nEP_DUR = 4.0\nEP_NAME = 'JZ_design_fables'\nEP_EXPOSURE = -0.2\nEP_SOUND = ''\n"
+                       "DESIGN_CAST = None  # set after the cast part (see the tail)\n"),
 }
 
 
@@ -16,7 +20,7 @@ def build(key):
     src = '# AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file\n' + ep['pre']
     for p in ep['parts']:
         src += '\n# ' + '=' * 30 + ' part: ' + p + '\n' + open(os.path.join(HERE, 'parts', p), encoding='utf-8').read()
-    out = os.path.join(HERE, 'ep_%s_render.py' % key)
+    out = os.path.join(HERE, ep.get('out', 'ep_%s_render.py' % key))
     open(out, 'w', encoding='utf-8').write(src)
     compile(src, out, 'exec')
     print('built', out, len(src.splitlines()), 'lines')

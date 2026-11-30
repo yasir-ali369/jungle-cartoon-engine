@@ -1,23 +1,36 @@
 # Blender pipeline (high-quality 3D) - started 2026-11-24
 
 ## >>> NEW CHAT: START HERE <<<
-The owner (Roman Urdu, non-technical) opens a new chat, gives this repo link and asks for a new Blender video. Do this:
-1. Read the root `CLAUDE.md` (all channel rules: 4:00-6:00, hook, logic, sounds, YouTube package ...), this file and
-   **`ARTIST_HANDBOOK.md` (Blender knowledge, quality bar, every lesson learned, the measure-first workflow)** completely.
-2. Story idea first (Roman Urdu, 3 English title options) -> wait for approval -> build.
-3. Characters: re-use the approved designs (Dune the camel + Pebble the penguin, `jz_shapes.py` + builders in `dune_test.py`)
-   or design new ones FIRST with a turnaround + expression sheet (`design_test.py`, `0_DESIGN.bat`) and get approval.
-4. Write the episode script (start from `dune_test.py`: world, cast, animate(), cameras(), join) + its soundtrack WAV
-   (made in the container with `engine/audio.py`; synced to the story beats; music + SFX for every action/expression/fall).
-5. Put files on the owner's PC: `device_request_folder_access` for `D:\JungleZone3D` (if not granted), write each file to a NEW
-   outputs folder, `device_commit_files` (force) to `D:\JungleZone3D\...`, then stage it back and diff it (verify!).
-6. First `1_PREVIEW.bat` (QA numbers + whole-film animatic, see ARTIST_HANDBOOK) until the QA is clean. Then test stills: tell the owner "1_TEST.bat par double-click" (owner clicks himself - he asked for that). Stage the test frames
-   from the frames folder, look at them carefully, fix everything, repeat.
-7. Full video: tell the owner "2_FULL_VIDEO.bat par double-click". It renders every frame (resumable: closing the window or
-   switching the PC off is fine - next double-click continues) and then joins the mp4 + soundtrack.
-   **Videos stay on the owner's PC** in `D:\JungleZone3D` (owner 2026-11-25). Check it: stage the mp4 + logs, ffprobe it,
-   grab frames, then report. A short copy may be sent in chat; long videos: only report + YouTube package.
-8. Keep this README + scripts updated on GitHub after every step (commit + push `blender/`), never commit renders.
+The owner (Roman Urdu, non-technical) opens a new chat (any Claude account), gives this repo link and asks for a story idea
+or a new Blender video. You must already know everything - do this:
+1. Read the root `CLAUDE.md`, this file and **`ARTIST_HANDBOOK.md` completely** (Blender knowledge, quality bar, every
+   lesson learned, the PLAYBOOK in section 6, the measure-first workflow). Never repeat a listed mistake.
+2. **Standing rules for every Blender video (owner 2026-11-30):**
+   - **Length 4:00 min - 5:00 max** while renders run on the owner's PC without a graphics card (until the GPU issue is
+     solved). Never longer.
+   - **SUBSCRIBE in every video:** a small SUBSCRIBE + LIKE pop-up in the MIDDLE and the full SUBSCRIBE end screen after
+     "The End" (see TEXTS in `parts/ep_oasis.py`).
+   - Max 2 test rounds before the full render: `1_PREVIEW.bat` (QA + whole-film preview) -> `1_TEST.bat` (stills).
+3. Story idea first (Roman Urdu, 3 English title options) -> wait for approval -> build.
+4. **Cast** (approved / designed characters - reuse them, or design new ones FIRST with `0_DESIGN.bat`):
+   | Character | Builder | Status |
+   |---|---|---|
+   | Dune the Bactrian camel (4 legs, fluffy, 2 humps) | `parts/core.py` build_dune | approved, used in EP1 Oasis |
+   | Pebble the penguin (sleek, big eyes) | `parts/core.py` build_pebble | approved, used in EP1 Oasis |
+   | Leo the lion (owner's lion reference: chubby, big belly, mane ring, belt, tail tuft) | `parts/cast_fables.py` build_leo | design sheet v1 (fables) - check / owner OK |
+   | Pip the mouse (tiny, big ears, buck teeth, whiskers) | `parts/cast_fables.py` build_pip | design sheet v1 (fables) - check / owner OK |
+   Shapes (joints/bones) of every character: `jz_shapes.py`. Plan: famous fables (The Lion and the Mouse first).
+5. Code = parts, assembled by `python3 blender/build.py <key>` (see build.py): an episode = `core.py` + `life.py` + world kit
+   + `fx_props.py` + `ep_<name>.py` + `tail.py` -> deploy as `D:\JungleZone3D\dune_test.py`; a design sheet =
+   `core.py` + cast part + `design_tail.py` -> deploy as `D:\JungleZone3D\design_test.py` (+ `jz_shapes.py`).
+   Soundtrack: `sound_<ep>.py` in the container (engine/audio.py + musiclib, ~50 % library tracks) -> mp3 on the PC.
+6. Put files on the owner's PC: write each file to a NEW outputs folder, `device_commit_files` (force) to
+   `D:\JungleZone3D\...`, then stage it back and `cmp` it (verify!).
+7. Owner clicks the bats himself (tell him which one): `0_DESIGN.bat` (design sheets), `1_PREVIEW.bat`, `1_TEST.bat`,
+   `2_FULL_VIDEO.bat` (resumable over days), `9_CLEANUP.bat` (deletes old test folders after asking).
+   **Videos stay on the owner's PC** in `D:\JungleZone3D`. Check the finished mp4 (ffprobe, frames, audio), then report +
+   YouTube package.
+8. Keep README + handbook + scripts updated on GitHub after every step (commit + push `blender/`), never commit renders.
 
 ## Owner's feedback on the first test (2026-11-25) = TODO for the next video
 - Background/environment needs much more detail (trees were identical toy cones; ground, light, sky need real richness:
