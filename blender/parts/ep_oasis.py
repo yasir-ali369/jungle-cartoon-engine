@@ -615,7 +615,7 @@ def animate():
     drop_cooler(101.6, 16.2, -1.9, 0)
     peb_at(F(101.6), 16.5, -1.6, 92, 0.15, pitch=0)
     peb_at(F(102.0), 17.3, -1.65, 92, 0.6, pitch=math.radians(70))
-    peb_at(F(102.4), 17.9, -1.65, 92, -0.35, pitch=math.radians(175))
+    peb_at(F(102.4), 17.9, -1.65, 92, 0.24, pitch=math.radians(175))   # upside down: head in the sand, feet + belly OUT
     peb_flips(F(101.8), 0.2, -1.5, 0.0)
     puff(102.4, 17.9, -1.65, 0.05, FXM['sandp'], 1.1, n=14, seed=60, up=0.6, spread=0.8, dur=0.9)
     key_vis(C['iceberg'], F(102.3), False)
@@ -630,7 +630,7 @@ def animate():
     df.mouth(F(105.2), 0.3)
     df.mouth(F(105.5), 0.05)
     dune_head(F(106.4), neck0=0.0, neck1=0.0, neck2=0.0, head=0.0)
-    peb_at(F(105.5), 17.9, -1.65, 92, -0.35, pitch=math.radians(175))
+    peb_at(F(105.5), 17.9, -1.65, 92, 0.24, pitch=math.radians(175))
     peb_at(F(106.4), 17.8, -1.6, 92, 1.0, pitch=math.radians(170))           # dangling from Dune's lips
     peb_at(F(107.2), 17.5, -1.8, 250, 0.0, pitch=0, sc=(1.1, 1.1, 0.88))
     peb_at(F(107.4), 17.5, -1.8, 250, 0.0, pitch=0, sc=(1, 1, 1))

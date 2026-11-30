@@ -11,7 +11,9 @@ if not defined B (
   pause
   exit /b 1
 )
-echo Jungle Zone Blender video ban rahi hai... (1-2 ghante). Window band na karein. Computer sleep na ho.
+echo Jungle Zone full video ban rahi hai. Is mein kai din lagte hain (har roz jitni der PC on ho).
+echo Window band ho jaye ya PC band karna ho to koi baat nahi: agle din dobara double-click karein, wahin se aage chalegi.
+echo Computer sleep na ho.
 "%B%" -b -P "%~dp0dune_test.py" -- "%~dp0." >> "%~dp0render_log.txt" 2>&1
-echo Video mukammal: JungleZone_Blender_Test.mp4
+echo Agar sab frames ban gaye hon to video taiyar hai (JZ_Ep1_Oasis.mp4 isi folder mein).
 pause

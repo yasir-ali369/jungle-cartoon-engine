@@ -146,6 +146,11 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          subdivided bulging plane with scrolling wave-streak alpha), a 'both' shot during the head-in-sand gag looked at
          empty sand (the solver cannot satisfy a buried head - use a 'pt' shot that frames the kicking feet and Dune).
 
+- 11-30  v10 stills: the 'head in the sand' Pebble was completely invisible - z=-0.35 with the origin at the FEET and
+         pitch 175 put the whole body underground. Think from the origin: upside-down at z=+0.24 leaves feet + belly
+         out. The striped waterfall read as a zebra card: water = long thin vertical noise streaks, scrolling down,
+         soft alpha sides.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
@@ -153,3 +158,69 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
 - [ ] The bat to click is named (1_PREVIEW / 1_TEST / 2_FULL_VIDEO) with the expected time.
 - [ ] Before 2_FULL_VIDEO: QA file empty, preview watched end to end, the last stills all good, soundtrack on the PC.
 - [ ] Handbook + README updated, pushed.
+
+---------------------------------------------------------------------------------------------------------------------------
+## 6. PLAYBOOK: a new episode with NEW characters, without days of testing
+
+The owner (2026-11-30): "every mistake and every training round must teach you. With new characters and new requirements
+you must already know how to design, animate and give expressions - we can't spend days testing. When I ask for a story
+idea in a new chat you must know everything." **Length now: ~4:00 for 3D (Blender) videos.**
+
+**Target: 2 test rounds max** (1 x 1_PREVIEW, 1 x 1_TEST) before 2_FULL_VIDEO. That works only if every step below is done
+BEFORE the owner clicks anything.
+
+### 6.1 Story idea (in the chat)
+- ~4:00 = ~120-150 shots, 3-4 sets, ONE clear goal shown as a picture by 0:20, hook = an action that raises a question.
+- Plan the sets so each one reuses the world kit: heightfield `ground_h()` (every set's ground must be inside the ground
+  grid OR a separate set far away like the cave at x=400 with its own floor + lights + `inside` bounds in `qa_report`).
+- Write down which props each gag needs (they will be held, thrown, worn) -> two copies (free + held) with `key_vis` swaps.
+
+### 6.2 A NEW character (recipe that works)
+1. **Shape = joints + bones** in `jz_shapes.py` (copy `pebble()` for a 2-leg biped, `dune()` for a quadruped). The body is a
+   Skin-modifier mesh from the joint graph; every chain ends in a REAL ball (a head ball, a foot ball) - chain ends shrink.
+2. **Face parts are separate balls parented to the `head` bone** (`r.attach`): head ball, muzzle/beak, chin, cheeks/blush.
+   Eyes = `make_eye()` (white + big iris + pupil + highlight + lid shells), max ~1/3 of the face width each, set apart, so
+   the face still reads as a FACE. Brows = `make_brow()` - they do most of the acting.
+3. **Mouth (owner rule):** a jaw pivot (`r.pivot`) with the lower lip/beak, a dark mouth-inside ball, a separate tongue on the
+   jaw, separate upper + lower teeth with gaps; `jaw_max` so the mouth opens only MODERATELY (0.35-0.5).
+4. **Fur only where it makes sense** (`fur_ball` / `add_fur` with weight paint per bone via `r.paint`): soft, short, lying
+   down (`lie`), clumped; viewport off. Smooth parts (beak, flippers, hooves) get no fur. Hair length formula: see lessons.
+5. **Materials:** `mat()` with subsurface for skin, coat for shiny eyes/beaks, sheen for fur bases. Never plain plastic.
+6. **Check it with `0_DESIGN.bat`** (turnaround + all EXPR expressions) - this is the ONE design round. Look for: face reads at
+   every angle, mouth open shows teeth + tongue, eyes not covering the face, colours match the owner's reference.
+7. `r.calibrate()` after building; record the character's facing (-Y), height, head bone, seat/hold points in the build fn.
+
+### 6.3 Expressions
+- Use `EXPR` (core.py) through `face.set(fr, name, look=..., mouth=...)` and the `X(face, t, expr)` helper, which ALSO adds the
+  expression's sound in the soundtrack (parsed automatically). New expression = one line in EXPR (lid, pupil, brow, tilt,
+  mouth, eye scale) + a VOICE sound in `sound_*.py`.
+- Every reaction: anticipation (0.1-0.2 s small opposite move) -> the expression + a head/body pose (`dune_head`, flips) ->
+  hold ~1 s -> settle. Eyes open most of the time; closed only for blink/laugh/sleep. Look at what they react to (`look=`).
+
+### 6.4 Animation
+- Positions with `place()` (ground-following + slope pitch). Walk cycles `dune_walk` / `peb_waddle`; ambient life on the whole
+  episode: `breathe`, `overlap` (ears, tail, flippers), `auto_blinks`.
+- Every move has a contact: feet on the ground, holding = the held copy parented to the hand bone, riding = the SEAT empty +
+  Copy Transforms (never constraint inverse tricks, never world+local keys mixed on one F-curve).
+- Fast comedy = pose-to-pose with 2-4 frame snaps, squash on landing (`sc=` on place/peb_at), dust puff + bump sound.
+- Upside-down / buried poses: compute where the BODY ends (origin is at the feet) so the visible part is really visible.
+
+### 6.5 Camera (automatic - just write SHOTS)
+- `SHOTS = [(t, target, dist, angle, height, lens), ...]`; targets 'dune' / 'peb' / 'both' / ('obj', name) / ('pt', x, y, z).
+  Angles are RELATIVE to the target's facing (0 = in front). The solver keeps the camera above the sand, outside bodies, on
+  the face side, with the faces in frame and unblocked. Use 'pt' for hidden or buried targets. Cuts every 2-4 s; mix
+  close (1.6-2.4 m, 45-55 mm), medium (3-4 m, 35-40 mm), wide (5-7 m, 28-32 mm, short).
+
+### 6.6 World
+- Every set: ground with three detail levels, props from the kit (palms with leaflets, rocks, bushes, cacti, banded rock),
+  a light plan (sun + fill; caves/night = fill + practical lights). Water = animated (wave/noise scroll drivers).
+- All FX puffs / mist / dust use `alpha_mat` (never solid balls). Volumes only as keyed boxes, never in the world.
+
+### 6.7 Sound + music
+- `sound_<ep>.py`: PHASES (one music phase per set, ~50 % real library tracks from `D:\JungleZone3D\music_library` / the
+  `music` branch), SFX list for every visible action, expressions + steps parsed automatically.
+
+### 6.8 Order of work (one new episode)
+story idea -> owner OK -> characters (if new): build + `0_DESIGN.bat` (1 round) -> episode parts + SHOTS -> build ->
+`1_PREVIEW.bat` (QA + whole-film preview, fix everything) -> `1_TEST.bat` (~10 stills of risky moments) -> `2_FULL_VIDEO.bat`
+-> verify mp4 -> YouTube package -> docs (EPISODES / OPENINGS / VARIETY_LOG [3D Blender]) -> handbook lessons -> push.

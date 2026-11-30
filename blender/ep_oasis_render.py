@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v10'
+EP_FRAMES = 'frames_oasis_v11'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -981,38 +981,38 @@ def sand_mat():
     m, nt, b = nodes_mat('sand')
     tc = nt.nodes.new('ShaderNodeTexCoord')
     mp = nt.nodes.new('ShaderNodeMapping')
-    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
-    # colour variation (warm sand with lighter crests and darker hollows)
+    mp.inputs['Scale'].default_value = (14.0, 1.2, 1.0)        # long thin vertical streaks
+    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+    fc = mp.inputs['Location'].driver_add('default_value', 1)
+    fc.driver.expression = 'frame * 0.06'                       # streaks fall down
     nz = nt.nodes.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value = 0.08
-    nz.inputs['Detail'].default_value = 6
+    nz.inputs['Scale'].default_value = 3.0
+    nz.inputs['Detail'].default_value = 6.0
     nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = lin((206, 160, 102))
-    cr.color_ramp.elements[1].color = lin((240, 204, 146))
-    nt.links.new(nz.outputs['Fac'], cr.inputs['Fac'])
-    nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
-    setin(b, 'Roughness', 0.86)
-    setin(b, ['Specular IOR Level', 'Specular'], 0.35)
-    # wind ripples (wave bands distorted by noise) + fine grain
-    wv = nt.nodes.new('ShaderNodeTexWave')
-    wv.inputs['Scale'].default_value = 1.6
-    wv.inputs['Distortion'].default_value = 7.0
-    wv.inputs['Detail'].default_value = 3.0
-    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
-    gr = nt.nodes.new('ShaderNodeTexNoise')
-    gr.inputs['Scale'].default_value = 900.0
-    nt.links.new(mp.outputs['Vector'], gr.inputs['Vector'])
-    mx = nt.nodes.new('ShaderNodeMath')
-    mx.operation = 'MULTIPLY_ADD'
-    nt.links.new(gr.outputs['Fac'], mx.inputs[0])
-    mx.inputs[1].default_value = 0.25
-    nt.links.new(wv.outputs['Fac'], mx.inputs[2])
-    bp = nt.nodes.new('ShaderNodeBump')
-    bp.inputs['Strength'].default_value = 0.28
-    bp.inputs['Distance'].default_value = 0.02
-    nt.links.new(mx.outputs['Value'], bp.inputs['Height'])
-    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.38
+    ramp.color_ramp.elements[0].color = (0.45, 0.45, 0.45, 1)
+    ramp.color_ramp.elements[1].position = 0.68
+    ramp.color_ramp.elements[1].color = (0.95, 0.95, 0.95, 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')                 # soft sides: no hard rectangle edge
+    nt.links.new(tc.outputs['UV'], sep.inputs['Vector'])
+    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'SUBTRACT'; m1.inputs[1].default_value = 0.5
+    nt.links.new(sep.outputs['X'], m1.inputs[0])
+    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'ABSOLUTE'
+    nt.links.new(m1.outputs[0], m2.inputs[0])
+    m3 = nt.nodes.new('ShaderNodeMath'); m3.operation = 'MULTIPLY_ADD'; m3.inputs[1].default_value = -2.0; m3.inputs[2].default_value = 1.0
+    nt.links.new(m2.outputs[0], m3.inputs[0])
+    m4 = nt.nodes.new('ShaderNodeMath'); m4.operation = 'POWER'; m4.inputs[1].default_value = 0.6; m4.use_clamp = True
+    nt.links.new(m3.outputs[0], m4.inputs[0])
+    m5 = nt.nodes.new('ShaderNodeMath'); m5.operation = 'MULTIPLY'
+    nt.links.new(ramp.outputs['Color'], m5.inputs[0])
+    nt.links.new(m4.outputs[0], m5.inputs[1])
+    nt.links.new(m5.outputs[0], b.inputs['Alpha'])
+    em = 'Emission Color' if 'Emission Color' in b.inputs else 'Emission'
+    b.inputs[em].default_value = (0.6, 0.85, 1.0, 1)
+    if 'Emission Strength' in b.inputs:
+        b.inputs['Emission Strength'].default_value = 0.35
     return m
 
 
@@ -2756,7 +2756,7 @@ def animate():
     drop_cooler(101.6, 16.2, -1.9, 0)
     peb_at(F(101.6), 16.5, -1.6, 92, 0.15, pitch=0)
     peb_at(F(102.0), 17.3, -1.65, 92, 0.6, pitch=math.radians(70))
-    peb_at(F(102.4), 17.9, -1.65, 92, -0.35, pitch=math.radians(175))
+    peb_at(F(102.4), 17.9, -1.65, 92, 0.24, pitch=math.radians(175))   # upside down: head in the sand, feet + belly OUT
     peb_flips(F(101.8), 0.2, -1.5, 0.0)
     puff(102.4, 17.9, -1.65, 0.05, FXM['sandp'], 1.1, n=14, seed=60, up=0.6, spread=0.8, dur=0.9)
     key_vis(C['iceberg'], F(102.3), False)
@@ -2771,7 +2771,7 @@ def animate():
     df.mouth(F(105.2), 0.3)
     df.mouth(F(105.5), 0.05)
     dune_head(F(106.4), neck0=0.0, neck1=0.0, neck2=0.0, head=0.0)
-    peb_at(F(105.5), 17.9, -1.65, 92, -0.35, pitch=math.radians(175))
+    peb_at(F(105.5), 17.9, -1.65, 92, 0.24, pitch=math.radians(175))
     peb_at(F(106.4), 17.8, -1.6, 92, 1.0, pitch=math.radians(170))           # dangling from Dune's lips
     peb_at(F(107.2), 17.5, -1.8, 250, 0.0, pitch=0, sc=(1.1, 1.1, 0.88))
     peb_at(F(107.4), 17.5, -1.8, 250, 0.0, pitch=0, sc=(1, 1, 1))
