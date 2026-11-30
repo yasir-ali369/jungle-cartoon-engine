@@ -3607,6 +3607,51 @@ def preview_animatic(step=6):
     log('PREVIEW READY:', r.filepath, '%.0f s' % (time.time() - t1))
 
 
+
+def bench():
+    """JZ_MODE=BENCH: measure what makes frames slow (fur / samples / ray tracing / volumes) on the heavy frames.
+    Writes bench_<version>/<frame>_<variant>.png + times in blender_log.txt -> Claude picks the fastest setting that
+    still looks the same."""
+    out = os.path.join(OUT, 'bench_' + EP_FRAMES)
+    os.makedirs(out, exist_ok=True)
+    ee = SC.eevee
+    furs = [md for o in bpy.data.objects for md in o.modifiers if md.type == 'PARTICLE_SYSTEM']
+
+    def get(k):
+        return getattr(ee, k) if hasattr(ee, k) else None
+
+    def setv(k, v):
+        if hasattr(ee, k):
+            try:
+                setattr(ee, k, v)
+            except Exception as e:
+                log('bench set', k, e)
+    base = {k: get(k) for k in ('taa_render_samples', 'use_raytracing', 'use_gtao', 'volumetric_samples', 'volumetric_tile_size',
+                                 'shadow_ray_count', 'shadow_step_count')}
+    log('bench base settings', base)
+    variants = [('nofur', lambda: [setattr(m, 'show_render', False) for m in furs]),
+                ('s16', lambda: setv('taa_render_samples', 16)),
+                ('nort', lambda: (setv('use_raytracing', False), setv('use_gtao', False))),
+                ('shadow1', lambda: (setv('shadow_ray_count', 1), setv('shadow_step_count', 3))),
+                ('vol', lambda: (setv('volumetric_samples', 24), setv('volumetric_tile_size', '16')))]
+    for fr in (5, 5940, 7050):
+        SC.frame_set(fr)
+        for name, fn in variants:
+            if name == 'vol' and fr != 5940:
+                continue
+            fn()
+            SC.render.filepath = os.path.join(out, 'f%04d_%s.png' % (fr, name))
+            t1 = time.time()
+            bpy.ops.render.render(write_still=True)
+            log('BENCH frame %d %-8s %.1f s' % (fr, name, time.time() - t1))
+            for m in furs:
+                m.show_render = True
+            for k, v in base.items():
+                if v is not None:
+                    setv(k, v)
+    log('BENCH DONE')
+
+
 def main():
     t0 = time.time()
     build_world()
@@ -3621,6 +3666,9 @@ def main():
     except Exception as e:
         log('GPU: ?', e)
     log('scene built in %.1f s' % (time.time() - t0))
+    if os.environ.get('JZ_MODE', '').upper() == 'BENCH':
+        bench()
+        return
     if os.environ.get('JZ_MODE', '').upper() == 'PREVIEW':
         qa_report()
         preview_animatic()

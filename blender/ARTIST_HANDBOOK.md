@@ -151,6 +151,12 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          out. The striped waterfall read as a zebra card: water = long thin vertical noise streaks, scrolling down,
          soft alpha sides.
 
+- 11-30  WRONG RENDER ESTIMATE: I promised 80-100 h from the test stills (~40 s each), but the test stills were mostly
+         close shots. The full render's opening (balloon in the sky, whole world in view) took ~400 s per frame, the
+         storm ~240 s, the cave ~100-180 s -> the real total is ~200 h. Lesson: estimate from a SPREAD of frames (every
+         set + the widest shots + volumes), never from close-ups only, and run `1_SPEEDTEST.bat` (JZ_MODE=BENCH: fur /
+         samples / ray tracing / shadows / volume variants on the heaviest frames) BEFORE the full render.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
