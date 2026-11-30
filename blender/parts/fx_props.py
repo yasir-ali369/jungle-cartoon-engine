@@ -64,7 +64,7 @@ def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
 def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
-        sandp=mat('sand_puff', (226, 190, 132), 0.9),
+        sandp=alpha_mat('sand_puff', (226, 190, 132), 0.38),         # soft dust, never solid balls
         mist=alpha_mat('mist', (240, 248, 255), 0.16),
         creamfx=alpha_mat('cream_fx', (255, 250, 240), 0.6),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),

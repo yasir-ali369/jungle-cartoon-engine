@@ -141,6 +141,11 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          reports 'face turned AWAY'), keep the last good solver choice (no popping), f/5.6, storm density 0.12.
          Lesson: always watch the whole preview, not only the QA list.
 
+- 11-30  Full-quality stills v9: fur + light look good. Found: dust puffs rendered as SOLID sand balls (puff material was
+         opaque - all FX puffs must use alpha_mat), the cave waterfall was a flat glowing white rectangle (now a
+         subdivided bulging plane with scrolling wave-streak alpha), a 'both' shot during the head-in-sand gag looked at
+         empty sand (the solver cannot satisfy a buried head - use a 'pt' shot that frames the kicking feet and Dune).
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.

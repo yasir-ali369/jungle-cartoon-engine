@@ -674,8 +674,13 @@ def build_cave():
     wf.name = 'cave_falls'
     wf.scale = (0.5, 1, 2.4)
     wf.rotation_euler = (math.radians(90), 0, 0)
-    wf.data.materials.append(M['falls'])
-    nt = M['falls'].node_tree
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.subdivide(number_cuts=12)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for v in wf.data.vertices:                              # bulge out of the wall and spread at the bottom
+        v.co.z += 0.12 * math.sin((v.co.y + 0.5) * math.pi)
+        v.co.x *= 1.0 + 0.5 * (0.5 - v.co.y)
+    wf.data.materials.append(falls_mat())
     W['cave'] = dict(c=Vector((cx, cy, 0)))
     bpy.ops.mesh.primitive_circle_add(vertices=40, radius=1.4, fill_type='NGON', location=(cx + 0.5, cy + 4.3, 0.03))
     pool = bpy.context.active_object
@@ -695,6 +700,44 @@ def build_cave():
         L.shadow_soft_size = 1.0
         lo = link(bpy.data.objects.new('cave_light%d' % i, L))
         lo.location = (x, y, z)
+
+
+def falls_mat():
+    """moving water streaks: wave bands scrolled by a frame driver, see-through between the streaks"""
+    m = bpy.data.materials.new('waterfall_flow')
+    m.use_nodes = True
+    if hasattr(m, 'blend_method'):
+        m.blend_method = 'BLEND'
+    if hasattr(m, 'surface_render_method'):
+        m.surface_render_method = 'BLENDED'
+    nt = m.node_tree
+    b = nt.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = (0.75, 0.9, 1.0, 1)
+    b.inputs['Roughness'].default_value = 0.05
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+    fc = mp.inputs['Location'].driver_add('default_value', 1)
+    fc.driver.expression = 'frame * 0.045'
+    wv = nt.nodes.new('ShaderNodeTexWave')
+    wv.wave_type = 'BANDS'
+    wv.bands_direction = 'Y'
+    wv.inputs['Scale'].default_value = 5.0
+    wv.inputs['Distortion'].default_value = 9.0
+    wv.inputs['Detail'].default_value = 4.0
+    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (0.25, 0.25, 0.25, 1)
+    ramp.color_ramp.elements[1].position = 0.8
+    ramp.color_ramp.elements[1].color = (0.95, 0.95, 0.95, 1)
+    nt.links.new(wv.outputs['Fac'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], b.inputs['Alpha'])
+    em = 'Emission Color' if 'Emission Color' in b.inputs else 'Emission'
+    b.inputs[em].default_value = (0.6, 0.85, 1.0, 1)
+    if 'Emission Strength' in b.inputs:
+        b.inputs['Emission Strength'].default_value = 0.5
+    return m
 
 
 def crystal_cluster(name, x, y, rnd, m):

@@ -1,5 +1,5 @@
 # AUTO-BUILT by blender/build.py from blender/parts/* - edit the parts, not this file
-EP_FRAMES = 'frames_oasis_v9'
+EP_FRAMES = 'frames_oasis_v10'
 EP_DUR = 296.0
 EP_NAME = 'JZ_Ep1_Oasis'
 EP_EXPOSURE = -0.3
@@ -1592,8 +1592,13 @@ def build_cave():
     wf.name = 'cave_falls'
     wf.scale = (0.5, 1, 2.4)
     wf.rotation_euler = (math.radians(90), 0, 0)
-    wf.data.materials.append(M['falls'])
-    nt = M['falls'].node_tree
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.subdivide(number_cuts=12)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for v in wf.data.vertices:                              # bulge out of the wall and spread at the bottom
+        v.co.z += 0.12 * math.sin((v.co.y + 0.5) * math.pi)
+        v.co.x *= 1.0 + 0.5 * (0.5 - v.co.y)
+    wf.data.materials.append(falls_mat())
     W['cave'] = dict(c=Vector((cx, cy, 0)))
     bpy.ops.mesh.primitive_circle_add(vertices=40, radius=1.4, fill_type='NGON', location=(cx + 0.5, cy + 4.3, 0.03))
     pool = bpy.context.active_object
@@ -1613,6 +1618,44 @@ def build_cave():
         L.shadow_soft_size = 1.0
         lo = link(bpy.data.objects.new('cave_light%d' % i, L))
         lo.location = (x, y, z)
+
+
+def falls_mat():
+    """moving water streaks: wave bands scrolled by a frame driver, see-through between the streaks"""
+    m = bpy.data.materials.new('waterfall_flow')
+    m.use_nodes = True
+    if hasattr(m, 'blend_method'):
+        m.blend_method = 'BLEND'
+    if hasattr(m, 'surface_render_method'):
+        m.surface_render_method = 'BLENDED'
+    nt = m.node_tree
+    b = nt.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = (0.75, 0.9, 1.0, 1)
+    b.inputs['Roughness'].default_value = 0.05
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+    fc = mp.inputs['Location'].driver_add('default_value', 1)
+    fc.driver.expression = 'frame * 0.045'
+    wv = nt.nodes.new('ShaderNodeTexWave')
+    wv.wave_type = 'BANDS'
+    wv.bands_direction = 'Y'
+    wv.inputs['Scale'].default_value = 5.0
+    wv.inputs['Distortion'].default_value = 9.0
+    wv.inputs['Detail'].default_value = 4.0
+    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (0.25, 0.25, 0.25, 1)
+    ramp.color_ramp.elements[1].position = 0.8
+    ramp.color_ramp.elements[1].color = (0.95, 0.95, 0.95, 1)
+    nt.links.new(wv.outputs['Fac'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], b.inputs['Alpha'])
+    em = 'Emission Color' if 'Emission Color' in b.inputs else 'Emission'
+    b.inputs[em].default_value = (0.6, 0.85, 1.0, 1)
+    if 'Emission Strength' in b.inputs:
+        b.inputs['Emission Strength'].default_value = 0.5
+    return m
 
 
 def crystal_cluster(name, x, y, rnd, m):
@@ -1829,7 +1872,7 @@ def pv_ball(name, loc, scale, m, parent=None, seg=12, sub=0):
 def fx_mats():
     FXM.update(
         drop=mat('drop', (200, 235, 255), 0.05, emit=0.35, coat=1.0),
-        sandp=mat('sand_puff', (226, 190, 132), 0.9),
+        sandp=alpha_mat('sand_puff', (226, 190, 132), 0.38),         # soft dust, never solid balls
         mist=alpha_mat('mist', (240, 248, 255), 0.16),
         creamfx=alpha_mat('cream_fx', (255, 250, 240), 0.6),
         sweat=mat('sweat', (150, 210, 255), 0.05, emit=0.3, coat=1.0),
@@ -3153,7 +3196,7 @@ SHOTS = [
     (83.5, 'peb', 2.0, -15, 0.1, 50), (85.6, 'peb', 2.8, 0, 0.2, 40), (87.4, 'dune', 2.4, 0, 0.0, 50),
     (89.0, 'peb', 1.8, 10, 0.05, 50), (91.5, 'both', 4.6, -30, 0.3, 32), (95.0, ('obj', 'mirage'), 9.0, -10, -1.5, 30),
     (96.0, 'peb', 1.6, 0, 0.0, 55), (97.2, 'peb', 3.6, -60, 0.2, 32), (99.5, 'peb', 3.0, 60, 0.1, 35),
-    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.2, ('pt', 17.6, -1.65, 0.4), 3.6, -20, 0.6, 38), (104.0, 'both', 4.4, -30, 0.2, 35),
+    (101.4, 'peb', 3.2, -80, 0.2, 35), (102.2, ('pt', 17.6, -1.65, 0.4), 3.6, -20, 0.6, 38), (104.0, ('pt', 17.3, -1.0, 0.6), 4.6, -25, 0.6, 35),
     (106.0, 'both', 3.4, -10, 0.1, 40), (107.6, 'peb', 1.8, 0, 0.05, 50), (109.0, 'both', 4.0, 20, 0.2, 35),
     (110.6, ('obj', 'cooler_held'), 1.2, -10, 0.25, 55), (112.0, ('obj', 'map_free'), 4.0, -20, 0.2, 35),
     (114.4, 'dune', 2.4, 0, 0.0, 45), (115.2, 'peb', 1.9, 10, 0.05, 50), (116.4, 'both', 3.6, -15, 0.2, 38),
