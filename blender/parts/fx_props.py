@@ -40,12 +40,23 @@ FXM = {}
 
 
 def alpha_mat(name, col, alpha):
-    m = mat(name, col, 0.6)
-    b = m.node_tree.nodes.get('Principled BSDF')
-    try:
-        b.inputs['Alpha'].default_value = alpha
-    except Exception:
-        pass
+    m = mat(name, col, 1.0)
+    nt = m.node_tree
+    b = nt.nodes.get('Principled BSDF')
+    setin(b, ['Specular IOR Level', 'Specular'], 0.0)      # no glassy highlight: puffs must never look like soap bubbles
+    setin(b, ['Coat Weight'], 0.0)
+    lw = nt.nodes.new('ShaderNodeLayerWeight')             # soft edges: dense in the middle, fading to nothing at the rim
+    lw.inputs['Blend'].default_value = 0.5
+    inv = nt.nodes.new('ShaderNodeMath')
+    inv.operation = 'SUBTRACT'
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(lw.outputs['Facing'], inv.inputs[1])
+    mul = nt.nodes.new('ShaderNodeMath')
+    mul.operation = 'MULTIPLY'
+    mul.use_clamp = True
+    mul.inputs[1].default_value = alpha * 1.6
+    nt.links.new(inv.outputs[0], mul.inputs[0])
+    nt.links.new(mul.outputs[0], b.inputs['Alpha'])
     for k, v in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
         try:
             setattr(m, k, v)

@@ -27,7 +27,9 @@ or a new Blender video. You must already know everything - do this:
 6. Put files on the owner's PC: write each file to a NEW outputs folder, `device_commit_files` (force) to
    `D:\JungleZone3D\...`, then stage it back and `cmp` it (verify!).
 7. Owner clicks the bats himself (tell him which one): `0_DESIGN.bat` (design sheets), `1_PREVIEW.bat`, `1_TEST.bat`,
-   `2_FULL_VIDEO.bat` (resumable over days), `9_CLEANUP.bat` (deletes old test folders after asking).
+   `2_FULL_VIDEO.bat` (resumable over days), `9_CLEANUP.bat` (deletes old test folders after asking),
+   `1_SPEEDTEST.bat` (JZ_MODE=BENCH), `3_FARM_FILE.bat` (one packed .blend for the SheepIt render farm - the owner's PC stays free),
+   `4_JOIN_VIDEO.bat` (farm frames + soundtrack + texts -> mp4). GitHub Actions must NOT be used for rendering (ToS).
    **Videos stay on the owner's PC** in `D:\JungleZone3D`. Check the finished mp4 (ffprobe, frames, audio), then report +
    YouTube package.
 8. Keep README + handbook + scripts updated on GitHub after every step (commit + push `blender/`), never commit renders.

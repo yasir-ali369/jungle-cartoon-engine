@@ -413,8 +413,70 @@ def bench():
     log('BENCH DONE')
 
 
+
+def collect_frames():
+    """frames that came back from a render farm (any names, sub-folders) -> FR/f0001.png ... so join() can use them"""
+    import re
+    import shutil
+    os.makedirs(FR, exist_ok=True)
+    got = 0
+    for root, _d, files in os.walk(FR):
+        for f in files:
+            if not f.lower().endswith('.png'):
+                continue
+            m = re.search(r'(\d+)\.png$', f, re.I)
+            if not m:
+                continue
+            dst = os.path.join(FR, 'f%04d.png' % int(m.group(1)))
+            src = os.path.join(root, f)
+            if os.path.abspath(src) != os.path.abspath(dst) and not os.path.exists(dst):
+                shutil.move(src, dst)
+            got += 1
+    have = [n for n in range(1, NF + 1) if os.path.exists(os.path.join(FR, 'f%04d.png' % n))]
+    missing = NF - len(have)
+    log('frames collected: %d of %d, missing %d' % (len(have), NF, missing))
+    if missing:
+        miss = [n for n in range(1, NF + 1) if n not in set(have)]
+        log('MISSING FRAMES (first 40):', miss[:40])
+    return missing
+
+
+def save_farm_blend():
+    """JZ_MODE=FARM: render 3 check frames, then save ONE self-contained .blend for a render farm (SheepIt):
+    whole film, PNG output, everything packed. Nothing on the farm needs our scripts."""
+    for fr in (2, 1501, 3001):
+        fn = os.path.join(FR, 'check_f%04d.png' % fr)
+        if not os.path.exists(fn):
+            SC.frame_set(fr)
+            SC.render.filepath = fn
+            t1 = time.time()
+            bpy.ops.render.render(write_still=True)
+            log('check frame %d  %.1f s' % (fr, time.time() - t1))
+    SC.frame_start, SC.frame_end = 1, NF
+    ims = SC.render.image_settings
+    ims.file_format = 'PNG'
+    ims.color_mode = 'RGB'
+    SC.render.filepath = '//f'
+    for sc in list(bpy.data.scenes):
+        if sc != SC:
+            bpy.data.scenes.remove(sc)
+    try:
+        bpy.ops.file.pack_all()
+    except Exception as e:
+        log('pack_all', e)
+    out = os.path.join(OUT, NAME + '_farm.blend')
+    bpy.ops.wm.save_as_mainfile(filepath=out, compress=True, copy=True)
+    log('FARM FILE READY:', out, '%.0f MB' % (os.path.getsize(out) / 1e6), 'frames 1-%d at %d fps' % (NF, FPS))
+
+
 def main():
     t0 = time.time()
+    if os.environ.get('JZ_MODE', '').upper() == 'JOIN':        # frames came back from the farm: just make the video
+        if collect_frames() == 0:
+            join()
+        else:
+            log('JOIN STOPPED: frames are missing (see the list above)')
+        return
     build_world()
     animate()
     cameras()
@@ -427,6 +489,9 @@ def main():
     except Exception as e:
         log('GPU: ?', e)
     log('scene built in %.1f s' % (time.time() - t0))
+    if os.environ.get('JZ_MODE', '').upper() == 'FARM':
+        save_farm_blend()
+        return
     if os.environ.get('JZ_MODE', '').upper() == 'BENCH':
         bench()
         return

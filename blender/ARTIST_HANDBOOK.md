@@ -166,6 +166,20 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          the hook shot looks UP at the balloon (sky + palm tops, no horizon). Lesson: check the HOOK frames at full
          quality before anything else - the first seconds decide the views.
 
+- 12-01  BIG MISTAKE (my own edit): the v10 waterfall change used `s.index(first match)` and replaced the code of the FIRST
+         material that matched - the SAND material, not the waterfall. The whole ground became a see-through streak
+         shader (characters stood on the blue world colour, no shadows) and the waterfall stayed a zebra. The test stills
+         after v10 only looked at the cave, so nobody saw it until v12. Rules now: (1) edit a function only inside its own
+         boundaries (find 'def name(' .. next 'def'), (2) `git diff` after every scripted edit and read every changed
+         function, (3) every test round includes at least one plain daylight frame of the main set.
+- 12-01  Mist / dust balls looked like soap bubbles (specular highlights on alpha balls) - alpha_mat has no specular,
+         no coat and soft edges (Layer Weight facing). Mesas were boxes - now tapered irregular rock columns (seeded by
+         name, never hash() - it changes every run).
+- 12-01  Rendering on GitHub Actions is NOT allowed (Actions may only be used to develop/test software - video rendering
+         risks the account). Free fast option = SheepIt render farm (free, community, supports Blender 5.3 + EEVEE,
+         no scripts on the farm): `3_FARM_FILE.bat` saves ONE packed .blend of the whole film; the frames come back as a
+         zip -> into the frames folder -> `4_JOIN_VIDEO.bat` (JZ_MODE=JOIN) renames them and joins video + music + texts.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.

@@ -63,38 +63,38 @@ def sand_mat():
     m, nt, b = nodes_mat('sand')
     tc = nt.nodes.new('ShaderNodeTexCoord')
     mp = nt.nodes.new('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (14.0, 1.2, 1.0)        # long thin vertical streaks
-    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
-    fc = mp.inputs['Location'].driver_add('default_value', 1)
-    fc.driver.expression = 'frame * 0.06'                       # streaks fall down
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    # colour variation (warm sand with lighter crests and darker hollows)
     nz = nt.nodes.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value = 3.0
-    nz.inputs['Detail'].default_value = 6.0
+    nz.inputs['Scale'].default_value = 0.08
+    nz.inputs['Detail'].default_value = 6
     nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.38
-    ramp.color_ramp.elements[0].color = (0.45, 0.45, 0.45, 1)
-    ramp.color_ramp.elements[1].position = 0.68
-    ramp.color_ramp.elements[1].color = (0.95, 0.95, 0.95, 1)
-    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
-    sep = nt.nodes.new('ShaderNodeSeparateXYZ')                 # soft sides: no hard rectangle edge
-    nt.links.new(tc.outputs['UV'], sep.inputs['Vector'])
-    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'SUBTRACT'; m1.inputs[1].default_value = 0.5
-    nt.links.new(sep.outputs['X'], m1.inputs[0])
-    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'ABSOLUTE'
-    nt.links.new(m1.outputs[0], m2.inputs[0])
-    m3 = nt.nodes.new('ShaderNodeMath'); m3.operation = 'MULTIPLY_ADD'; m3.inputs[1].default_value = -2.0; m3.inputs[2].default_value = 1.0
-    nt.links.new(m2.outputs[0], m3.inputs[0])
-    m4 = nt.nodes.new('ShaderNodeMath'); m4.operation = 'POWER'; m4.inputs[1].default_value = 0.6; m4.use_clamp = True
-    nt.links.new(m3.outputs[0], m4.inputs[0])
-    m5 = nt.nodes.new('ShaderNodeMath'); m5.operation = 'MULTIPLY'
-    nt.links.new(ramp.outputs['Color'], m5.inputs[0])
-    nt.links.new(m4.outputs[0], m5.inputs[1])
-    nt.links.new(m5.outputs[0], b.inputs['Alpha'])
-    em = 'Emission Color' if 'Emission Color' in b.inputs else 'Emission'
-    b.inputs[em].default_value = (0.6, 0.85, 1.0, 1)
-    if 'Emission Strength' in b.inputs:
-        b.inputs['Emission Strength'].default_value = 0.35
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].color = lin((206, 160, 102))
+    cr.color_ramp.elements[1].color = lin((240, 204, 146))
+    nt.links.new(nz.outputs['Fac'], cr.inputs['Fac'])
+    nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    setin(b, 'Roughness', 0.86)
+    setin(b, ['Specular IOR Level', 'Specular'], 0.35)
+    # wind ripples (wave bands distorted by noise) + fine grain
+    wv = nt.nodes.new('ShaderNodeTexWave')
+    wv.inputs['Scale'].default_value = 1.6
+    wv.inputs['Distortion'].default_value = 7.0
+    wv.inputs['Detail'].default_value = 3.0
+    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    gr = nt.nodes.new('ShaderNodeTexNoise')
+    gr.inputs['Scale'].default_value = 900.0
+    nt.links.new(mp.outputs['Vector'], gr.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeMath')
+    mx.operation = 'MULTIPLY_ADD'
+    nt.links.new(gr.outputs['Fac'], mx.inputs[0])
+    mx.inputs[1].default_value = 0.25
+    nt.links.new(wv.outputs['Fac'], mx.inputs[2])
+    bp = nt.nodes.new('ShaderNodeBump')
+    bp.inputs['Strength'].default_value = 0.28
+    bp.inputs['Distance'].default_value = 0.02
+    nt.links.new(mx.outputs['Value'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
 
@@ -577,23 +577,37 @@ def rock_arch(name, x, y, R=6.0):
 
 
 def mesa(name, x, y, w, d, h, m=None):
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x, y, h / 2 - 1))
+    """a desert butte: a TAPERED, irregular rock column (never a box) - wider foot, narrower ragged top"""
+    rnd = random.Random(sum(ord(ch) * (i + 1) for i, ch in enumerate(name)))   # deterministic (hash() changes per run)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.5, depth=1.0, location=(x, y, h / 2 - 1))
     o = bpy.context.active_object
     o.name = name
-    o.scale = (w, d, h)
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=8, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.5], cuts=6)
+    jit = {}
+    for v in bm.verts:
+        key = round(math.atan2(v.co.y, v.co.x), 3)
+        jit.setdefault(key, rnd.uniform(0.86, 1.12))
+        u = v.co.z + 0.5                                      # 0 at the foot, 1 at the top
+        taper = 1.08 - 0.28 * u + 0.05 * math.sin(u * 9 + key * 3)
+        if abs(v.co.x) + abs(v.co.y) > 1e-6:
+            v.co.x *= taper * jit[key]
+            v.co.y *= taper * jit[key]
+        if u > 0.99:
+            v.co.z += rnd.uniform(-0.04, 0.03)               # ragged top
     bm.to_mesh(o.data)
     bm.free()
+    o.scale = (w, d, h)
     tx = bpy.data.textures.new(name + '_tx', 'CLOUDS')
     tx.noise_scale = 0.25
     dp = o.modifiers.new('d', 'DISPLACE')
     dp.texture = tx
-    dp.strength = 0.08
+    dp.strength = 0.06
     smooth(o, 1)
     o.data.materials.append(m or M['redrock'])
     return o
+
 
 
 def tumbleweed(name, r=0.35, seed=0):
@@ -717,27 +731,38 @@ def falls_mat():
     b.inputs['Roughness'].default_value = 0.05
     tc = nt.nodes.new('ShaderNodeTexCoord')
     mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (14.0, 1.2, 1.0)        # long thin vertical streaks
     nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
     fc = mp.inputs['Location'].driver_add('default_value', 1)
-    fc.driver.expression = 'frame * 0.045'
-    wv = nt.nodes.new('ShaderNodeTexWave')
-    wv.wave_type = 'BANDS'
-    wv.bands_direction = 'Y'
-    wv.inputs['Scale'].default_value = 5.0
-    wv.inputs['Distortion'].default_value = 9.0
-    wv.inputs['Detail'].default_value = 4.0
-    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    fc.driver.expression = 'frame * 0.06'                       # streaks fall down
+    nz = nt.nodes.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value = 3.0
+    nz.inputs['Detail'].default_value = 6.0
+    nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.35
-    ramp.color_ramp.elements[0].color = (0.25, 0.25, 0.25, 1)
-    ramp.color_ramp.elements[1].position = 0.8
+    ramp.color_ramp.elements[0].position = 0.38
+    ramp.color_ramp.elements[0].color = (0.45, 0.45, 0.45, 1)
+    ramp.color_ramp.elements[1].position = 0.68
     ramp.color_ramp.elements[1].color = (0.95, 0.95, 0.95, 1)
-    nt.links.new(wv.outputs['Fac'], ramp.inputs['Fac'])
-    nt.links.new(ramp.outputs['Color'], b.inputs['Alpha'])
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')                 # soft sides: no hard rectangle edge
+    nt.links.new(tc.outputs['UV'], sep.inputs['Vector'])
+    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'SUBTRACT'; m1.inputs[1].default_value = 0.5
+    nt.links.new(sep.outputs['X'], m1.inputs[0])
+    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'ABSOLUTE'
+    nt.links.new(m1.outputs[0], m2.inputs[0])
+    m3 = nt.nodes.new('ShaderNodeMath'); m3.operation = 'MULTIPLY_ADD'; m3.inputs[1].default_value = -2.0; m3.inputs[2].default_value = 1.0
+    nt.links.new(m2.outputs[0], m3.inputs[0])
+    m4 = nt.nodes.new('ShaderNodeMath'); m4.operation = 'POWER'; m4.inputs[1].default_value = 0.6; m4.use_clamp = True
+    nt.links.new(m3.outputs[0], m4.inputs[0])
+    m5 = nt.nodes.new('ShaderNodeMath'); m5.operation = 'MULTIPLY'
+    nt.links.new(ramp.outputs['Color'], m5.inputs[0])
+    nt.links.new(m4.outputs[0], m5.inputs[1])
+    nt.links.new(m5.outputs[0], b.inputs['Alpha'])
     em = 'Emission Color' if 'Emission Color' in b.inputs else 'Emission'
     b.inputs[em].default_value = (0.6, 0.85, 1.0, 1)
     if 'Emission Strength' in b.inputs:
-        b.inputs['Emission Strength'].default_value = 0.5
+        b.inputs['Emission Strength'].default_value = 0.35
     return m
 
 
