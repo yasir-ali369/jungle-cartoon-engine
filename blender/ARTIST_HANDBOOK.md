@@ -180,6 +180,11 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          no scripts on the farm): `3_FARM_FILE.bat` saves ONE packed .blend of the whole film; the frames come back as a
          zip -> into the frames folder -> `4_JOIN_VIDEO.bat` (JZ_MODE=JOIN) renames them and joins video + music + texts.
 
+- 12-01  After the sand fix the check frames took 24-87 s (v12 with the broken see-through ground: 93-152 s) - a
+         transparent full-screen ground layer is very expensive in EEVEE. Real PC estimate now ~60-80 h for 7104 frames.
+         SheepIt: a project whose owner's points go too far negative is soft-paused until the owner shares his computer
+         (runs the SheepIt client) - tell the owner this before relying on the farm.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
