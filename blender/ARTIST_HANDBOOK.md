@@ -223,7 +223,12 @@ BEFORE the owner clicks anything.
 5. **Materials:** `mat()` with subsurface for skin, coat for shiny eyes/beaks, sheen for fur bases. Never plain plastic.
 6. **Check it with `0_DESIGN.bat`** (turnaround + all EXPR expressions) - this is the ONE design round. Look for: face reads at
    every angle, mouth open shows teeth + tongue, eyes not covering the face, colours match the owner's reference.
-7. `r.calibrate()` after building; record the character's facing (-Y), height, head bone, seat/hold points in the build fn.
+7. **Owner's character brief (2026-12-04): funny style, the animal must be obvious at a glance, standing on 2 legs, 2 arms
+   used as hands (fingers depending on the animal), only relevant details.** Use `jz_shapes.toon()` (short legs, round
+   belly, big head) + the face kit in `parts/cast_common.py`: `toon_eyes`, `toon_mouth` (put the mouth on the LOWER-FRONT
+   curve of the muzzle so the upper teeth hang just below the lip), `toon_limbs`. Place eyes so they stick out of the head
+   surface by ~0.015-0.03 m (compute the ellipsoid surface, don't guess).
+8. `r.calibrate()` after building; record the character's facing (-Y), height, head bone, seat/hold points in the build fn.
 
 ### 6.3 Expressions
 - Use `EXPR` (core.py) through `face.set(fr, name, look=..., mouth=...)` and the `X(face, t, expr)` helper, which ALSO adds the

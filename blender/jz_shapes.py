@@ -112,3 +112,33 @@ def pip():
                   'an' + s: ((x * 0.055, 0.0, 0.025), (0.024, 0.024)), 'ft' + s: ((x * 0.055, -0.045, 0.014), (0.026, 0.014))})
     B = _biped(J, 'pelvis', 1, 1, ['t1', 't2', 't3', 't4', 't5'])
     return J, B, {}
+
+
+def toon(h=1.0, belly=1.0, chest=1.0, limb=1.0, leg=1.0, arm=1.0, tail=None, fur=None):
+    """generic FUNNY biped (stands on 2 legs, 2 arms with hands): short legs, round belly, room for a BIG head on 'headc'.
+    h = overall scale (1.0 = ~1 m to the neck top), belly/chest = body roundness, limb = limb thickness, leg/arm = length.
+    tail = list of (y, z, r) points behind the pelvis (unscaled, multiplied by h). Faces -Y."""
+    L = 0.31 * leg                                     # hip -> ankle drop
+    pz = 0.07 + L + 0.02                               # pelvis height
+    J = {'pelvis': ((0, 0.0, pz), (0.17 * belly, 0.16 * belly)),
+         'belly': ((0, -0.03 * belly, pz + 0.13), (0.22 * belly, 0.21 * belly)),
+         'chest': ((0, 0.0, pz + 0.29), (0.17 * chest, 0.155 * chest)),
+         'neck': ((0, 0.0, pz + 0.39), (0.1 * chest, 0.1 * chest)),
+         'headc': ((0, -0.01, pz + 0.46), (0.075, 0.075))}
+    sz = pz + 0.33
+    for s, x in (('L', 1), ('R', -1)):
+        J.update({'sh' + s: ((x * 0.17 * chest, 0.0, sz), (0.06 * limb, 0.06 * limb)),
+                  'el' + s: ((x * (0.17 * chest + 0.08 * arm), -0.02, sz - 0.14 * arm), (0.05 * limb, 0.05 * limb)),
+                  'wr' + s: ((x * (0.17 * chest + 0.11 * arm), -0.05, sz - 0.27 * arm), (0.042 * limb, 0.042 * limb)),
+                  'hd' + s: ((x * (0.17 * chest + 0.115 * arm), -0.06, sz - 0.32 * arm), (0.036 * limb, 0.036 * limb)),
+                  'hip' + s: ((x * 0.095 * belly, 0.0, pz - 0.03), (0.085 * limb, 0.085 * limb)),
+                  'kn' + s: ((x * 0.105 * belly, -0.02, 0.07 + L * 0.5), (0.068 * limb, 0.068 * limb)),
+                  'an' + s: ((x * 0.105 * belly, 0.0, 0.07), (0.056 * limb, 0.056 * limb)),
+                  'ft' + s: ((x * 0.105 * belly, -0.07, 0.035), (0.055 * limb, 0.035 * limb))})
+    tj = []
+    for i, (ty, tz, tr) in enumerate(tail or []):
+        J['t%d' % (i + 1)] = ((0, ty, tz), (tr, tr))
+        tj.append('t%d' % (i + 1))
+    J = {k: (tuple(c * h for c in p), tuple(r * h for r in rr)) for k, (p, rr) in J.items()}
+    B = _biped(J, 'pelvis', 1, 1, tj)
+    return J, B, (fur or {})

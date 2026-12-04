@@ -19,7 +19,16 @@ or a new Blender video. You must already know everything - do this:
    | Pebble the penguin (sleek, big eyes) | `parts/core.py` build_pebble | approved, used in EP1 Oasis |
    | Leo the lion (owner's lion reference: chubby, big belly, mane ring, belt, tail tuft) | `parts/cast_fables.py` build_leo | design sheet v1 (fables) - check / owner OK |
    | Pip the mouse (tiny, big ears, buck teeth, whiskers) | `parts/cast_fables.py` build_pip | design sheet v1 (fables) - check / owner OK |
-   Shapes (joints/bones) of every character: `jz_shapes.py`. Plan: famous fables (The Lion and the Mouse first).
+   | Momo the monkey (long arms, heart face mask, curly tail) | `parts/cast_common.py` build_momo | design sheet v1 (cast) - check |
+   | Benny the rabbit (off-white, long ears, buck teeth) | `parts/cast_common.py` build_benny | design sheet v1 (cast) - check |
+   | Gappu the elephant (big ear flaps, curling trunk, small tusks) | `parts/cast_common.py` build_gappu | design sheet v1 (cast) - check |
+   | Tiko the turtle (plated shell, plastron, bulgy eyes) | `parts/cast_common.py` build_tiko | design sheet v1 (cast) - check |
+   | Rusty the fox (pointed ears, bushy white-tip tail, dark socks) | `parts/cast_common.py` build_rusty | design sheet v1 (cast) - check |
+   All new characters (owner 2026-12-04): FUNNY style, stand on 2 legs, 2 arms used as hands with fingers. Shapes
+   (joints/bones): `jz_shapes.py` (`toon()` = the generic funny biped). Shared face kit in cast_common: `toon_eyes`,
+   `toon_mouth` (separate teeth / buck teeth / fangs + tongue + jaw), `toon_limbs` (fingers + toes).
+   Design sheets: `python3 blender/build.py cast` -> `design_cast_render.py` -> PC `design_test.py` -> `0_DESIGN.bat`.
+   Plan: famous fables (The Lion and the Mouse first).
 5. Code = parts, assembled by `python3 blender/build.py <key>` (see build.py): an episode = `core.py` + `life.py` + world kit
    + `fx_props.py` + `ep_<name>.py` + `tail.py` -> deploy as `D:\JungleZone3D\dune_test.py`; a design sheet =
    `core.py` + cast part + `design_tail.py` -> deploy as `D:\JungleZone3D\design_test.py` (+ `jz_shapes.py`).

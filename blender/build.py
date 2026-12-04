@@ -12,6 +12,8 @@ EPISODES = {
     'fables': dict(parts=['core.py', 'cast_fables.py', 'design_tail.py'], out='design_fables_render.py',
                    pre="EP_FRAMES = 'design_fables_v1'\nEP_DUR = 4.0\nEP_NAME = 'JZ_design_fables'\nEP_EXPOSURE = -0.2\nEP_SOUND = ''\n"
                        "DESIGN_CAST = None  # set after the cast part (see the tail)\n"),
+    'cast': dict(parts=['core.py', 'cast_fables.py', 'cast_common.py', 'design_tail.py'], out='design_cast_render.py',
+                 pre="EP_FRAMES = 'design_cast_v1'\nEP_DUR = 4.0\nEP_NAME = 'JZ_design_cast'\nEP_EXPOSURE = -0.2\nEP_SOUND = ''\n"),
 }
 
 
