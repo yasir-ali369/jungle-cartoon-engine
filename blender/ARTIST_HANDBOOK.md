@@ -185,6 +185,14 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          SheepIt: a project whose owner's points go too far negative is soft-paused until the owner shares his computer
          (runs the SheepIt client) - tell the owner this before relying on the farm.
 
+- 12-11  EP1 FINISHED (4:56, 7104 frames, ~9 days on the owner's PC incl. the storm ~70-95 s/frame and cave ~40-55 s).
+         The video join crashed at the end of the long render (Blender memory full after days: the repeated
+         'Could not allocate velocity geometry buffer' messages were the warning) - a fresh run that skips the existing
+         frames joined fine. Rule: join in a FRESH Blender process (4_JOIN_VIDEO.bat / JZ_MODE=JOIN). Look of the final
+         video: day scenes are too pale / low-contrast (washed-out sand + sky, storm very milky) -> next episode: AgX
+         'Medium High Contrast' look (or a Filmic contrast curve), exposure about -0.6 for bright desert/snow sets, more
+         saturated ground colour, check one daylight still against a reference for contrast.
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
