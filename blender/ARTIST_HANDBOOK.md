@@ -193,6 +193,13 @@ empty. Only then use step 2 for lighting, fur, expressions and details. Only the
          'Medium High Contrast' look (or a Filmic contrast curve), exposure about -0.6 for bright desert/snow sets, more
          saturated ground colour, check one daylight still against a reference for contrast.
 
+- 12-11  OWNER VERDICT on EP1 Oasis: "very bad video - no head or tail (story makes no sense), no fun". Weeks of work went
+         into the technique (camera solver, QA, fur, speed) and NOT enough into the story and the comedy. Before the next
+         episode: (1) the story must be checked on its own first - a 1-line premise, a clear goal, every scene a clear
+         cause -> effect a viewer understands without words; (2) real gags with set-up -> pay-off, timed and acted, not
+         just moving characters; (3) watch the preview as a VIEWER (is it fun? is it clear?), not only as a technician;
+         (4) a bright, contrasty look. The owner plans an alternative / niche direction (Monday 2026-12-14).
+
 ---------------------------------------------------------------------------------------------------------------------------
 ## 5. Checklist before telling the owner to click
 - [ ] build.py rebuilt, `ast.parse` OK, `EP_FRAMES` bumped.
